@@ -234,12 +234,14 @@ soglie, con le fonti nel commento.
     avvisi» e il link alla mappa del CCISS. Gli eventi fuori dalla mappa e le ordinanze, che non
     hanno coordinate, restano solo nella scheda. I cartelli arrivano dopo l'avvio, senza far
     aspettare la mappa, e non entrano nell'elenco «Luoghi».
-  - Vi.abilità (Provincia di Vicenza), `https://vi-abilita.it/feed/`: ordinanze sulle strade
-    provinciali nei comuni del bassanese (`tipo: 'ordinanza'`), ultimi 120 giorni, al massimo
-    dieci. `quando` è la data di pubblicazione, non il periodo dei lavori: vanno presentate come
-    ordinanze pubblicate, non come lavori in corso. Il testo si legge da `<content:encoded>`
-    (il riassunto in `<description>` si ferma spesso prima della data di fine lavori) ed è
-    composto così: dove, poi «Periodo: dal ... al ...» per intero, poi che cosa; il taglio a 280
+  - Vi.abilità (Provincia di Vicenza), pagina «Ordinanze stradali»
+    (`https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/`): ordinanze sulle
+    strade provinciali nei comuni del bassanese (`tipo: 'ordinanza'`), ultimi 120 giorni, al
+    massimo dieci. Il sito non ha più un feed RSS: si leggono le pagine dell'elenco e, per le
+    ordinanze del bassanese, la pagina di ciascuna. `quando` è il giorno dell'elenco, non il
+    periodo dei lavori: vanno presentate come ordinanze pubblicate, non come lavori in corso. I
+    titoli tutti in maiuscolo si riportano in minuscolo, con i nomi propri maiuscoli. Il testo
+    è composto così: dove, poi «Periodo: dal ... al ...» per intero, poi che cosa; il taglio a 280
     caratteri non toglie mai il periodo. Le ordinanze che dichiarano un periodo già finito
     quando gira lo script non entrano nella fotografia.
   - Nessuna delle due fonti dichiara una licenza di riuso. Per questo: solo una citazione breve

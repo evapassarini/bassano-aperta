@@ -15,7 +15,13 @@ const {
   filtraCcissZona,
   filtraViabilita,
   leggiCcissZona,
+  leggiElencoViabilita,
+  leggiOrdinanzaViabilita,
   leggiRss,
+  ordinanzaDelBassanese,
+  titoloOrdinanzaViabilita,
+  titoloSenzaMaiuscolo,
+  titoloViabilita,
   oraItaliana,
   urlCcissZona,
   ordinanzePrecedenti,
@@ -564,6 +570,130 @@ describe('periodoOrdinanza', () => {
   });
 });
 
+// Pezzi del nuovo sito di Vi.abilità (da fine novembre 2026), con la stessa struttura delle
+// pagine vere: una scheda dell'elenco e la pagina di un'ordinanza. Numeri e sigle sono finti.
+const scheda = (data: string, titolo: string, slug: string) => `
+  <article class="it-card card-white p-3 mb-4">
+    <div class="d-flex gap-3"><div class="news-content"><span class="text-uppercase text-green text-16">Ordinanze temporanee</span></div>
+      <data value="${data}">${data}</data></div>
+    <div class="it-card-body ps-0"><p class="it-card-text text-16 text-uppercase">${titolo}</p></div>
+    <h3 class="it-card-title text-18 ps-0 mt-0">Ordinanze stradali</h3>
+    <div class="it-card-body ps-0"><p class="it-card-text text-16"><p></p></p></div>
+    <div class="d-flex"><a href="/autorizzazioni-e-ordinanze/ordinanze-stradali/${slug}/" class="read-more"><span>Leggi tutto</span></a></div>
+  </article>`;
+const ELENCO = `<html><body>
+  <a href="/autorizzazioni-e-ordinanze/ordinanze-stradali/?tag=ordinanze-temporanee&amp;page=1" class="btn">Ordinanze temporanee</a>
+  ${scheda('30.11.2026', 'S.P. S.P. 72 FRATELLANZA AL KM 8&#x2B;650 CIRCA ALL&#x2019;ESTERNO DEI CENTRI ABITATI IN COMUNE DI  IN COMUNE DI MAROSTICA', 'sp-sp-72-fratellanza')}
+  ${scheda('11.11.2026', 'S.P. 75 Volon dal km 3&#x2B;775 al km 4&#x2B;266 all&#x2019;esterno dei centri abitati in comune di Mussolente', 'sp-75-volon')}
+  ${scheda('31.02.2026', 'S.P. 64 Fiorentini in comune di Arsiero', 'sp-64-fiorentini')}
+  <a href="https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/?page=2">2</a>
+</body></html>`;
+const pagina = (corpo: string, colonna: string) => `<html><body>
+  <h1 class="pt-3">Titolo</h1>
+  <section><div class="col-lg-8"><div class="pe-0 pe-lg-5">
+    <div class="d-flex gap-3 align-items-center mb-4"><label class="tag">Ultimo aggiornamento</label>
+      <time class="text-16 text-primary" datetime="2026-11-11" aria-label="11/11/2026">11/11/2026</time>
+    </div>
+    ${corpo}
+    <div class="d-flex align-items-center gap-2 py-4"><h3 class="text-32">Allegati</h3></div>
+    <article class="it-card card-white p-4 mb-4"><h4 class="text-24">Avviso</h4><a href="/media/x/ord_signed.pdf">Ord Signed</a></article>
+    <a href="/autorizzazioni-e-ordinanze/ordinanze-stradali/"><span>Torna a Ordinanze stradali</span></a>
+  </div></div>
+  <div class="col-lg-4"><p class="fw-semibold mb-0">Prot. 1 XX/yy Vicenza, 09/11/2026</p>${colonna}</div></section></body></html>`;
+const COLONNA = `<p class="text-uppercase">PERIODO VALIDITà</p><p class="mb-0"><b>Inizio</b>: 16/11/2026
+08:30</p><p class="mb-0"><b>Fine</b>: 18/12/2026
+16:30</p>`;
+const VOLON = pagina(
+  '<p><p><span style="font: inherit;">Istituzione di senso unico alternato della circolazione stradale.</span></p><p><span>Per posa linea elettrica MT in attraversamento e parallelismo &#x2013; concessione prot. 7145 del 13/04/2026.</span></p><p><span>Periodo: dal 16/11/2026 al 18/12/2026 dalle ore 8:30 alle ore 16:30, con esclusione dei sabati e delle domeniche.</span></p></p>',
+  COLONNA,
+);
+
+describe('sito di Vi.abilità', () => {
+  it('legge le schede dell\'elenco: titolo, data del giorno, link intero', () => {
+    const voci = leggiElencoViabilita(ELENCO);
+    expect(voci.map((v: { link: string }) => v.link)).toEqual([
+      'https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/sp-sp-72-fratellanza/',
+      'https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/sp-75-volon/',
+      'https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/sp-64-fiorentini/',
+    ]);
+    expect(voci[1].titolo).toBe('S.P. 75 Volon dal km 3+775 al km 4+266 all’esterno dei centri abitati in comune di Mussolente');
+    expect(voci[0].quando).toBe('2026-11-30');
+    // Una data che non esiste non diventa il 3 marzo.
+    expect(voci[2].quando).toBeNull();
+    expect(leggiElencoViabilita('<html><body>Errore 503</body></html>')).toEqual([]);
+    expect(() => controllaVoci(leggiElencoViabilita('<html></html>'))).toThrow(/non contiene voci/);
+  });
+
+  it('legge il testo dell\'ordinanza tra la data e gli allegati, senza la colonna con il protocollo', () => {
+    const testo = testoSemplice(leggiOrdinanzaViabilita(VOLON) ?? '');
+    expect(testo).toMatch(/^Istituzione di senso unico alternato/);
+    expect(testo).toMatch(/Periodo: dal 16\/11\/2026 al 18\/12\/2026/);
+    expect(testo).not.toMatch(/Prot\.|Allegati|Signed|Torna/);
+    expect(leggiOrdinanzaViabilita('<html><body>Pagina non trovata</body></html>')).toBeNull();
+  });
+
+  it('se il testo non dice il periodo usa Inizio e Fine della colonna', () => {
+    const senza = pagina('<p>Istituzione di senso unico alternato.</p>', COLONNA);
+    expect(testoSemplice(leggiOrdinanzaViabilita(senza) ?? '')).toBe('Istituzione di senso unico alternato. Periodo: dal 16/11/2026 al 18/12/2026.');
+    expect(testoSemplice(leggiOrdinanzaViabilita(pagina('<p>Lavori.</p>', '')) ?? '')).toBe('Lavori.');
+  });
+
+  it('dall\'elenco e dalla pagina escono gli stessi avvisi del vecchio feed', () => {
+    const voci = leggiElencoViabilita(ELENCO);
+    const quando = new Date('2026-12-01T09:00:00Z');
+    expect(voci.map((v: unknown) => ordinanzaDelBassanese(v, quando))).toEqual([true, true, false]);
+    voci[1].contenuto = leggiOrdinanzaViabilita(VOLON) ?? '';
+    const [fratellanza, volon]: Avviso[] = filtraViabilita(voci, quando);
+    expect(volon).toEqual({
+      tipo: 'ordinanza',
+      strada: 'S.P. 75 Volon',
+      testo:
+        'Dal km 3+775 al km 4+266 all’esterno dei centri abitati in comune di Mussolente. Periodo: dal 16/11/2026 al 18/12/2026, dalle ore 8:30 alle ore 16:30. Senso unico alternato. Per posa linea elettrica MT in attraversamento e parallelismo.',
+      quando: '2026-11-11',
+      fonte: FONTE_VIABILITA.nome,
+      url: 'https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/sp-75-volon/',
+    });
+    // Titolo tutto maiuscolo e con "in comune di" ripetuto dalla fonte.
+    expect(fratellanza.strada).toBe('S.P. 72 Fratellanza');
+    expect(fratellanza.testo).toBe('Al km 8+650 circa all’esterno dei centri abitati in comune di Marostica');
+  });
+
+  it('riporta in minuscolo i titoli tutti maiuscoli, con i nomi propri maiuscoli', () => {
+    expect(titoloSenzaMaiuscolo('S.P. 148 CADORNA DAL KM 1+309 NEI COMUNI DI ROMANO D’EZZELINO E CASSOLA')).toBe(
+      'S.P. 148 Cadorna dal km 1+309 nei comuni di Romano d’Ezzelino e Cassola',
+    );
+    expect(titoloSenzaMaiuscolo('S.P. 31 VALDICHIAMPO AL KM 26+310 CIRCA IN LOCALITÀ FERRAZZA DURLO, IN COMUNE DI CRESPADORO')).toBe(
+      'S.P. 31 Valdichiampo al km 26+310 circa in località Ferrazza Durlo, in comune di Crespadoro',
+    );
+    expect(titoloSenzaMaiuscolo('S.P. 75 Volon dal km 3+775')).toBe('S.P. 75 Volon dal km 3+775');
+    expect(titoloSenzaMaiuscolo('')).toBe('');
+    // Senza nome della strada le parole dopo il numero restano minuscole.
+    expect(titoloSenzaMaiuscolo('S.P. 41 DAL KM 0+000 AL KM 0+250 IN COMUNE DI CALDOGNO')).toBe('S.P. 41 dal km 0+000 al km 0+250 in comune di Caldogno');
+  });
+
+  it('pulisce i titoli: numero di pratica, "senso unico alternato" in testa, comune ripetuto', () => {
+    expect(titoloViabilita('C3026-2026 - S.P. 248 SCHIAVONESCA MAROSTICANA DAL KM 17&#x2B;800 IN COMUNE DI MAROSTICA')).toBe(
+      'S.P. 248 Schiavonesca Marosticana dal km 17+800 in comune di Marostica',
+    );
+    expect(titoloViabilita('SENSO UNICO ALTERNATO, S.P. 53 DIR. DAL KM 0+000  IN COMUNE DI SANDRIGO')).toBe('S.P. 53 Dir. dal km 0+000 in comune di Sandrigo');
+    expect(stradaViabilita(titoloViabilita('C3026-2026 - S.P. 248 SCHIAVONESCA MAROSTICANA DAL KM 17+800 IN COMUNE DI MAROSTICA'))).toBe(
+      'S.P. 248 Schiavonesca Marosticana',
+    );
+  });
+
+  it('riconosce Nove anche nei titoli tutti maiuscoli', () => {
+    const voce = { titolo: 'S.P. 58 NOVESE DAL KM 1+000 IN COMUNE DI NOVE', quando: '2026-11-30', link: '' };
+    expect(ordinanzaDelBassanese(voce, new Date('2026-12-01T09:00:00Z'))).toBe(true);
+  });
+
+  it('legge le schede con lettere accentate nel link e il titolo intero dalla pagina', () => {
+    const elenco = scheda('20.10.2026', 'S.P. 134 Tunnel', 'tratto-nonch&#xE9;-un-tratto');
+    expect(leggiElencoViabilita(elenco)[0].link).toBe('https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/tratto-nonché-un-tratto/');
+    expect(titoloOrdinanzaViabilita('<h1 class="pt-3">S.P. 75 Volon dal km 3&#x2B;775</h1>')).toBe('S.P. 75 Volon dal km 3+775');
+    expect(titoloOrdinanzaViabilita('<html></html>')).toBeNull();
+  });
+});
+
 describe('quando una fonte non risponde', () => {
   const ordinanza = (strada: string, quando: string): Avviso => ({
     tipo: 'ordinanza',
@@ -685,7 +815,7 @@ describe('file prodotti dagli script', () => {
       expect(a.testo.length).toBeGreaterThan(0);
       expect(a.testo.length).toBeLessThanOrEqual(280);
       expect(a.testo, a.testo).not.toMatch(/[<>]|&#?\w+;|[–—]|@/);
-      expect(a.url).toMatch(/^https:\/\/(www\.cciss\.it|vi-abilita\.it)\//);
+      expect(a.url).toMatch(/^https:\/\/(www\.cciss\.it|(www\.)?vi-abilita\.it)\//);
       if (a.attivo !== undefined) {
         expect(a.attivo).toBe(true);
         expect(a.tipo).toBe('evento');

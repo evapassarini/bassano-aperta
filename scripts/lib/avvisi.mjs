@@ -1,4 +1,4 @@
-// Avvisi sulla viabilità: lettura dei due feed RSS e scelta delle voci che riguardano
+// Avvisi sulla viabilità: lettura delle due fonti e scelta delle voci che riguardano
 // Bassano e dintorni. Solo funzioni pure, senza rete: le usa scripts/dati-avvisi.mjs e
 // le prova tests/dati-mobilita.test.ts.
 //
@@ -6,12 +6,16 @@
 //   CCISS Viaggiare Informati, https://www.cciss.it/rss
 //     <title> = strada ("SS47 Della Valsugana"), <description> = strada, a capo, testo,
 //     "&lt;br/&gt; (Fonte: www.cciss.it)". Nessun link per voce.
-//   Vi.abilità (Provincia di Vicenza), https://vi-abilita.it/feed/
-//     RSS di WordPress: <title> con entità (&#8217;), <description> in CDATA con HTML.
-//     <content:encoded> ha il testo intero, <description> un riassunto che spesso si
-//     ferma prima della data di fine lavori: per questo si legge il testo intero.
-//     Il testo comincia con protocollo, sigle di chi ha scritto l'atto e numero di
-//     pratica: li togliamo, non servono a chi legge e le sigle sono dati di persone.
+//   Vi.abilità (Provincia di Vicenza), pagina «Ordinanze stradali» (ELENCO_VIABILITA)
+//     Il sito è stato rifatto a fine novembre 2026 e il vecchio feed RSS di WordPress
+//     (/feed/) non c'è più. L'elenco è a pagine (?page=1, 2, ...), dieci ordinanze per
+//     pagina dalla più recente: ognuna è un <article class="it-card"> con la data
+//     (<data value="gg.mm.aaaa">), il titolo e il link alla sua pagina. Il testo intero sta
+//     nella pagina dell'ordinanza, tra la data di aggiornamento e gli allegati; nella
+//     colonna a destra ci sono numero dell'atto (non serve, ha le sigle di chi l'ha
+//     scritto) e il periodo di validità (Inizio, Fine), che usiamo solo se il testo non
+//     ha la riga «Periodo:». Nel vecchio feed il testo cominciava con protocollo, sigle e
+//     numero di pratica: se ricompaiono si tolgono ancora (corpoOrdinanza).
 //     Togliamo anche i riferimenti d'ufficio dentro il testo (concessione prot., OM,
 //     AREA EST, CUP, CIG) e mettiamo il periodo dei lavori subito dopo il luogo, così
 //     il taglio a 280 caratteri non lo porta mai via.
@@ -550,16 +554,12 @@ function cosaInBreve(cosa) {
  */
 export function filtraViabilita(voci, adesso = new Date()) {
   const ora = adesso instanceof Date ? adesso.getTime() : new Date(adesso).getTime();
-  const limite = ora - GIORNI_ORDINANZE * 24 * 3600 * 1000;
   const avvisi = [];
   const visti = new Set();
   const ordinate = [...(voci || [])].filter((v) => v?.titolo && v.quando).sort(perDataDecrescente);
   for (const voce of ordinate) {
-    const millis = Date.parse(voce.quando);
-    if (Number.isNaN(millis) || millis < limite || millis > ora + 24 * 3600 * 1000) continue;
-    const titolo = testoSemplice(voce.titolo);
-    if (UFFICIO.test(titolo)) continue;
-    if (!riguardaBassaneseViabilita(titolo)) continue;
+    if (!ordinanzaDelBassanese(voce, ora)) continue;
+    const titolo = titoloViabilita(voce.titolo);
     // Il testo intero, se c'è: il riassunto si ferma spesso prima della data di fine lavori.
     const { cosa, periodo, fine } = periodoOrdinanza(corpoOrdinanza(voce.contenuto || voce.descrizione));
     if (fine !== null && fine <= ora) continue;
@@ -576,7 +576,7 @@ export function filtraViabilita(voci, adesso = new Date()) {
     if (senzaStrada) dove = maiuscolaIniziale(senzaStrada);
     const pezzi = [dove, periodo ? `Periodo: ${periodo}` : '', cosaInBreve(cosa)].filter(Boolean);
     const testo = tronca(pezzi.length > 1 ? pezzi.map((p) => p.replace(/[.\s]+$/, '')).join('. ') + '.' : dove);
-    const link = /^https:\/\/vi-abilita\.it\//.test(voce.link || '') ? voce.link : FONTE_VIABILITA.url;
+    const link = /^https:\/\/(?:www\.)?vi-abilita\.it\//.test(voce.link || '') ? voce.link : FONTE_VIABILITA.url;
     avvisi.push({
       tipo: 'ordinanza',
       strada,
@@ -588,6 +588,64 @@ export function filtraViabilita(voci, adesso = new Date()) {
     if (avvisi.length >= MASSIMO_ORDINANZE) break;
   }
   return avvisi;
+}
+
+const PAROLA_MINUSCOLA = /^(?:e|ed|di|del|della|dei|degli|delle|da|dal|dalla|al|alla|ai|in|nel|nei|per|con|tra|fra|sul|sulla|a)$/;
+
+/** Iniziale maiuscola per ogni parola, anche dopo l'apostrofo, tranne le parole brevi di legame. */
+function nomeProprio(t) {
+  return t.replace(/[\p{L}]+(?:['’][\p{L}]+)*/gu, (parola, i) => {
+    if (i > 0 && PAROLA_MINUSCOLA.test(parola)) return parola;
+    return parola.replace(/(^|['’])(\p{L})/gu, (_, prima, lettera) => prima + lettera.toLocaleUpperCase('it')).replace(/^D['’]/, 'd’');
+  });
+}
+
+/**
+ * Alcuni titoli del nuovo sito di Vi.abilità sono tutti in maiuscolo ("S.P. 72 FRATELLANZA AL
+ * KM 8+650 ... IN COMUNE DI MAROSTICA"). Li riportiamo come gli altri: minuscolo, con la
+ * sigla della strada, il suo nome e i nomi dei comuni con l'iniziale maiuscola. I titoli che
+ * hanno già lettere minuscole restano come sono.
+ */
+export function titoloSenzaMaiuscolo(titolo) {
+  const t = String(titolo ?? '');
+  if (/\p{Ll}/u.test(t) || !/\p{Lu}/u.test(t)) return t;
+  let r = t.toLocaleLowerCase('it');
+  r = r.replace(/(?<![\p{L}])ss\.\s*pp\./gu, 'SS.PP.').replace(/(?<![\p{L}])s\.\s*p\./gu, 'S.P.').replace(/(?<![\p{L}])sp(?=\s*\d)/gu, 'SP');
+  // Il nome della strada: dopo il numero, fino a "dal", "al", "in", una virgola o una cifra.
+  r = r.replace(/((?:S\.P\.|SP)\s*\d+\s+)(?!(?:dal|al|da|a|in|nel|nei|tra|fra)\b)([^\d,;(]+?)(?=\s+(?:dal|al|da|a|in|nel|nei|tra|fra|dentro|fuori|all['’]|nel)\b|[\d,;(]|$)/gu, (_, sigla, nome) => sigla + nomeProprio(nome));
+  // I nomi dei comuni e delle località: dopo "comune di", "comuni di", "località".
+  r = r.replace(/(\b(?:comun[ei]\s+di|località)\s+)([^\d,;.()]+?)(?=\s*(?:[\d,;.()]|$|\s-\s))/gu, (_, prima, nome) => prima + nomeProprio(nome));
+  return r.charAt(0).toLocaleUpperCase('it') + r.slice(1);
+}
+
+/**
+ * Il titolo di un'ordinanza pronto da leggere: testo semplice, spazi doppi tolti, numero di
+ * pratica in testa tolto ("C3026-2026 - S.P. 248 ..."), "Senso unico alternato," in testa
+ * tolto (lo dice già il testo), "in comune di" ripetuto tolto (refuso della fonte), e i
+ * titoli tutti maiuscoli riportati in minuscolo.
+ */
+export function titoloViabilita(titolo) {
+  let t = testoSemplice(titolo).replace(/\s{2,}/g, ' ');
+  t = t.replace(/^C\d+\s*-\s*\d{4}\s*-\s*/i, '');
+  t = t.replace(/^senso\s+unico\s+alternato\s*,\s*/i, '');
+  t = t.replace(/(in\s+comune\s+di)\s+in\s+comune\s+di(?=\s)/giu, '$1');
+  return titoloSenzaMaiuscolo(t);
+}
+
+/**
+ * true se una voce di Vi.abilità è un'ordinanza del bassanese degli ultimi 120 giorni
+ * rispetto ad `adesso` (millisecondi o Date): data valida, non una notizia d'ufficio,
+ * titolo che nomina un comune vicino. Serve a filtraViabilita e allo script, che apre la
+ * pagina di un'ordinanza solo se passa questo controllo.
+ */
+export function ordinanzaDelBassanese(voce, adesso = new Date()) {
+  const ora = adesso instanceof Date ? adesso.getTime() : new Date(adesso).getTime();
+  if (!voce?.titolo || !voce.quando) return false;
+  const millis = Date.parse(voce.quando);
+  const limite = ora - GIORNI_ORDINANZE * 24 * 3600 * 1000;
+  if (Number.isNaN(millis) || millis < limite || millis > ora + 24 * 3600 * 1000) return false;
+  const titolo = titoloViabilita(voce.titolo);
+  return !UFFICIO.test(titolo) && riguardaBassaneseViabilita(titolo);
 }
 
 /**
@@ -642,6 +700,86 @@ export function ordinanzePrecedenti(datiVecchi, adesso = new Date()) {
     })
     .sort(perDataDecrescente)
     .slice(0, MASSIMO_ORDINANZE);
+}
+
+// ---------------------------------------------------------------------------
+// Sito di Vi.abilità
+// ---------------------------------------------------------------------------
+
+export const SITO_VIABILITA = 'https://www.vi-abilita.it';
+export const ELENCO_VIABILITA = `${SITO_VIABILITA}/autorizzazioni-e-ordinanze/ordinanze-stradali/`;
+
+/** "gg.mm.aaaa" o "gg/mm/aaaa" → "aaaa-mm-gg" (solo il giorno, senza ora), o null. */
+function dataItaliana(testo) {
+  const m = /^\s*(\d{1,2})[./](\d{1,2})[./](\d{4})\s*$/.exec(String(testo ?? ''));
+  if (!m) return null;
+  const [g, me, a] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const d = new Date(Date.UTC(a, me - 1, g));
+  if (d.getUTCFullYear() !== a || d.getUTCMonth() !== me - 1 || d.getUTCDate() !== g) return null;
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Una pagina dell'elenco «Ordinanze stradali» → le sue voci, nella stessa forma di leggiRss:
+ * `titolo` (testo semplice), `link` (indirizzo intero della pagina dell'ordinanza),
+ * `quando` (il giorno della scheda, "aaaa-mm-gg", o null), `descrizione` e `contenuto` vuoti
+ * (il testo si legge dalla pagina dell'ordinanza con leggiOrdinanzaViabilita).
+ */
+export function leggiElencoViabilita(html) {
+  const voci = [];
+  const testo = String(html ?? '');
+  const schede = /<article\b[^>]*\bit-card\b[^>]*>([\s\S]*?)<\/article\s*>/gi;
+  let m;
+  while ((m = schede.exec(testo))) {
+    const corpo = m[1];
+    const link = /href="(\/autorizzazioni-e-ordinanze\/ordinanze-stradali\/[^"?]+)"/i.exec(corpo);
+    if (!link) continue;
+    const titolo = /<p\b[^>]*\btext-uppercase\b[^>]*>([\s\S]*?)<\/p\s*>/i.exec(corpo);
+    const t = titolo ? testoSemplice(titolo[1]) : '';
+    if (!t) continue;
+    const data = /<data\b[^>]*\bvalue="([^"]*)"/i.exec(corpo);
+    voci.push({
+      titolo: t,
+      descrizione: '',
+      contenuto: '',
+      link: SITO_VIABILITA + decodificaEntita(link[1]),
+      quando: data ? dataItaliana(data[1]) : null,
+    });
+  }
+  return voci;
+}
+
+/**
+ * Il titolo intero dalla pagina di un'ordinanza (<h1>), o null. Serve quando nell'elenco il
+ * titolo è tagliato a 200 caratteri con "…": il comune può stare dopo il taglio.
+ */
+export function titoloOrdinanzaViabilita(html) {
+  const m = /<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i.exec(String(html ?? ''));
+  const t = m ? testoSemplice(m[1]) : '';
+  return t || null;
+}
+
+/**
+ * La pagina di un'ordinanza → il suo testo in HTML (da pulire con testoSemplice), o null se
+ * la pagina non ha la forma attesa. Il testo sta tra la data di aggiornamento (<time>) e gli
+ * allegati. Se non ha la riga «Periodo:» e la colonna a destra dà Inizio e Fine, si aggiunge
+ * «Periodo: dal ... al ...» con quelle due date.
+ */
+export function leggiOrdinanzaViabilita(html) {
+  const t = String(html ?? '');
+  const tempo = /<\/time\s*>/i.exec(t);
+  if (!tempo) return null;
+  const dopo = t.slice(tempo.index + tempo[0].length);
+  const fine = dopo.search(/<h3\b[^>]*>\s*Allegati\s*<\/h3>|Torna a Ordinanze stradali|<div class="col-lg-4"/i);
+  if (fine < 0) return null;
+  let corpo = dopo.slice(0, fine).replace(/^\s*<\/div>/i, '').replace(/<div\b[^>]*>\s*$/i, '');
+  corpo = corpo.replace(/<h2\b[^>]*>\s*<\/h2>/gi, '').trim();
+  if (!/(?:^|[\s>,.;])Periodo\s*:/i.test(testoSemplice(corpo))) {
+    const inizio = /<b>\s*Inizio\s*<\/b>\s*:\s*(\d{1,2}\/\d{1,2}\/\d{4})/i.exec(dopo);
+    const termine = /<b>\s*Fine\s*<\/b>\s*:\s*(\d{1,2}\/\d{1,2}\/\d{4})/i.exec(dopo);
+    if (inizio && termine) corpo += `<p>Periodo: dal ${inizio[1]} al ${termine[1]}.</p>`;
+  }
+  return corpo;
 }
 
 /**

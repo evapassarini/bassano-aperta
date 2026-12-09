@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Fotografia degli avvisi sulla viabilità attorno a Bassano: scarica due feed RSS,
+// Fotografia degli avvisi sulla viabilità attorno a Bassano: legge due fonti,
 // tiene solo le voci che riguardano Bassano e i comuni vicini e scrive
 // public/data/avvisi.json (tipo DatiAvvisi in src/types.ts), dal più recente.
 //
@@ -20,12 +20,14 @@
 //     Cartigliano o Nove; la SS248; la Pedemontana Veneta (SPV) con gli stessi
 //     comuni; qualunque evento che nomina Bassano. Senza `attivo`: il sito li mostra
 //     solo se pubblicati nelle ultime 24 ore.
-//   Vi.abilità (Provincia di Vicenza), https://vi-abilita.it/feed/
-//     160 voci: ordinanze sulle strade provinciali e notizie d'ufficio. Teniamo le
-//     ordinanze che toccano Bassano del Grappa, Romano d'Ezzelino, Cassola, Rosà,
-//     Pove del Grappa, Marostica, Nove, Cartigliano, Solagna, Mussolente, degli
-//     ultimi 120 giorni, al massimo 10, senza quelle con il periodo dei lavori già
-//     finito. Tipo 'ordinanza'.
+//   Vi.abilità (Provincia di Vicenza), pagina «Ordinanze stradali» (ELENCO_VIABILITA in
+//     scripts/lib/avvisi.mjs). Si leggono le pagine dell'elenco, dieci ordinanze l'una
+//     dalla più recente, fino a quella che arriva oltre i 120 giorni (al massimo
+//     PAGINE_VIABILITA pagine). Delle ordinanze che toccano Bassano del Grappa, Romano
+//     d'Ezzelino, Cassola, Rosà, Pove del Grappa, Marostica, Nove, Cartigliano, Solagna,
+//     Mussolente si apre anche la pagina, per il testo e il periodo dei lavori. Teniamo
+//     quelle degli ultimi 120 giorni, al massimo 10, senza quelle con il periodo dei
+//     lavori già finito. Tipo 'ordinanza'. Fra una pagina e l'altra c'è un secondo di pausa.
 //
 // Le regole stanno in scripts/lib/avvisi.mjs (funzioni pure, con test).
 //
@@ -43,6 +45,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  GIORNI_ORDINANZE,
   FONTE_CCISS,
   FONTE_VIABILITA,
   controllaVoci,
@@ -52,6 +55,11 @@ import {
   urlCcissZona,
   filtraViabilita,
   leggiRss,
+  ELENCO_VIABILITA,
+  leggiElencoViabilita,
+  leggiOrdinanzaViabilita,
+  ordinanzaDelBassanese,
+  titoloOrdinanzaViabilita,
   ordinanzePrecedenti,
   unisciAvvisi,
 } from './lib/avvisi.mjs';
@@ -60,7 +68,10 @@ const RADICE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const USCITA = join(RADICE, 'public', 'data', 'avvisi.json');
 
 const URL_CCISS = 'https://www.cciss.it/rss';
-const URL_VIABILITA = 'https://vi-abilita.it/feed/';
+/** Pagine dell'elenco di Vi.abilità al massimo: dieci ordinanze l'una, circa cinque mesi. */
+const PAGINE_VIABILITA = 20;
+/** Pagine di ordinanze del bassanese da aprire al massimo. */
+const ORDINANZE_DA_APRIRE = 25;
 const INTESTAZIONI = {
   'User-Agent': 'bassano-aperta/0.1 (progetto civico open source)',
   Accept: 'application/rss+xml, application/xml;q=0.9, text/xml;q=0.8',
@@ -96,6 +107,92 @@ function eFeed(testo) {
 
 /** Scarica un feed RSS. */
 const scaricaFeed = (url) => scarica(url, INTESTAZIONI, eFeed);
+
+const INTESTAZIONI_HTML = { ...INTESTAZIONI, Accept: 'text/html, application/xhtml+xml;q=0.9' };
+
+function eElenco(testo) {
+  if (leggiElencoViabilita(testo).length === 0) throw new Error('nessuna ordinanza nella pagina: struttura del sito cambiata?');
+}
+
+function eOrdinanza(testo) {
+  if (leggiOrdinanzaViabilita(testo) === null) throw new Error('pagina dell\'ordinanza senza testo: struttura del sito cambiata?');
+}
+
+/**
+ * Ordinanze di Vi.abilità, dalle pagine del sito. Restituisce null se il sito non risponde o
+ * se una pagina non ha la forma attesa: in quel caso valgono le ordinanze della fotografia
+ * precedente (vedi main).
+ */
+async function leggiViabilita(adesso) {
+  try {
+    const limite = adesso.getTime() - GIORNI_ORDINANZE * 24 * 3600 * 1000;
+    const voci = [];
+    const visti = new Set();
+    let pagine = 0;
+    for (let pagina = 1; pagina <= PAGINE_VIABILITA; pagina++) {
+      if (pagina > 1) await pausa(1000);
+      const qui = leggiElencoViabilita(await scarica(`${ELENCO_VIABILITA}?page=${pagina}`, INTESTAZIONI_HTML, eElenco));
+      pagine = pagina;
+      for (const v of qui) {
+        if (visti.has(v.link)) continue;
+        visti.add(v.link);
+        voci.push(v);
+      }
+      const ultima = Date.parse(qui.at(-1)?.quando ?? '');
+      if (!Number.isNaN(ultima) && ultima < limite) break;
+    }
+    controllaVoci(voci);
+
+    // Le pagine delle ordinanze si aprono una per una: se una non si legge si salta, con un
+    // avviso nel log, e le altre restano. La fonte conta come caduta solo se non se ne legge
+    // nessuna (segno che il sito è cambiato di nuovo).
+    const pagineLette = new Map();
+    let fallite = 0;
+    const apri = async (v) => {
+      if (pagineLette.has(v.link)) return pagineLette.get(v.link);
+      await pausa(1000);
+      try {
+        const html = await scarica(v.link, INTESTAZIONI_HTML, eOrdinanza);
+        pagineLette.set(v.link, html);
+        return html;
+      } catch (e) {
+        fallite++;
+        console.error(`[avvisi] ATTENZIONE: salto l'ordinanza «${v.titolo.slice(0, 80)}»: ${e.message}`);
+        pagineLette.set(v.link, null);
+        return null;
+      }
+    };
+
+    // Nell'elenco i titoli lunghi sono tagliati con "…": il comune può stare dopo il taglio.
+    const recenti = (v) => !Number.isNaN(Date.parse(v.quando ?? '')) && Date.parse(v.quando) >= limite;
+    for (const v of voci.filter((x) => recenti(x) && /…\s*$/.test(x.titolo))) {
+      const html = await apri(v);
+      const intero = html && titoloOrdinanzaViabilita(html);
+      if (intero) v.titolo = intero;
+    }
+
+    const daAprire = voci.filter((v) => ordinanzaDelBassanese(v, adesso)).slice(0, ORDINANZE_DA_APRIRE);
+    const aperte = [];
+    for (const v of daAprire) {
+      const html = await apri(v);
+      if (html === null) continue;
+      v.contenuto = leggiOrdinanzaViabilita(html);
+      aperte.push(v);
+    }
+    if (daAprire.length > 0 && aperte.length === 0) throw new Error('nessuna pagina di ordinanza si legge: struttura del sito cambiata?');
+    // Le ordinanze la cui pagina non si legge restano fuori: senza il testo non si sa se i lavori sono finiti.
+    const saltate = new Set(daAprire.filter((v) => !aperte.includes(v)));
+    const avvisi = filtraViabilita(voci.filter((v) => !saltate.has(v)), adesso);
+    console.log(
+      `[avvisi] ${FONTE_VIABILITA.nome}: ${pagine} pagine, ${voci.length} ordinanze lette, ${aperte.length}/${daAprire.length} del bassanese aperte, ${avvisi.length} tenute` +
+        (fallite ? ` (${fallite} pagine non lette)` : ''),
+    );
+    return avvisi;
+  } catch (e) {
+    console.error(`[avvisi] ${FONTE_VIABILITA.nome} non disponibile: ${e.message}`);
+    return null;
+  }
+}
 
 /**
  * Eventi del CCISS: prima quelli della zona di Bassano, se non si riesce quelli dell'RSS
@@ -141,7 +238,7 @@ async function main() {
   const adesso = new Date();
   const [cciss, lette] = await Promise.all([
     leggiCciss(),
-    leggiFonte(FONTE_VIABILITA, URL_VIABILITA, (voci) => filtraViabilita(voci, adesso)),
+    leggiViabilita(adesso),
   ]);
 
   if (cciss === null && lette === null) {
