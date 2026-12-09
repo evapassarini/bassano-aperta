@@ -1,5 +1,5 @@
 {
-  "generato": "2026-11-23T23:56:33.518Z",
+  "generato": "2026-12-09T15:00:50.695Z",
   "fonti": [
     {
       "nome": "CCISS Viaggiare Informati",
@@ -15,6 +15,82 @@
   "avvisi": [
     {
       "tipo": "evento",
+      "strada": "SS47 della Valsugana",
+      "testo": "Riduzione di carreggiata causa lavori dalle 08:00 del 23 novembre 2026 alle 18:00 del 10 dicembre 2026 tra Incrocio Solagna e Incrocio Carpane",
+      "quando": "2026-12-04T16:14:00.000Z",
+      "fonte": "CCISS Viaggiare Informati",
+      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
+      "attivo": true,
+      "inizio": {
+        "lon": 11.71809,
+        "lat": 45.80629
+      },
+      "fine": {
+        "lon": 11.6606,
+        "lat": 45.85975
+      }
+    },
+    {
+      "tipo": "evento",
+      "strada": "SS47 della Valsugana",
+      "testo": "Riduzione di carreggiata causa lavori dalle 08:00 del 23 novembre 2026 alle 18:00 del 10 dicembre 2026 tra Incrocio Bassano Del Grappa - SS141 Strada Cadorna e Incrocio Solagna",
+      "quando": "2026-12-04T15:38:00.000Z",
+      "fonte": "CCISS Viaggiare Informati",
+      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
+      "attivo": true,
+      "inizio": {
+        "lon": 11.76446,
+        "lat": 45.77201
+      },
+      "fine": {
+        "lon": 11.71809,
+        "lat": 45.80629
+      }
+    },
+    {
+      "tipo": "evento",
+      "strada": "SS245 Castellana",
+      "testo": "Senso unico alternato causa lavori dalle 07:00 del 9 alle 23:59 del 24 dicembre 2026 tra Incrocio Castello Di Godego e Incrocio Castione",
+      "quando": "2026-12-04T10:47:00.000Z",
+      "fonte": "CCISS Viaggiare Informati",
+      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
+      "attivo": true,
+      "inizio": {
+        "lon": 11.88166,
+        "lat": 45.68963
+      },
+      "fine": {
+        "lon": 11.8285,
+        "lat": 45.69716
+      }
+    },
+    {
+      "tipo": "ordinanza",
+      "strada": "S.P. 72 Fratellanza",
+      "testo": "Al km 8+650 circa all’esterno dei centri abitati in comune di Marostica. Periodo: dalla data dell'ordinanza al 18/12/2026 dalle ore 0:00 alle ore 24 (h 24) compresi sabato e domenica. Intevento: Consolidamento e messa in sicurezza di scarpate stradali, muri di sostegno e cordoli.",
+      "quando": "2026-11-30",
+      "fonte": "Vi.abilità (Provincia di Vicenza)",
+      "url": "https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/sp-sp-72-fratellanza-al-km-8plus650-circa-all-esterno-dei-centri-abitati-in-comune-di-in-comune-di-marostica/"
+    },
+    {
+      "tipo": "evento",
+      "strada": "SP72 (VI) Fratellanza",
+      "testo": "Senso unico alternato causa lavori dalle 00:00 del 27 novembre alle 23:59 del 18 dicembre 2026 tra Incrocio Pradipaldo e Incrocio Bressani-Fodati-Pozza",
+      "quando": "2026-11-27T12:15:00.000Z",
+      "fonte": "CCISS Viaggiare Informati",
+      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
+      "attivo": true,
+      "inizio": {
+        "lon": 11.65998,
+        "lat": 45.78321
+      },
+      "fine": {
+        "lon": 11.65407,
+        "lat": 45.79097
+      }
+    },
+    {
+      "tipo": "evento",
       "strada": "SS245 Castellana",
       "testo": "Senso unico alternato causa lavori dalle 07:00 del 23 novembre 2026 alle 17:00 del 18 dicembre 2026 tra Incrocio Rossano Veneto e Incrocio Rosa - SS47 Della Valsugana",
       "quando": "2026-11-19T05:22:00.000Z",
@@ -28,23 +104,6 @@
       "fine": {
         "lon": 11.76279,
         "lat": 45.72439
-      }
-    },
-    {
-      "tipo": "evento",
-      "strada": "SS47 della Valsugana",
-      "testo": "Riduzione di carreggiata causa lavori dalle 08:00 del 23 novembre 2026 alle 18:00 del 4 dicembre 2026 tra Incrocio Bassano Del Grappa - SS141 Strada Cadorna e Incrocio Solagna",
-      "quando": "2026-11-18T17:43:00.000Z",
-      "fonte": "CCISS Viaggiare Informati",
-      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
-      "attivo": true,
-      "inizio": {
-        "lon": 11.76446,
-        "lat": 45.77201
-      },
-      "fine": {
-        "lon": 11.71809,
-        "lat": 45.80629
       }
     },
     {
@@ -68,51 +127,9 @@
       "tipo": "ordinanza",
       "strada": "S.P. 75 Volon",
       "testo": "Dal km 3+775 al km 4+266 all’esterno dei centri abitati in comune di Mussolente. Periodo: dal 16/11/2026 al 18/12/2026, dalle ore 8:30 alle ore 16:30. Senso unico alternato. Per posa linea elettrica MT in attraversamento e parallelismo.",
-      "quando": "2026-11-11T08:50:25.000Z",
+      "quando": "2026-11-11",
       "fonte": "Vi.abilità (Provincia di Vicenza)",
-      "url": "https://vi-abilita.it/servizi/ufficio-concessioni-e-autorizzazioni/ordinanze-temporanee/s-p-75-volon-dal-km-3775-al-km-4266-allesterno-dei-centri-abitati-in-comune-di-mussolente/"
-    },
-    {
-      "tipo": "evento",
-      "strada": "SP72 (VI) Fratellanza",
-      "testo": "Senso unico alternato causa lavori dalle 00:00 del 9 alle 23:59 del 27 novembre 2026 tra Incrocio Pradipaldo e Incrocio Bressani-Fodati-Pozza",
-      "quando": "2026-10-28T12:46:00.000Z",
-      "fonte": "CCISS Viaggiare Informati",
-      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
-      "attivo": true,
-      "inizio": {
-        "lon": 11.65998,
-        "lat": 45.78321
-      },
-      "fine": {
-        "lon": 11.65407,
-        "lat": 45.79097
-      }
-    },
-    {
-      "tipo": "ordinanza",
-      "strada": "S.P. 72 Fratellanza",
-      "testo": "Al km 8+650 circa, in comune di Marostica. Periodo: dal 09/11/2026 al 27/11/2026, dalle ore 0:00 alle ore 24. Senso unico alternato. Interventi di consolidamento e messa in sicurezza di scarpate stradali, muri di sostegno e cordoli.",
-      "quando": "2026-10-28T09:44:56.000Z",
-      "fonte": "Vi.abilità (Provincia di Vicenza)",
-      "url": "https://vi-abilita.it/servizi/ufficio-concessioni-e-autorizzazioni/ordinanze-temporanee/s-p-72-fratellanza-al-km-8650-circa-in-comune-di-marostica/"
-    },
-    {
-      "tipo": "evento",
-      "strada": "SP54 Via Villa",
-      "testo": "Senso unico alternato causa lavori dalle 08:30 del 26 ottobre 2026 alle 16:30 del 4 dicembre 2026 tra Via Iolanda e Viale Brenta",
-      "quando": "2026-10-06T11:16:00.000Z",
-      "fonte": "CCISS Viaggiare Informati",
-      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
-      "attivo": true,
-      "inizio": {
-        "lon": 11.7177,
-        "lat": 45.68377
-      },
-      "fine": {
-        "lon": 11.70341,
-        "lat": 45.68297
-      }
+      "url": "https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/sp-75-volon-dal-km-3plus775-al-km-4plus266-all-esterno-dei-centri-abitati-in-comune-di-mussolente/"
     },
     {
       "tipo": "evento",

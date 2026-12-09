@@ -1,5 +1,5 @@
 {
-  "generato": "2026-12-09T11:30:12.300Z",
+  "generato": "2026-12-09T15:00:50.587Z",
   "stazione": "Bassano (ARPAV, codice 500000106)",
   "fonte": {
     "nome": "ARPAV, qualità dell'aria: dati in diretta, non validati",
@@ -9,9 +9,9 @@
   "misure": [
     {
       "inquinante": "Ozono (media oraria)",
-      "valore": 31,
+      "valore": 30.8,
       "unita": "µg/m³",
-      "quando": "2026-12-09T11:00:00"
+      "quando": "2026-12-09T15:00:00"
     },
     {
       "inquinante": "PM10 (media giornaliera)",
@@ -22,18 +22,6 @@
   ],
   "serie": {
     "ozonoOrario": [
-      {
-        "quando": "2026-12-07T12:00:00",
-        "valore": 30.8
-      },
-      {
-        "quando": "2026-12-07T13:00:00",
-        "valore": 40.4
-      },
-      {
-        "quando": "2026-12-07T14:00:00",
-        "valore": 48.6
-      },
       {
         "quando": "2026-12-07T15:00:00",
         "valore": 47.4
@@ -213,6 +201,22 @@
       {
         "quando": "2026-12-09T11:00:00",
         "valore": 31
+      },
+      {
+        "quando": "2026-12-09T12:00:00",
+        "valore": 27
+      },
+      {
+        "quando": "2026-12-09T13:00:00",
+        "valore": 38
+      },
+      {
+        "quando": "2026-12-09T14:00:00",
+        "valore": 36.8
+      },
+      {
+        "quando": "2026-12-09T15:00:00",
+        "valore": 30.8
       }
     ],
     "pm10Giornaliero": [
