@@ -25,8 +25,8 @@ mappa che si guarda volentieri, e a dire sempre da dove viene ogni informazione.
   Sturm, pensate per chi viene da fuori. Si apre dall'elenco «Luoghi», oppure aggiungendo `#giro`
   all'indirizzo del sito: [bassano.evapassarini.com/#giro](https://bassano.evapassarini.com/#giro).
 - Giocare a «Quanto sei bassanese?»: ventisei luoghi da timbrare quando ci sei davanti, undici
-  dei quali nascosti, con un indizio al posto del nome. I timbri restano sul telefono. Si apre
-  dall'elenco «Luoghi». Dati in `content/gioco.json`, regole in `src/gioco/regole.ts`.
+  dei quali nascosti, con un indizio al posto del nome. I timbri restano sul telefono. Si timbra
+  dal riquadro «Timbra», dentro il racconto di un luogo e dentro le tappe del giro. Dati in `content/gioco.json`, regole in `src/gioco/regole.ts`.
 - Vedere il livello della Brenta in diretta e la qualità dell'aria a Bassano.
 - Guardare i prossimi treni alla stazione, con i ritardi dichiarati.
 - Accendere lo strato Mobilità e vedere sulla mappa i cartelli delle strade chiuse o con lavori,
