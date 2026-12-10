@@ -261,7 +261,7 @@ export function creaFonti(opzioni: OpzioniFonti): FinestraFonti {
   // --- Gioco -----------------------------------------------------------------
   const gioco = voce(
     'Il gioco «Quanto sei bassanese?»',
-    'Per timbrare un luogo il sito chiede al browser la tua posizione, e solo quando tocchi «Sono qui». La posizione serve a misurare la distanza dal luogo: resta sul tuo telefono, non viene salvata e non viene mandata a un server.',
+    'Per timbrare un luogo il sito chiede al browser la tua posizione, e solo quando tocchi «Timbra». La posizione serve a misurare la distanza dal luogo: resta sul tuo telefono, non viene salvata e non viene mandata a un server.',
     'I timbri sono scritti nella memoria del browser, su questo telefono e per questo indirizzo del sito. Non c’è un account. Se cancelli i dati del sito dal browser, i timbri si perdono.',
     'I punti del timbro sono calcolati dai dati di OpenStreetMap. Il «mezzo e mezzo» e gli altri oggetti sono solo disegni e testi.',
   );

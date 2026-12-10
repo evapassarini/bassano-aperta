@@ -522,21 +522,23 @@ export function creaUI(opzioni: OpzioniUI): UI;
 «Adesso» di notte a «Notte» non richiama `alCambioLuce`: la luce effettiva è la stessa.
 
 Dove stanno i comandi. Da 720 px di larghezza in su: in alto a sinistra testata, strati,
-«Luoghi» e «Fonti e licenze»; in basso a sinistra il riquadro Aria, sotto la riga del meteo
+«Luoghi» e «Scopri Bassano», che avvia il giro; in basso a sinistra il riquadro Aria (solo con lo
+strato «Ambiente» acceso), sotto la riga del meteo
 e sotto ancora le quattro scelte della luce, larghi come la colonna di sinistra; lo zoom in basso a destra (accanto alla
 finestra quando un racconto o una scheda è aperta) e, nel margine sotto lo zoom, il credito
 «© OpenStreetMap contributors». Tra 720 e 819 px di larghezza, con un racconto o una scheda
 aperta, lo zoom va sopra Aria, meteo e luce: la colonna in alto lascia libera anche la sua fila
 (44 px più 8) e, se non basta il posto, scorre.
 
+«Fonti e licenze» si apre dal fondo dell'elenco «Luoghi», su ogni schermo.
+
 Su telefono (sotto 720 px di larghezza) i comandi sono piccoli e la mappa resta libera:
 
 - In alto, su una riga, il nome «Bassano Aperta» a sinistra e il credito a destra; sotto, i tre
   strati affiancati. La riga sulla candidatura non si vede: resta per i lettori di schermo e si
   legge in «Fonti e licenze».
-- In basso due righe alte 44 px. Sotto: a sinistra «Luoghi», «Fonti» (per chi ascolta il nome
-  resta «Fonti e licenze») e il bottone della luce; a destra lo zoom, con il meno e il più
-  affiancati. Sopra: due etichette affiancate, Aria e meteo, che aprono le loro schede. Se non
+- In basso due righe alte 44 px. Sotto: a sinistra «Luoghi», «Scopri Bassano» e il bottone della luce; a destra lo zoom, con il meno e il più
+  affiancati. Sopra: due etichette affiancate, Aria (solo con «Ambiente» acceso) e meteo, che aprono le loro schede. Se non
   stanno su una riga, il meteo va a capo.
 - L'etichetta dell'aria mostra il giudizio e sotto «Dati ARPAV». Il numero e «giudizio del
   sito» restano nella scheda, nel suggerimento al passaggio e nel testo per i lettori di
@@ -548,7 +550,7 @@ Su telefono (sotto 720 px di larghezza) i comandi sono piccoli e la mappa resta 
   la radice ha la classe `ba-luce-aperta` e il fuoco va sulla scelta in corso. Le richiudono
   una scelta fatta con il dito o con Invio, il tasto Esc e un tocco altrove.
 - Con il foglio dal basso aperto, etichette e zoom si nascondono.
-- Sotto 320 px di larghezza il credito torna sotto gli strati, a destra, e «Luoghi» e «Fonti»
+- Sotto 320 px di larghezza il credito torna sotto gli strati, a destra, e «Luoghi» e «Scopri Bassano»
   si stringono.
 
 Le scelte della
@@ -1119,7 +1121,7 @@ restano a 60 al secondo prima e dopo e il tempo di disegno nel codice non cambia
   `index.html` (vedi «Avvio»).
 - **Intestazioni di sicurezza** (`vercel.json`): `X-Content-Type-Options`, `Referrer-Policy`,
   `Permissions-Policy` e una Content-Security-Policy. La posizione è permessa solo al sito stesso
-  (`geolocation=(self)`): la usa il gioco «Quanto sei bassanese?», al tocco su «Sono qui». Indirizzi esterni permessi:
+  (`geolocation=(self)`): la usa il gioco «Quanto sei bassanese?», al tocco su «Timbra». Indirizzi esterni permessi:
   `api.arpa.veneto.it`, `api.open-meteo.com`, `proxy.busone.app` e `raw.githubusercontent.com` per i dati; `commons.wikimedia.org` e
   `*.wikimedia.org` per immagini e audio; `www.youtube-nocookie.com` per i video. Una fonte
   esterna nuova va aggiunta anche lì, altrimenti il browser la blocca. Il sito non si può

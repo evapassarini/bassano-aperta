@@ -2648,18 +2648,6 @@ button.meteo-breve:hover {
     flex: none;
   }
 
-  .bottone-fonti-resto {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
-  }
-
   /* Il bottone della luce: un quadrato con il disegno della luce in corso. Aperto è pieno. */
   .controlli-azioni .bottone-luce {
     display: inline-flex;
@@ -3054,17 +3042,13 @@ button.meteo-breve:hover {
   }
 
   .controlli-azioni .bottone-luoghi,
-  .controlli-azioni .bottone-fonti {
+  .controlli-azioni .bottone-giro {
     padding-inline: 5px;
   }
 }
 
 /* --- Gioco «Quanto sei bassanese?» ---
    Una scheda (data-tipo="punto"): livello in cima, poi i luoghi da timbrare e gli oggetti. */
-.elenco-gioco {
-  margin-top: 8px;
-}
-
 .gioco-livello {
   margin-top: 14px;
   padding: 12px 14px 13px;
@@ -3215,4 +3199,81 @@ button.meteo-breve:hover {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+}
+
+/* --- Prima pagina: il giro accanto a «Luoghi»; «Fonti e licenze» in fondo all'elenco --- */
+.elenco-piede {
+  padding: 10px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--bordo);
+}
+
+.elenco-piede .bottone {
+  width: 100%;
+}
+
+/* Su telefono la riga in basso deve tenere «Luoghi», il giro, la luce e lo zoom: «Luoghi» perde
+   il disegno e i bottoni si stringono. */
+@media (max-width: 719px) {
+  .controlli-azioni {
+    gap: 4px;
+  }
+
+  .controlli-azioni .bottone-luoghi .icona {
+    display: none;
+  }
+
+  .controlli-azioni .bottone-luoghi,
+  .controlli-azioni .bottone-giro {
+    padding-inline: 11px;
+  }
+}
+
+/* Sotto 360 px non c'è posto per tutto: lo zoom con i bottoni si nasconde (restano le due dita). */
+@media (max-width: 359px) {
+  .zoom {
+    display: none;
+  }
+}
+
+/* Il riquadro «Timbra»: dentro il racconto di un luogo e dentro la sua tappa del giro. */
+.timbro {
+  margin: 16px 0 4px;
+  padding: 12px 14px 13px;
+  border: 1px solid var(--bordo);
+  border-radius: 8px;
+  background: var(--foglio-ombra);
+}
+
+.racconto > .timbro {
+  margin-inline: var(--racconto-margine, 20px);
+}
+
+.giro-posto-timbro {
+  flex-basis: 100%;
+}
+
+.timbro-titolo {
+  color: var(--seppia);
+  font-family: var(--titoli);
+  font-style: italic;
+  font-size: 0.9375rem;
+}
+
+.timbro-riga {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 8px;
+}
+
+.timbro-esito {
+  margin-top: 8px;
+  color: var(--seppia);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.timbro-esito:empty {
+  display: none;
 }

@@ -26,8 +26,8 @@ import { el, icona, idUnico, linkEsterno, segnoStrato, soli } from './dom';
 import { creaFonti } from './fonti';
 import { NOME_GIRO, TAPPE_GIRO, sottoGiro, tappaDopo, tappaPrima, tappaValida, tappeDelGiro } from './giro';
 import { creaFineGiro, creaInizioGiro, creaTappaGiro } from './giroSchede';
-import { NOME_GIOCO, SOTTO_GIOCO, creaSchedaGioco } from './gioco';
-import type { MemoriaGioco, PosizioneGioco, SchedaGioco } from './gioco';
+import { NOME_GIOCO, creaSchedaGioco, creaTimbro } from './gioco';
+import type { MemoriaGioco, PosizioneGioco } from './gioco';
 import type { DatiGioco } from '../gioco/regole';
 import { creaSelettoreLuce } from './luce';
 import { creaMeteoBreve, creaSchedaMeteo } from './meteoBreve';
@@ -150,6 +150,8 @@ export function creaUI(opzioni: OpzioniUI): UI {
       const acceso = interruttore.getAttribute('aria-checked') !== 'true';
       interruttore.setAttribute('aria-checked', String(acceso));
       opzioni.alCambioStrato(id, acceso);
+      // La qualità dell'aria in breve si vede solo con lo strato «Ambiente» acceso.
+      if (id === 'ambiente') ariaBreve.hidden = !acceso;
     });
     interruttori.set(id, interruttore);
     gruppoStrati.append(interruttore);
@@ -183,6 +185,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
     apri: puntoAria ? () => apriPunto(puntoAria) : undefined,
     adesso: opzioni.adesso,
   });
+  ariaBreve.hidden = !ACCESI_ALL_AVVIO.ambiente;
   const selettoreLuce = creaSelettoreLuce({
     adesso: opzioni.adesso,
     alCambio: (luce) => {
@@ -252,11 +255,8 @@ export function creaUI(opzioni: OpzioniUI): UI {
   );
   // Su telefono si legge solo «Fonti»: il resto del nome resta per chi ascolta. Il nome sta in
   // un solo pezzo, così tra le due parti c'è uno spazio normale e non lo stacco del bottone.
-  const bottoneFonti = el(
-    'button',
-    { type: 'button', class: 'bottone bottone-fonti' },
-    el('span', { class: 'bottone-fonti-nome' }, 'Fonti', el('span', { class: 'bottone-fonti-resto' }, ' e licenze')),
-  );
+  // «Fonti e licenze» sta in fondo all'elenco dei luoghi: in prima pagina il suo posto è del giro.
+  const bottoneFonti = el('button', { type: 'button', class: 'bottone elenco-fonti' }, 'Fonti e licenze');
 
   const idCerca = idUnico('cerca');
   const campo = el('input', {
@@ -292,27 +292,15 @@ export function creaUI(opzioni: OpzioniUI): UI {
         )
       : null;
   voceGiro?.addEventListener('click', () => apriGiro());
-  // Il gioco «Quanto sei bassanese?»: una voce sotto il giro.
-  const voceGioco = opzioni.gioco
-    ? el(
-        'button',
-        { type: 'button', class: 'elenco-giro elenco-gioco' },
-        el(
-          'span',
-          { class: 'elenco-giro-testi' },
-          el('span', { class: 'elenco-giro-nome' }, NOME_GIOCO),
-          el('span', { class: 'elenco-giro-sotto' }, SOTTO_GIOCO),
-        ),
-        icona('avanti', 18),
-      )
-    : null;
-  voceGioco?.addEventListener('click', () => apriGioco());
+  // Lo stesso giro si avvia anche dalla prima pagina, accanto a «Luoghi».
+  const bottoneGiro = tappe.length > 0 ? el('button', { type: 'button', class: 'bottone bottone-pieno bottone-giro' }, NOME_GIRO) : null;
+  bottoneGiro?.addEventListener('click', () => apriGiro());
   const elenco = el(
     'nav',
     { class: 'elenco', id: idElenco, 'aria-label': 'Luoghi e temi', hidden: true },
     el('div', { class: 'elenco-testata' }, el('h2', null, 'Luoghi'), chiudiElencoBottone),
     // In cima, prima della ricerca: resta in vista anche mentre si cerca.
-    voceGiro || voceGioco ? el('div', { class: 'elenco-in-cima' }, ...soli(voceGiro, voceGioco)) : null,
+    voceGiro ? el('div', { class: 'elenco-in-cima' }, voceGiro) : null,
     el(
       'div',
       { class: 'cerca' },
@@ -321,6 +309,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
     ),
     conteggio,
     risultati,
+    el('div', { class: 'elenco-piede' }, bottoneFonti),
   );
 
   const voceElenco = (s: Storia): HTMLElement => {
@@ -474,8 +463,11 @@ export function creaUI(opzioni: OpzioniUI): UI {
     segnalazioni: radice.dataset.segnalazioni,
     codice: radice.dataset.codice,
   });
-  bottoneFonti.addEventListener('click', () => fonti.apri());
-  fonti.nodo.addEventListener('close', () => bottoneFonti.focus({ preventScroll: true }));
+  bottoneFonti.addEventListener('click', () => {
+    chiudiElenco(false);
+    fonti.apri();
+  });
+  fonti.nodo.addEventListener('close', () => bottoneLuoghi.focus({ preventScroll: true }));
 
   // =========================================================================
   // Lente: un'immagine in grande
@@ -539,7 +531,8 @@ export function creaUI(opzioni: OpzioniUI): UI {
   );
 
   let raccontoAperto: Racconto | null = null;
-  let giocoAperto: SchedaGioco | null = null;
+  let giocoAperto: { distruggi(): void } | null = null;
+  let timbroAperto: { distruggi(): void } | null = null;
   let ritorno: HTMLElement | null = null;
 
   const finestraAperta = (): boolean => !finestra.hidden;
@@ -549,6 +542,8 @@ export function creaUI(opzioni: OpzioniUI): UI {
     raccontoAperto = null;
     giocoAperto?.distruggi();
     giocoAperto = null;
+    timbroAperto?.distruggi();
+    timbroAperto = null;
     for (const a of finestraCorpo.querySelectorAll('audio')) a.pause();
     finestraCorpo.replaceChildren();
   };
@@ -599,6 +594,8 @@ export function creaUI(opzioni: OpzioniUI): UI {
     const racconto = creaRacconto(storia, { apriLente });
     mostraFinestra('storia', racconto.nodo, racconto.titolo, `Chiudi il racconto: ${storia.nome}`);
     raccontoAperto = racconto;
+    const timbro = timbroDi(storia.id);
+    if (timbro) racconto.nodo.querySelector?.('.racconto-apertura')?.after(timbro);
     racconto.collega(finestraCorpo);
     // Chi avvia può ascoltare questo evento per evidenziare il luogo sulla mappa.
     radice.dispatchEvent(new CustomEvent('ba:storia', { detail: { id: storia.id } }));
@@ -612,7 +609,17 @@ export function creaUI(opzioni: OpzioniUI): UI {
     radice.dispatchEvent(new CustomEvent('ba:punto', { detail: { id: punto.id } }));
   }
 
-  /** Il gioco «Quanto sei bassanese?»: una scheda, come quella di un punto. */
+  /** Il riquadro «Timbra» di un luogo del gioco: sta dentro il racconto e dentro la tappa del giro. */
+  function timbroDi(id: string): HTMLElement | null {
+    const luogo = opzioni.gioco?.dati.luoghi.find((l) => l.id === id);
+    if (!opzioni.gioco || !luogo) return null;
+    const timbro = creaTimbro({ ...opzioni.gioco, luogo, apriGioco, adesso: opzioni.adesso });
+    timbroAperto?.distruggi();
+    timbroAperto = timbro;
+    return timbro.nodo;
+  }
+
+  /** Il gioco «Quanto sei bassanese?»: timbri, livello, luoghi nascosti e oggetti. Si apre dal riquadro «Timbra». */
   function apriGioco(): void {
     if (!opzioni.gioco) return;
     chiudiElenco(false);
@@ -708,6 +715,11 @@ export function creaUI(opzioni: OpzioniUI): UI {
       tappe: () => mostraInizioGiro(),
     });
     mostraFinestra('punto', schermata.nodo, schermata.titolo, CHIUDI_GIRO, { schermata: 'tappa', barra: schermata.passo });
+    const timbro = timbroDi(tappa.storia.id);
+    if (timbro) {
+      schermata.postoTimbro.append(timbro);
+      schermata.postoTimbro.hidden = false;
+    }
     // Dopo aver aperto la finestra: la sua misura dice dove la mappa resta libera.
     opzioni.alVaiA(tappa.dove, areaLibera());
     avvisaGiro(indice);
@@ -801,7 +813,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
     { class: 'controlli' },
     testata,
     gruppoStrati,
-    el('div', { class: 'controlli-azioni' }, bottoneLuoghi, bottoneFonti, bottoneLuce),
+    el('div', { class: 'controlli-azioni' }, ...soli(bottoneLuoghi, bottoneGiro, bottoneLuce)),
     creditoMappa,
   );
   radice.append(...soli(controlli, inBasso, gruppoZoom, aiutoTasti, elenco, finestra, fonti.nodo, lente));
