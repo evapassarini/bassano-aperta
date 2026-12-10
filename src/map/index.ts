@@ -3,14 +3,17 @@
 
 import { creaTasselli } from './tasselli';
 import { ORIGINE } from '../types';
-import type { DatiBase, DatiStrati, IdStrato, Landmark, LonLat, Luce, Punto, StatoMeteo } from '../types';
+import type { AreaLibera, DatiBase, DatiStrati, IdStrato, Landmark, LonLat, Luce, Punto, StatoMeteo } from '../types';
 import { trovaBersaglio, ZOOM_NOMI } from './bersagli';
 import type { Colpito } from './bersagli';
 import { Disegnatore } from './disegno';
+import type { PercorsoGiro } from './disegno';
 import { Illustrazioni } from './immagini';
 import { formattaHash, hashDellaMappa, leggiHash } from './indirizzo';
 import { cadeQualcosa, codiceMeteo, creaFiocco, disegnaParticelle, particelle, QUOTA_FERMA, stessoMeteo } from './meteo';
 import {
+  cameraConPuntoSotto,
+  centroLibero,
   limitaCamera,
   lonLatInMetri,
   riquadroInMetri,
@@ -34,10 +37,21 @@ export interface OpzioniMappa {
 
 export interface Mappa {
   mostraStrato(id: IdStrato, visibile: boolean): void;
-  vaiA(lonlat: LonLat, zoom?: number): void;
+  /**
+   * Vola su un luogo. Senza zoom ci si avvicina quanto basta per riconoscerlo. Con `libera`,
+   * la parte di schermo che i pannelli non coprono, il luogo finisce al centro di quella
+   * invece che al centro della vista (dove un foglio aperto lo nasconderebbe).
+   */
+  vaiA(lonlat: LonLat, zoom?: number, libera?: AreaLibera): void;
   /** Avvicina (fattore > 1) o allontana (fattore < 1) attorno al centro della vista. */
   zooma(fattore: number): void;
   evidenzia(storia: string | null): void;
+  /**
+   * Disegna il giro «Scopri Bassano»: un tondo con il numero su ogni tappa e un tratteggio che
+   * le unisce nell'ordine dato. `corrente` è l'indice (da zero) della tappa in corso, che si
+   * disegna piena. Con null il giro sparisce.
+   */
+  mostraGiro(tappe: LonLat[] | null, corrente?: number | null): void;
   /**
    * Cambia la luce della mappa. All'avvio vale 'giorno'; con la luce già attiva non fa nulla.
    * Sul canvas resta scritto l'attributo data-luce, per chi vuole intonare la pagina.
@@ -131,6 +145,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
   let camera: Camera = { x: 0, y: 0, zoom: 1 };
   const visibili: StratiVisibili = { cultura: true, ambiente: false, mobilita: false };
   let evidenziata: string | null = null;
+  let giro: PercorsoGiro | null = null;
   let puntoSopra = -1;
   let landmarkSopra = -1;
 
@@ -390,6 +405,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       densita,
       visibili,
       evidenziata,
+      giro,
       puntoSopra,
       landmarkSopra,
       area,
@@ -765,16 +781,29 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       puntoSopra = -1;
       richiedi();
     },
-    vaiA(lonlat, zoom) {
+    vaiA(lonlat, zoom, libera) {
       const m = lonLatInMetri(lonlat);
       // Senza zoom indicato ci si avvicina almeno quanto basta per riconoscere il luogo.
       // (e per leggere i nomi dei segnaposto, che compaiono da ZOOM_NOMI in su).
-      vola({ x: m.x, y: m.y, zoom: zoom ?? Math.max(camera.zoom, ZOOM_ARRIVO) });
+      const arrivo = Math.min(ZOOM_MASSIMO, Math.max(zoomMinimo, zoom ?? Math.max(camera.zoom, ZOOM_ARRIVO)));
+      // Il luogo va al centro della parte libera della mappa: senza `libera`, il centro della vista.
+      const dove = centroLibero(vista, libera);
+      vola(cameraConPuntoSotto(m, arrivo, vista, dove.px, dove.py));
     },
     zooma,
     evidenzia(storia) {
       if (storia === evidenziata) return;
       evidenziata = storia;
+      richiedi();
+    },
+    mostraGiro(tappe, corrente = null) {
+      if (!vivo) return;
+      if (!tappe || tappe.length === 0) {
+        if (giro === null) return;
+        giro = null;
+      } else {
+        giro = { punti: tappe.map((t) => lonLatInMetri(t)), corrente };
+      }
       richiedi();
     },
     mostraAvvisi(punti) {

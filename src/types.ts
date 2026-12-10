@@ -7,6 +7,17 @@ export interface LonLat {
   lat: number;
 }
 
+/**
+ * La parte dello schermo che i pannelli lasciano libera sulla mappa: i quattro bordi in pixel
+ * CSS, misurati dall'angolo in alto a sinistra della pagina.
+ */
+export interface AreaLibera {
+  sinistra: number;
+  alto: number;
+  destra: number;
+  basso: number;
+}
+
 /** Metri locali rispetto a ORIGINE: x verso est, y verso nord. */
 export interface Metri {
   x: number;

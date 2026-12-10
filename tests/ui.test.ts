@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { luceAdesso } from '../src/luce';
-import type { Avviso, DatiAria, DatiAvvisi, DatiStrati, LetturaMeteo, LetturaTreni, Luce, Media, Punto, StatoMeteo, Storia, Treno } from '../src/types';
+import type { Avviso, DatiAria, DatiAvvisi, DatiStrati, Landmark, LetturaMeteo, LetturaTreni, Luce, Media, Punto, StatoMeteo, Storia, Treno } from '../src/types';
 import {
   avvisoDalModello,
   puntiAvvisi,
@@ -60,6 +60,7 @@ import { creaAriaBreve } from '../src/ui/ariaBreve';
 import { creaSchedaAvvisi } from '../src/ui/avvisi';
 import { tieniFuoco } from '../src/ui/dom';
 import { creaFonti } from '../src/ui/fonti';
+import { collegaIndirizzoGiro } from '../src/ui/giro';
 import { TESTO_CREDITO_OSM, URL_CREDITO_OSM, creaUI } from '../src/ui/index';
 import { creaRacconto, creditiMedia } from '../src/ui/racconto';
 import { CHIAVE_LUCE, PASSO_LUCE_MS, creaSelettoreLuce } from '../src/ui/luce';
@@ -2554,4 +2555,594 @@ describe('cartelli degli avvisi sulla mappa', () => {
   });
 
 
+});
+
+// ---------------------------------------------------------------------------
+// Giro «Scopri Bassano»: la voce nell'elenco, le tre schermate nella finestra, i bottoni per
+// muoversi, il ritorno dal racconto, il tasto Esc e l'indirizzo. Le funzioni pure (ordine
+// delle tappe, testi, indirizzo) sono provate in tests/giro.test.ts.
+// ---------------------------------------------------------------------------
+describe('giro «Scopri Bassano»', () => {
+  const STRATI: DatiStrati = { fonti: [], punti: [], linee: [] };
+  // Del giro vero qui ci sono tre tappe con le coordinate. Una quarta non le ha, le altre sei
+  // mancano: vanno saltate, e i numeri seguono le tre che restano.
+  const DEL_GIRO: Storia[] = [
+    storia({
+      id: 'ponte-vecchio',
+      nome: 'Ponte Vecchio',
+      sottotitolo: 'Il ponte di legno di Palladio',
+      intro: 'Tre nomi per lo stesso ponte.\n\nOgni volta la città lo ha rifatto.',
+      lat: 45.76751,
+      lon: 11.73111,
+      landmark: 'ponte-vecchio',
+    }),
+    storia({ id: 'brenta', nome: 'La Brenta', sottotitolo: 'Il fiume delle zattere', lat: 45.7668, lon: 11.731 }),
+    storia({ id: 'castello-ezzelini', nome: 'Castello degli Ezzelini e Duomo', intro: 'Senza coordinate non è una tappa.' }),
+    storia({ id: 'museo-grappa-poli', nome: 'Poli Museo della Grappa', intro: 'Una distilleria e il suo museo.', lat: 45.76763, lon: 11.73221 }),
+    storia({ id: 'palazzo-sturm', nome: 'Palazzo Sturm', sottotitolo: 'Il palazzo sul fiume', intro: 'Un palazzo del Settecento.', lat: 45.76633, lon: 11.73167 }),
+  ];
+  const PUNTO: Punto = { id: 'fontana', strato: 'cultura', tipo: 'luogo-storico', nome: 'Fontana Bonaguro', x: 0, y: 0 };
+
+  let pagina: Map<string, (evento: unknown) => void>;
+
+  beforeEach(() => {
+    fuoco.attivo = null;
+    pagina = new Map();
+    vi.stubGlobal('document', {
+      createElement: (tag: string) => new Finto(tag),
+      createElementNS: (_spazio: string, tag: string) => new Finto(tag),
+      addEventListener: (tipo: string, ascolto: (evento: unknown) => void) => void pagina.set(tipo, ascolto),
+      removeEventListener: () => {},
+      visibilityState: 'visible',
+      get activeElement() {
+        return fuoco.attivo;
+      },
+    });
+    vi.stubGlobal('HTMLElement', Finto);
+    for (const finta of Object.values(live)) finta.mockReset();
+    live.leggiAria.mockRejectedValue(new Error('nessuna rete nei test'));
+    live.leggiMeteo.mockRejectedValue(new Error('nessuna rete nei test'));
+    live.leggiBrenta.mockRejectedValue(new Error('nessuna rete nei test'));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const monta = (storie: Storia[] = DEL_GIRO, landmark?: Landmark[]) => {
+    const radice = new Finto('div');
+    const alVaiA = vi.fn();
+    const allaChiusura = vi.fn();
+    const ui = creaUI({
+      radice: radice as unknown as HTMLElement,
+      storie,
+      strati: STRATI,
+      landmark,
+      alCambioStrato: () => {},
+      alVaiA,
+      allaChiusura,
+    });
+    const [finestra] = radice.conClasse('finestra');
+    const [elenco] = radice.conClasse('elenco');
+    const uno = (classe: string): Finto => finestra.conClasse(classe)[0];
+    const titolo = (): Finto => finestra.conTag('h2')[0];
+    /** Quello che sta in testa alla barra della finestra: «Tappa 2 di 3» o «Torna al giro». */
+    const barra = (): Finto[] => finestra.conClasse('finestra-giro')[0].figli.filter((f): f is Finto => typeof f !== 'string');
+    /** Gli eventi `ba:giro` lanciati sulla radice, in ordine. */
+    const avvisi = (): unknown[] => radice.lanciati.filter((e) => e.type === 'ba:giro').map((e) => e.detail);
+    return { radice, ui, alVaiA, allaChiusura, finestra, elenco, uno, titolo, barra, avvisi };
+  };
+
+  describe('voce nell’elenco «Luoghi»', () => {
+    it('sta in cima, prima della ricerca, con il numero vero delle tappe', () => {
+      const { elenco } = monta();
+      const classi = elenco.figli.map((f) => (typeof f === 'string' ? f : f.getAttribute('class')));
+      expect(classi.slice(0, 3)).toEqual(['elenco-testata', 'elenco-in-cima', 'cerca']);
+      const [voce] = elenco.conClasse('elenco-giro');
+      expect(voce.tag).toBe('button');
+      expect(voce.getAttribute('type')).toBe('button');
+      expect(voce.conClasse('elenco-giro-nome')[0].textContent).toBe('Scopri Bassano');
+      // Tre tappe, non dieci: quelle senza racconto o senza coordinate non si contano.
+      expect(voce.conClasse('elenco-giro-sotto')[0].textContent).toBe('Un giro a piedi in tre tappe, per chi viene da fuori.');
+    });
+
+    it('resta dov’è mentre si cerca', () => {
+      const { elenco } = monta();
+      const [campo] = elenco.conClasse('cerca-campo');
+      campo.value = 'parola che non trova nulla';
+      campo.emetti('input');
+      expect(elenco.conClasse('elenco-vuoto')).toHaveLength(1);
+      expect(elenco.conClasse('elenco-giro')).toHaveLength(1);
+    });
+
+    it('apre la schermata iniziale e chiude l’elenco', () => {
+      const { radice, elenco, finestra, titolo, alVaiA, avvisi } = monta();
+      radice.conClasse('bottone-luoghi')[0].click();
+      expect(elenco.hidden).toBe(false);
+      elenco.conClasse('elenco-giro')[0].click();
+      expect(elenco.hidden).toBe(true);
+      expect(finestra.hidden).toBe(false);
+      // È una scheda (il foglio corto su telefono) con in più il segno del giro.
+      expect(finestra.dataset.tipo).toBe('punto');
+      expect(finestra.dataset.giro).toBe('inizio');
+      expect(radice.dataset.finestra).toBe('punto');
+      expect(titolo().textContent).toBe('Scopri Bassano');
+      expect(finestra.getAttribute('aria-labelledby')).toBe(titolo().id);
+      expect(fuoco.attivo).toBe(titolo());
+      expect(finestra.conClasse('finestra-chiudi')[0].getAttribute('aria-label')).toBe('Chiudi il giro: Scopri Bassano');
+      // La schermata iniziale non sposta la mappa e non accende nessun luogo.
+      expect(alVaiA).not.toHaveBeenCalled();
+      expect(avvisi()).toEqual([{ aperto: true, tappa: null, id: null }]);
+    });
+
+    it('senza tappe la voce non c’è e apriGiro non fa nulla', () => {
+      const soloAltre = [storia({ id: 'brenta', nome: 'La Brenta', lat: 45.7668, lon: 11.731 }), storia({ id: 'ponte-vecchio', nome: 'Ponte Vecchio' })];
+      for (const storie of [[], soloAltre]) {
+        const { ui, elenco, finestra, avvisi } = monta(storie);
+        expect(elenco.conClasse('elenco-giro')).toHaveLength(0);
+        expect(elenco.conClasse('elenco-in-cima')).toHaveLength(0);
+        ui.apriGiro();
+        ui.apriGiro(0);
+        expect(finestra.hidden).toBe(true);
+        expect(avvisi()).toEqual([]);
+      }
+    });
+  });
+
+  describe('schermata iniziale', () => {
+    it('due frasi, l’elenco ordinato delle tappe e «Inizia»', () => {
+      const { ui, finestra, uno } = monta();
+      ui.apriGiro();
+      expect(finestra.conClasse('giro-testo').map((p) => p.textContent)).toEqual([
+        'Un giro a piedi in tre tappe, per chi viene da fuori.',
+        "A ogni tappa la mappa si sposta sul luogo e trovi l'inizio del suo racconto.",
+      ]);
+      const lista = uno('giro-lista');
+      expect(lista.tag).toBe('ol');
+      expect(lista.getAttribute('role')).toBe('list');
+      const [sezione] = finestra.conTag('h3');
+      expect(sezione.textContent).toBe('Le tappe');
+      expect(lista.getAttribute('aria-labelledby')).toBe(sezione.id);
+      // Una riga per tappa, nell'ordine del giro: mancano il castello (senza coordinate) e la Brenta (fuori dal giro).
+      const righe = lista.figli.filter((f): f is Finto => typeof f !== 'string');
+      expect(righe.map((li) => li.tag)).toEqual(['li', 'li', 'li']);
+      const voci = lista.conClasse('giro-voce');
+      expect(voci.map((v) => v.conClasse('giro-voce-nome')[0].textContent)).toEqual(['Ponte Vecchio', 'Poli Museo della Grappa', 'Palazzo Sturm']);
+      // Il numero si vede; per chi ascolta lo dice l'elenco ordinato.
+      expect(voci.map((v) => v.conClasse('giro-numero')[0].textContent)).toEqual(['1', '2', '3']);
+      expect(voci.every((v) => v.conClasse('giro-numero')[0].getAttribute('aria-hidden') === 'true')).toBe(true);
+      // Il giro non è cominciato: nessuna tappa è segnata.
+      expect(voci.map((v) => v.getAttribute('aria-current'))).toEqual([null, null, null]);
+      expect(uno('giro-inizia').textContent).toBe('Inizia');
+      // Niente in testa alla barra: «Tappa N di M» c'è solo sulle tappe.
+      expect(finestra.conClasse('finestra-giro')[0].figli).toEqual([]);
+    });
+
+    it('«Inizia» porta alla prima tappa', () => {
+      const { ui, finestra, uno, titolo } = monta();
+      ui.apriGiro();
+      uno('giro-inizia').click();
+      expect(finestra.dataset.giro).toBe('tappa');
+      expect(titolo().textContent).toBe('Ponte Vecchio');
+    });
+
+    it('una voce dell’elenco salta a quella tappa', () => {
+      const { ui, finestra, titolo, barra, alVaiA, avvisi } = monta();
+      ui.apriGiro();
+      finestra.conClasse('giro-voce')[2].click();
+      expect(titolo().textContent).toBe('Palazzo Sturm');
+      expect(barra()[0].textContent).toContain('Tappa 3 di 3');
+      expect(alVaiA).toHaveBeenCalledTimes(1);
+      expect(alVaiA.mock.calls[0][0]).toEqual({ lon: 11.73167, lat: 45.76633 });
+      expect(avvisi().at(-1)).toEqual({ aperto: true, tappa: 2, id: 'palazzo-sturm' });
+    });
+  });
+
+  describe('schermata di una tappa', () => {
+    it('mostra numero, nome, sottotitolo, l’apertura del racconto parola per parola e il disegno', () => {
+      const { ui, finestra, uno, titolo, barra, alVaiA, avvisi } = monta();
+      ui.apriGiro(0);
+      expect(finestra.dataset.tipo).toBe('punto');
+      expect(finestra.dataset.giro).toBe('tappa');
+      const nome = titolo();
+      expect(nome.textContent).toBe('Ponte Vecchio');
+      expect(nome.getAttribute('tabindex')).toBe('-1');
+      expect(fuoco.attivo).toBe(nome);
+      expect(finestra.getAttribute('aria-labelledby')).toBe(nome.id);
+      expect(uno('giro-tappa').getAttribute('aria-labelledby')).toBe(nome.id);
+
+      // «Tappa 1 di 3» sta in testa alla barra della finestra, e chi ascolta la sente con il nome.
+      const [passo, ...altri] = barra();
+      expect(altri).toEqual([]);
+      expect(passo.tag).toBe('button');
+      expect(passo.textContent).toBe('Tappa 1 di 3: vedi tutte le tappe');
+      const [etichetta] = passo.trova((n) => n.id !== '');
+      expect(etichetta.textContent).toBe('Tappa 1 di 3');
+      expect(nome.getAttribute('aria-describedby')).toBe(etichetta.id);
+
+      expect(uno('giro-sottotitolo').textContent).toBe('Il ponte di legno di Palladio');
+      // L'apertura del racconto com'è scritta, un paragrafo per capoverso.
+      expect(finestra.conClasse('giro-intro').map((p) => p.textContent)).toEqual(['Tre nomi per lo stesso ponte.', 'Ogni volta la città lo ha rifatto.']);
+      const disegno = uno('giro-disegno');
+      expect(disegno.tag).toBe('img');
+      expect(disegno.getAttribute('src')).toMatch(/landmarks\/ponte-vecchio\.svg$/);
+      expect(disegno.getAttribute('alt')).toBe('');
+
+      // La mappa va sul luogo e lo accende.
+      expect(alVaiA).toHaveBeenCalledTimes(1);
+      expect(alVaiA.mock.calls[0][0]).toEqual({ lon: 11.73111, lat: 45.76751 });
+      expect(avvisi()).toEqual([{ aperto: true, tappa: 0, id: 'ponte-vecchio' }]);
+    });
+
+    it('senza sottotitolo e senza disegno non lascia pezzi vuoti', () => {
+      const { ui, finestra, titolo } = monta();
+      ui.apriGiro(1);
+      expect(titolo().textContent).toBe('Poli Museo della Grappa');
+      expect(finestra.conClasse('giro-sottotitolo')).toHaveLength(0);
+      expect(finestra.conClasse('giro-disegno')).toHaveLength(0);
+      expect(finestra.conClasse('giro-intro').map((p) => p.textContent)).toEqual(['Una distilleria e il suo museo.']);
+    });
+
+    it('ha il posto per il bottone «Timbra» del gioco: per ora vuoto e nascosto', () => {
+      const { ui, uno } = monta();
+      ui.apriGiro(0);
+      const posto = uno('giro-posto-timbro');
+      expect(posto.hidden).toBe(true);
+      expect(posto.figli).toEqual([]);
+      // Sta con «Leggi tutto il racconto», sopra la riga per muoversi.
+      const azioni = uno('giro-azioni');
+      expect(azioni.figli.map((f) => (typeof f === 'string' ? f : f.getAttribute('class')))).toEqual(['bottone giro-racconto', 'giro-posto-timbro']);
+    });
+
+    it('«Avanti» e «Indietro» passano da una tappa all’altra, e il fuoco va ogni volta sul nome', () => {
+      const { ui, uno, titolo, barra, alVaiA, avvisi } = monta();
+      ui.apriGiro(0);
+      expect(uno('giro-avanti').textContent).toBe('Avanti');
+      expect(uno('giro-indietro').textContent).toBe('Indietro');
+
+      uno('giro-avanti').click();
+      expect(titolo().textContent).toBe('Poli Museo della Grappa');
+      expect(barra()[0].textContent).toContain('Tappa 2 di 3');
+      expect(fuoco.attivo).toBe(titolo());
+      expect(alVaiA.mock.calls.at(-1)?.[0]).toEqual({ lon: 11.73221, lat: 45.76763 });
+
+      uno('giro-indietro').click();
+      expect(titolo().textContent).toBe('Ponte Vecchio');
+      expect(barra()[0].textContent).toContain('Tappa 1 di 3');
+      expect(fuoco.attivo).toBe(titolo());
+      expect(alVaiA).toHaveBeenCalledTimes(3);
+      expect(avvisi()).toEqual([
+        { aperto: true, tappa: 0, id: 'ponte-vecchio' },
+        { aperto: true, tappa: 1, id: 'museo-grappa-poli' },
+        { aperto: true, tappa: 0, id: 'ponte-vecchio' },
+      ]);
+    });
+
+    it('dalla prima tappa «Indietro» torna alla schermata iniziale, che segna la tappa in corso', () => {
+      const { ui, finestra, uno, titolo } = monta();
+      ui.apriGiro(1);
+      uno('giro-indietro').click();
+      uno('giro-indietro').click();
+      expect(finestra.dataset.giro).toBe('inizio');
+      expect(titolo().textContent).toBe('Scopri Bassano');
+      expect(fuoco.attivo).toBe(titolo());
+      // L'ultima tappa vista era la prima.
+      expect(finestra.conClasse('giro-voce').map((v) => v.getAttribute('aria-current'))).toEqual(['step', null, null]);
+    });
+
+    it('«Tappa N di M» nella barra apre l’elenco delle tappe con quella in corso segnata', () => {
+      const { ui, finestra, barra, titolo, avvisi } = monta();
+      ui.apriGiro(1);
+      barra()[0].click();
+      expect(finestra.dataset.giro).toBe('inizio');
+      expect(titolo().textContent).toBe('Scopri Bassano');
+      expect(barra()).toEqual([]);
+      expect(finestra.conClasse('giro-voce').map((v) => v.getAttribute('aria-current'))).toEqual([null, 'step', null]);
+      // Sull'elenco nessun luogo è acceso.
+      expect(avvisi().at(-1)).toEqual({ aperto: true, tappa: null, id: null });
+    });
+
+    it('sull’ultima tappa «Avanti» diventa «Fine del giro» e porta alla schermata finale', () => {
+      const { ui, finestra, uno, titolo, barra, alVaiA } = monta();
+      ui.apriGiro(2);
+      expect(barra()[0].textContent).toContain('Tappa 3 di 3');
+      expect(uno('giro-avanti').textContent).toBe('Fine del giro');
+      alVaiA.mockClear();
+      uno('giro-avanti').click();
+      expect(finestra.dataset.tipo).toBe('punto');
+      expect(finestra.dataset.giro).toBe('fine');
+      expect(titolo().textContent).toBe('Fine del giro');
+      expect(fuoco.attivo).toBe(titolo());
+      expect(barra()).toEqual([]);
+      // Fuori dal giro restano due racconti: la frase dice dove trovarli.
+      expect(finestra.conClasse('giro-testo').map((p) => p.textContent)).toEqual([
+        "Queste erano le tre tappe: gli altri racconti sono nell'elenco «Luoghi».",
+      ]);
+      expect(alVaiA).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('schermata finale', () => {
+    it('«Ricomincia» torna alla prima tappa', () => {
+      const { ui, uno, titolo, barra } = monta();
+      ui.apriGiro(2);
+      uno('giro-avanti').click();
+      expect(uno('giro-ricomincia').textContent).toBe('Ricomincia');
+      uno('giro-ricomincia').click();
+      expect(titolo().textContent).toBe('Ponte Vecchio');
+      expect(barra()[0].textContent).toContain('Tappa 1 di 3');
+    });
+
+    it('«Chiudi» chiude la finestra e con lei il giro', () => {
+      const { radice, ui, finestra, uno, allaChiusura, avvisi } = monta();
+      ui.apriGiro(2);
+      uno('giro-avanti').click();
+      expect(uno('giro-chiudi').textContent).toBe('Chiudi');
+      uno('giro-chiudi').click();
+      expect(finestra.hidden).toBe(true);
+      expect(finestra.dataset.giro).toBeUndefined();
+      expect(radice.dataset.finestra).toBeUndefined();
+      expect(finestra.conClasse('finestra-corpo')[0].figli).toEqual([]);
+      expect(avvisi().at(-1)).toEqual({ aperto: false, tappa: null, id: null });
+      expect(allaChiusura).toHaveBeenCalledTimes(1);
+      // Il fuoco torna a un comando che si vede.
+      expect(fuoco.attivo).toBe(radice.conClasse('bottone-luoghi')[0]);
+    });
+  });
+
+  describe('la mappa va sul luogo, nella parte libera', () => {
+    /** Le misure che il browser dà agli elementi: nel DOM finto si scrivono a mano. */
+    const misura = (nodo: Finto, misure: Record<string, number>): void => void Object.assign(nodo, misure);
+
+    it('senza misure (come nei test) passa solo le coordinate', () => {
+      const { ui, alVaiA } = monta();
+      ui.apriGiro(0);
+      expect(alVaiA.mock.calls).toEqual([[{ lon: 11.73111, lat: 45.76751 }, undefined]]);
+    });
+
+    it('va sul disegno del luogo, quando il racconto ne ha uno sulla mappa', () => {
+      const disegno: Landmark = {
+        id: 'ponte-vecchio',
+        file: 'ponte-vecchio.svg',
+        nome: 'Ponte Vecchio',
+        storia: 'ponte-vecchio',
+        lat: 45.767517,
+        lon: 11.731115,
+        larghezzaMetri: 66.3,
+        ancora: [0.483, 0.6076],
+      };
+      const { ui, uno, alVaiA } = monta(DEL_GIRO, [disegno]);
+      ui.apriGiro(0);
+      expect(alVaiA.mock.calls[0][0]).toEqual({ lon: 11.731115, lat: 45.767517 });
+      // La tappa dopo non ha un disegno: valgono le coordinate del racconto.
+      uno('giro-avanti').click();
+      expect(alVaiA.mock.calls[1][0]).toEqual({ lon: 11.73221, lat: 45.76763 });
+    });
+
+    it('su telefono è la fascia tra i comandi in alto e il foglio', () => {
+      const { radice, ui, finestra, alVaiA } = monta();
+      misura(radice, { clientWidth: 375, clientHeight: 812 });
+      misura(finestra, { offsetWidth: 375, offsetHeight: 455, offsetLeft: 0 });
+      misura(radice.conClasse('controlli')[0], { offsetTop: 8, offsetHeight: 95, offsetLeft: 8, offsetWidth: 359 });
+      ui.apriGiro(0);
+      expect(alVaiA.mock.calls[0][1]).toEqual({ sinistra: 0, alto: 103, destra: 375, basso: 357 });
+    });
+
+    it('su un telefono basso, se sotto i comandi resta poco, la fascia si conta dall’alto', () => {
+      const { radice, ui, finestra, alVaiA } = monta();
+      misura(radice, { clientWidth: 320, clientHeight: 400 });
+      misura(finestra, { offsetWidth: 320, offsetHeight: 224, offsetLeft: 0 });
+      misura(radice.conClasse('controlli')[0], { offsetTop: 8, offsetHeight: 95, offsetLeft: 8, offsetWidth: 304 });
+      ui.apriGiro(0);
+      expect(alVaiA.mock.calls[0][1]).toEqual({ sinistra: 0, alto: 0, destra: 320, basso: 176 });
+    });
+
+    it('su schermo largo è la fascia tra la colonna dei comandi e la finestra', () => {
+      const { radice, ui, finestra, alVaiA } = monta();
+      misura(radice, { clientWidth: 1280, clientHeight: 800 });
+      misura(finestra, { offsetWidth: 372, offsetHeight: 544, offsetLeft: 892 });
+      misura(radice.conClasse('controlli')[0], { offsetTop: 8, offsetHeight: 403, offsetLeft: 8, offsetWidth: 292 });
+      misura(radice.conClasse('in-basso')[0], { offsetTop: 625 });
+      ui.apriGiro(1);
+      // La fascia è larga 592 px; il riquadro tra i comandi è alto solo 214.
+      expect(alVaiA.mock.calls[0]).toEqual([{ lon: 11.73221, lat: 45.76763 }, { sinistra: 300, alto: 0, destra: 892, basso: 800 }]);
+    });
+
+    it('su uno schermo stretto e alto è il riquadro tra i comandi in alto e quelli in basso', () => {
+      const { radice, ui, finestra, alVaiA } = monta();
+      misura(radice, { clientWidth: 768, clientHeight: 1024 });
+      misura(finestra, { offsetWidth: 372, offsetHeight: 544, offsetLeft: 380 });
+      misura(radice.conClasse('controlli')[0], { offsetTop: 8, offsetHeight: 403, offsetLeft: 8, offsetWidth: 292 });
+      misura(radice.conClasse('in-basso')[0], { offsetTop: 849 });
+      ui.apriGiro(1);
+      // Tra la colonna e la finestra restano 80 px: sotto i comandi c'è un riquadro di 380 per 438.
+      expect(alVaiA.mock.calls[0][1]).toEqual({ sinistra: 0, alto: 411, destra: 380, basso: 849 });
+    });
+
+    it('su uno schermo stretto e basso, dove i comandi riempiono la colonna, resta la fascia', () => {
+      const { radice, ui, finestra, alVaiA } = monta();
+      misura(radice, { clientWidth: 800, clientHeight: 600 });
+      misura(finestra, { offsetWidth: 372, offsetHeight: 544, offsetLeft: 412 });
+      misura(radice.conClasse('controlli')[0], { offsetTop: 8, offsetHeight: 403, offsetLeft: 8, offsetWidth: 292 });
+      misura(radice.conClasse('in-basso')[0], { offsetTop: 425 });
+      ui.apriGiro(1);
+      expect(alVaiA.mock.calls[0][1]).toEqual({ sinistra: 300, alto: 0, destra: 412, basso: 600 });
+    });
+
+    it('se dei comandi in basso manca la misura vale la fascia', () => {
+      const { radice, ui, finestra, alVaiA } = monta();
+      misura(radice, { clientWidth: 768, clientHeight: 1024 });
+      misura(finestra, { offsetWidth: 372, offsetHeight: 544, offsetLeft: 380 });
+      misura(radice.conClasse('controlli')[0], { offsetTop: 8, offsetHeight: 403, offsetLeft: 8, offsetWidth: 292 });
+      ui.apriGiro(1);
+      expect(alVaiA.mock.calls[0][1]).toEqual({ sinistra: 300, alto: 0, destra: 380, basso: 1024 });
+    });
+
+    it('i racconti aperti dall’elenco continuano a passare solo le coordinate', () => {
+      const { radice, elenco, finestra, alVaiA } = monta();
+      misura(radice, { clientWidth: 375, clientHeight: 812 });
+      misura(finestra, { offsetWidth: 375, offsetHeight: 700, offsetLeft: 0 });
+      const voce = elenco.conClasse('elenco-voce').find((v) => v.textContent.startsWith('La Brenta'));
+      voce?.click();
+      expect(alVaiA.mock.calls).toEqual([[{ lon: 11.731, lat: 45.7668 }]]);
+    });
+  });
+
+  describe('racconto intero e ritorno al giro', () => {
+    it('«Leggi tutto il racconto» apre il racconto, con «Torna al giro» nella barra', () => {
+      const { radice, ui, finestra, uno, titolo, barra, alVaiA } = monta();
+      ui.apriGiro(0);
+      expect(uno('giro-racconto').textContent).toBe('Leggi tutto il racconto');
+      uno('giro-racconto').click();
+      // È il racconto di sempre, nel foglio alto.
+      expect(finestra.dataset.tipo).toBe('storia');
+      expect(finestra.dataset.giro).toBeUndefined();
+      expect(radice.dataset.finestra).toBe('storia');
+      expect(finestra.conClasse('racconto-nome')[0].textContent).toBe('Ponte Vecchio');
+      expect(radice.lanciati.at(-1)).toMatchObject({ type: 'ba:storia', detail: { id: 'ponte-vecchio' } });
+      const [torna, ...altri] = barra();
+      expect(altri).toEqual([]);
+      expect(torna.tag).toBe('button');
+      expect(torna.textContent).toBe('Torna al giro');
+
+      // Si torna alla tappa da cui si era partiti.
+      alVaiA.mockClear();
+      torna.click();
+      expect(finestra.dataset.tipo).toBe('punto');
+      expect(finestra.dataset.giro).toBe('tappa');
+      expect(titolo().textContent).toBe('Ponte Vecchio');
+      expect(barra()[0].textContent).toContain('Tappa 1 di 3');
+      expect(fuoco.attivo).toBe(titolo());
+      expect(alVaiA).toHaveBeenCalledTimes(1);
+      ui.distruggi();
+    });
+
+    it('anche un altro racconto o una scheda aperti durante il giro riportano al giro', () => {
+      const { ui, finestra, titolo, barra } = monta();
+      ui.apriGiro(1);
+      ui.apriStoria('brenta');
+      expect(finestra.dataset.tipo).toBe('storia');
+      expect(barra().map((b) => b.textContent)).toEqual(['Torna al giro']);
+      ui.apriPunto(PUNTO);
+      expect(finestra.dataset.tipo).toBe('punto');
+      expect(finestra.dataset.giro).toBeUndefined();
+      expect(barra().map((b) => b.textContent)).toEqual(['Torna al giro']);
+      barra()[0].click();
+      expect(titolo().textContent).toBe('Poli Museo della Grappa');
+      expect(barra()[0].textContent).toContain('Tappa 2 di 3');
+
+      // Dalla schermata iniziale si torna alla schermata iniziale, dalla finale alla finale.
+      barra()[0].click();
+      ui.apriPunto(PUNTO);
+      barra()[0].click();
+      expect(finestra.dataset.giro).toBe('inizio');
+      ui.apriGiro(2);
+      finestra.conClasse('giro-avanti')[0].click();
+      ui.apriStoria('brenta');
+      barra()[0].click();
+      expect(finestra.dataset.giro).toBe('fine');
+      ui.distruggi();
+    });
+
+    it('fuori dal giro racconti e schede non hanno «Torna al giro»', () => {
+      const { ui, finestra, barra } = monta();
+      ui.apriStoria('ponte-vecchio');
+      expect(barra()).toEqual([]);
+      ui.apriPunto(PUNTO);
+      expect(barra()).toEqual([]);
+      // Chiuso il giro, il racconto aperto dopo non lo ricorda più.
+      ui.apriGiro(0);
+      finestra.conClasse('giro-racconto')[0].click();
+      expect(barra()).toHaveLength(1);
+      ui.chiudi();
+      expect(barra()).toEqual([]);
+      ui.apriStoria('ponte-vecchio');
+      expect(barra()).toEqual([]);
+      ui.distruggi();
+    });
+  });
+
+  describe('chiusura', () => {
+    it('Esc chiude il giro come le altre finestre', () => {
+      const { ui, finestra, allaChiusura, avvisi } = monta();
+      ui.apriGiro(1);
+      const esc = { key: 'Escape', defaultPrevented: false, fermato: false, preventDefault: () => void (esc.fermato = true) };
+      pagina.get('keydown')?.(esc);
+      expect(esc.fermato).toBe(true);
+      expect(finestra.hidden).toBe(true);
+      expect(finestra.dataset.giro).toBeUndefined();
+      expect(allaChiusura).toHaveBeenCalledTimes(1);
+      expect(avvisi().at(-1)).toEqual({ aperto: false, tappa: null, id: null });
+      // Un secondo Esc non trova più nulla da chiudere.
+      const altro = { key: 'Escape', defaultPrevented: false, fermato: false, preventDefault: () => void (altro.fermato = true) };
+      pagina.get('keydown')?.(altro);
+      expect(altro.fermato).toBe(false);
+      expect(allaChiusura).toHaveBeenCalledTimes(1);
+    });
+
+    it('il bottone di chiusura della finestra chiude il giro e non lascia nulla nella barra', () => {
+      const { ui, finestra, barra, avvisi } = monta();
+      ui.apriGiro(0);
+      finestra.conClasse('finestra-chiudi')[0].click();
+      expect(finestra.hidden).toBe(true);
+      expect(barra()).toEqual([]);
+      expect(avvisi().at(-1)).toEqual({ aperto: false, tappa: null, id: null });
+      // Riaperto, il giro riparte da capo: nessuna tappa è segnata.
+      ui.apriGiro();
+      expect(finestra.conClasse('giro-voce').map((v) => v.getAttribute('aria-current'))).toEqual([null, null, null]);
+    });
+
+    it('una finestra chiusa fuori dal giro non manda l’avviso del giro', () => {
+      const { ui, avvisi } = monta();
+      ui.apriStoria('brenta');
+      ui.chiudi();
+      expect(avvisi()).toEqual([]);
+      ui.distruggi();
+    });
+  });
+
+  describe('indirizzo e apriGiro', () => {
+    /** Una pagina finta con l'hash dato: basta al collegamento dell'indirizzo. */
+    const paginaCon = (hash: string) => {
+      const scritti: string[] = [];
+      return {
+        scritti,
+        finta: {
+          location: { hash, pathname: '/', search: '' },
+          history: { state: null, replaceState: (_s: unknown, _t: string, indirizzo: string) => void scritti.push(indirizzo) },
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        },
+      };
+    };
+
+    it('l’indirizzo «#giro» apre la schermata iniziale e lascia l’hash alla mappa', () => {
+      const { ui, finestra, titolo } = monta();
+      const p = paginaCon('#giro');
+      collegaIndirizzoGiro(p.finta, () => ui.apriGiro());
+      expect(finestra.hidden).toBe(false);
+      expect(finestra.dataset.giro).toBe('inizio');
+      expect(titolo().textContent).toBe('Scopri Bassano');
+      expect(fuoco.attivo).toBe(titolo());
+      expect(p.scritti).toEqual(['/']);
+    });
+
+    it('un indirizzo qualunque non apre nulla', () => {
+      const { ui, finestra } = monta();
+      const p = paginaCon('#@-235,100,2.40');
+      collegaIndirizzoGiro(p.finta, () => ui.apriGiro());
+      expect(finestra.hidden).toBe(true);
+      expect(p.scritti).toEqual([]);
+    });
+
+    it('apriGiro con un numero apre quella tappa; con un numero che non esiste, la schermata iniziale', () => {
+      const { ui, finestra, titolo } = monta();
+      ui.apriGiro(1);
+      expect(titolo().textContent).toBe('Poli Museo della Grappa');
+      for (const no of [3, -1, 1.5, Number.NaN]) {
+        ui.apriGiro(no);
+        expect(finestra.dataset.giro).toBe('inizio');
+        ui.apriGiro(1);
+      }
+    });
+  });
 });

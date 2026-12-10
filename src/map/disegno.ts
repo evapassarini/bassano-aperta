@@ -31,7 +31,7 @@ import {
 } from './meteo';
 import { creaNuvola, nuvoleInVista } from './nuvole';
 import type { Tasselli } from './tasselli';
-import type { IdStrato, Luce, StatoMeteo, TipoArea, TipoStrada } from '../types';
+import type { IdStrato, Luce, Metri, StatoMeteo, TipoArea, TipoStrada } from '../types';
 import {
   marcatoriInVista,
   puntoInPoligono,
@@ -44,7 +44,7 @@ import type { Marcatore, Sprite } from './bersagli';
 import type { Illustrazioni } from './immagini';
 import { conAlfa, inOmbra, luminanza, mescolaColori, PALETTE, PALETTE_PER_LUCE, sfuma } from './palette';
 import type { ColoriMeteo, Palette } from './palette';
-import { angoliInIso, ISO_X, ISO_Y, ISO_Z, isoInSchermo, metriInIso, riquadroVisibile } from './proiezione';
+import { angoliInIso, ISO_X, ISO_Y, ISO_Z, isoInSchermo, metriInIso, metriInSchermo, riquadroVisibile } from './proiezione';
 import type { Camera, Rettangolo, Vista } from './proiezione';
 import {
   ALTEZZA_LAMPIONE,
@@ -100,7 +100,21 @@ export interface StatoDisegno {
    * mappa è ferma: acqua immobile, treno fermo sul binario poco prima della stazione.
    */
   tempo?: number;
+  /**
+   * Il giro «Scopri Bassano», finché è aperto: le tappe in metri locali, nell'ordine di cammino,
+   * e l'indice di quella in corso (null sulle schermate senza tappa). Senza, non si disegna nulla.
+   */
+  giro?: PercorsoGiro | null;
 }
+
+/** Le tappe di un giro da disegnare sulla mappa. */
+export interface PercorsoGiro {
+  punti: Metri[];
+  corrente: number | null;
+}
+
+/** Raggio in pixel del tondo di una tappa del giro; quello della tappa in corso è un po' più grande. */
+export const RAGGIO_TAPPA = 10;
 
 interface Pezzo extends Rettangolo {
   percorso: Path2D;
@@ -1164,7 +1178,78 @@ export class Disegnatore {
     }
 
     inPixel();
+    // Il filo del giro sta sotto segnaposto e nomi, i tondi con i numeri sopra.
+    const tappe = this.tappeGiro(s);
+    this.filoGiro(ctx, tappe);
     this.segnaposto(ctx, s, sprite);
+    this.tondiGiro(ctx, s, tappe);
+  }
+
+  // --- giro ----------------------------------------------------------------------
+
+  /**
+   * Il giro «Scopri Bassano» sulla mappa: un tondo con il numero su ogni tappa e un tratteggio
+   * sottile che le unisce nell'ordine di cammino. Qui i centri dei tondi sullo schermo: ognuno
+   * sta appena sotto il suo punto a terra, così non copre il segnaposto.
+   */
+  private tappeGiro(s: StatoDisegno): { x: number; y: number }[] {
+    if (!s.giro) return [];
+    return s.giro.punti.map((m) => {
+      const c = metriInSchermo(m.x, m.y, 0, s.camera, s.vista);
+      return { x: c.px, y: c.py + RAGGIO_TAPPA + 3 };
+    });
+  }
+
+  /** Il tratteggio tra una tappa e l'altra: un filo che dice l'ordine, non la strada da fare. */
+  private filoGiro(ctx: CanvasRenderingContext2D, tappe: { x: number; y: number }[]): void {
+    if (tappe.length < 2) return;
+    const P = this.P;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    tappe.forEach((c, i) => (i === 0 ? ctx.moveTo(c.x, c.y) : ctx.lineTo(c.x, c.y)));
+    // Sotto il tratteggio un bordo chiaro (scuro di notte), perché si legga sopra tetti e acqua.
+    ctx.globalAlpha = 0.7;
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = P.etichettaAlone;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.setLineDash([5, 6]);
+    ctx.lineWidth = 1.75;
+    ctx.strokeStyle = P.etichetta;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  /** I tondi con i numeri: la tappa in corso è piena, un po' più grande, e si disegna per ultima. */
+  private tondiGiro(ctx: CanvasRenderingContext2D, s: StatoDisegno, tappe: { x: number; y: number }[]): void {
+    if (tappe.length === 0) return;
+    const P = this.P;
+    const corrente = s.giro?.corrente ?? null;
+    const ordine = tappe.map((_, i) => i).filter((i) => i !== corrente);
+    if (corrente !== null && tappe[corrente]) ordine.push(corrente);
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const i of ordine) {
+      const c = tappe[i];
+      const inCorso = i === corrente;
+      const raggio = inCorso ? RAGGIO_TAPPA + 2 : RAGGIO_TAPPA;
+      if (c.x < -raggio || c.x > s.vista.larghezza + raggio || c.y < -raggio || c.y > s.vista.altezza + raggio) continue;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, raggio, 0, Math.PI * 2);
+      ctx.fillStyle = inCorso ? P.etichetta : P.etichettaAlone;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = inCorso ? P.etichettaAlone : P.etichetta;
+      ctx.stroke();
+      ctx.font = `600 ${inCorso ? 13 : 12}px ${CARATTERE}`;
+      ctx.fillStyle = inCorso ? P.etichettaAlone : P.etichetta;
+      ctx.fillText(String(i + 1), c.x, c.y + 0.5);
+    }
+    ctx.restore();
   }
 
   // --- nuvole --------------------------------------------------------------------

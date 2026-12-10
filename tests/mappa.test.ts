@@ -18,7 +18,8 @@ import {
 import type { Marcatore, Sprite } from '../src/map/bersagli';
 import { formattaHash, hashDellaMappa, leggiHash } from '../src/map/indirizzo';
 import { ACQUA_NEI_DISEGNI, normalizzaSvg, separaAcqua } from '../src/map/immagini';
-import { Disegnatore, aloniInVista, quotaAloni, ZOOM_ALONI } from '../src/map/disegno';
+import { Disegnatore, aloniInVista, quotaAloni, RAGGIO_TAPPA, ZOOM_ALONI } from '../src/map/disegno';
+import type { PercorsoGiro } from '../src/map/disegno';
 import type { Illustrazioni } from '../src/map/immagini';
 import {
   conAlfa,
@@ -30,7 +31,7 @@ import {
   PALETTE_POMERIGGIO,
   sfuma,
 } from '../src/map/palette';
-import { isoInSchermo, metriInIso, riquadroVisibile } from '../src/map/proiezione';
+import { isoInSchermo, metriInIso, metriInSchermo, riquadroVisibile } from '../src/map/proiezione';
 import type { Camera, Vista } from '../src/map/proiezione';
 import {
   antiorario,
@@ -1035,6 +1036,125 @@ describe('disegno nelle tre luci', () => {
     ]);
     // La scena non è stata toccata.
     expect(JSON.stringify([...scena.elementi.tipo.slice(0, 50)])).toBe(copia);
+  });
+
+  it('il giro «Scopri Bassano»: tondi numerati e tratteggio solo mentre è aperto, la tappa in corso per ultima', () => {
+    vi.stubGlobal(
+      'Path2D',
+      class {
+        moveTo(): void {}
+        lineTo(): void {}
+        closePath(): void {}
+      },
+    );
+    const c = creaCittaFinta(200);
+    const d = new Disegnatore(costruisciScena(c.base, c.strati, c.landmark, []), illustrazioniFinte(c.landmark.length).finte);
+    /** Un contesto finto che ricorda i numeri scritti, i tratteggi e i cerchi. */
+    const registra = () => {
+      const numeri: { testo: string; x: number; y: number; colore: unknown }[] = [];
+      const tratteggi: number[][] = [];
+      const cerchi: { x: number; y: number; raggio: number }[] = [];
+      const stato: Record<string, unknown> = { canvas: { width: 1000, height: 700 } };
+      const ctx = new Proxy(stato, {
+        get(o, nome: string) {
+          if (nome in o) return o[nome];
+          if (nome === 'measureText') return () => ({ width: 40 });
+          if (nome === 'fillText')
+            return (testo: string, x: number, y: number) => {
+              if (/^[0-9]+$/.test(testo)) numeri.push({ testo, x, y, colore: o.fillStyle });
+            };
+          if (nome === 'setLineDash') return (tratti: number[]) => void tratteggi.push(tratti);
+          if (nome === 'arc') return (x: number, y: number, raggio: number) => void cerchi.push({ x, y, raggio });
+          return () => {};
+        },
+        set(o, nome: string, valore) {
+          o[nome] = valore;
+          return true;
+        },
+      }) as unknown as CanvasRenderingContext2D;
+      return { ctx, numeri, tratteggi, cerchi };
+    };
+    const camera = { x: 0, y: 0, zoom: 2.4 };
+    const stato = (giro?: PercorsoGiro | null) => ({
+      camera,
+      vista,
+      densita: 1,
+      visibili: tutti,
+      evidenziata: null,
+      puntoSopra: -1,
+      landmarkSopra: -1,
+      area: { minX: -600, minY: -600, maxX: 600, maxY: 600 },
+      giro,
+    });
+    const punti = [
+      { x: 0, y: 0 },
+      { x: 40, y: 0 },
+      { x: 40, y: 40 },
+    ];
+    /** Dove va il tondo di una tappa: appena sotto il suo punto a terra. */
+    const centro = (m: { x: number; y: number }) => {
+      const p = metriInSchermo(m.x, m.y, 0, camera, vista);
+      return { x: p.px, y: p.py + RAGGIO_TAPPA + 3 };
+    };
+    const tratto = (t: number[][]): number => t.filter((v) => v.length === 2 && v[0] === 5 && v[1] === 6).length;
+
+    // Senza giro (campo assente, null, elenco vuoto) non si disegna nulla del giro.
+    const senza = registra();
+    d.disegna(senza.ctx, stato());
+    for (const vuoto of [null, { punti: [], corrente: null }]) {
+      const f = registra();
+      d.disegna(f.ctx, stato(vuoto));
+      expect(f.numeri).toEqual([]);
+      expect(tratto(f.tratteggi)).toBe(0);
+      expect(f.cerchi).toEqual(senza.cerchi);
+    }
+    expect(senza.numeri).toEqual([]);
+
+    // Con il giro: un tratteggio solo, tre tondi, la tappa in corso (la seconda) per ultima e più grande.
+    const con = registra();
+    d.disegna(con.ctx, stato({ punti, corrente: 1 }));
+    expect(tratto(con.tratteggi)).toBe(1);
+    // Il tratteggio viene tolto subito dopo, così non resta sulle linee disegnate dopo.
+    const dove = con.tratteggi.findIndex((v) => v.length === 2 && v[0] === 5);
+    expect(con.tratteggi[dove + 1]).toEqual([]);
+    expect(con.numeri.map((n) => n.testo)).toEqual(['1', '3', '2']);
+    const tondi = con.cerchi.slice(senza.cerchi.length);
+    expect(con.cerchi.slice(0, senza.cerchi.length)).toEqual(senza.cerchi);
+    expect(tondi.map((t) => t.raggio)).toEqual([RAGGIO_TAPPA, RAGGIO_TAPPA, RAGGIO_TAPPA + 2]);
+    [0, 2, 1].forEach((indice, i) => {
+      const atteso = centro(punti[indice]);
+      expect(tondi[i].x).toBeCloseTo(atteso.x, 6);
+      expect(tondi[i].y).toBeCloseTo(atteso.y, 6);
+      expect(con.numeri[i].x).toBeCloseTo(atteso.x, 6);
+    });
+    // La tappa in corso è piena: il numero ha il colore chiaro dell'alone dei nomi.
+    expect(con.numeri.map((n) => n.colore)).toEqual([PALETTE.etichetta, PALETTE.etichetta, PALETTE.etichettaAlone]);
+
+    // Sulle schermate senza tappa nessun tondo è pieno, e l'ordine è quello di cammino.
+    const fermo = registra();
+    d.disegna(fermo.ctx, stato({ punti, corrente: null }));
+    expect(fermo.numeri.map((n) => n.testo)).toEqual(['1', '2', '3']);
+    expect(fermo.numeri.every((n) => n.colore === PALETTE.etichetta)).toBe(true);
+
+    // Una tappa sola: il tondo c'è, il tratteggio no. Una tappa fuori dalla vista non si scrive.
+    const sola = registra();
+    d.disegna(sola.ctx, stato({ punti: [punti[0]], corrente: 0 }));
+    expect(sola.numeri.map((n) => n.testo)).toEqual(['1']);
+    expect(tratto(sola.tratteggi)).toBe(0);
+    const lontana = registra();
+    d.disegna(lontana.ctx, stato({ punti: [punti[0], { x: 5000, y: -5000 }], corrente: null }));
+    expect(lontana.numeri.map((n) => n.testo)).toEqual(['1']);
+    expect(tratto(lontana.tratteggi)).toBe(1);
+
+    // Di notte i colori sono quelli dei nomi di notte.
+    d.impostaLuce('notte');
+    const notte = registra();
+    d.disegna(notte.ctx, stato({ punti, corrente: 0 }));
+    expect(notte.numeri.map((n) => [n.testo, n.colore])).toEqual([
+      ['2', PALETTE_NOTTE.etichetta],
+      ['3', PALETTE_NOTTE.etichetta],
+      ['1', PALETTE_NOTTE.etichettaAlone],
+    ]);
   });
 
   it('la pittura a motivo: un velo solo per fotogramma, stato rimesso a posto, nessun lavoro in più per casa', () => {

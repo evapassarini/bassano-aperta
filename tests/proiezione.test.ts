@@ -263,3 +263,55 @@ describe('bordo della mappa', () => {
     for (const n of a) expect(n.alfa > 0 && n.alfa <= 1).toBe(true);
   });
 });
+
+// Il giro «Scopri Bassano» porta la mappa su un luogo mentre una finestra copre parte dello
+// schermo: il luogo deve finire nella parte libera.
+import { cameraConPuntoSotto, centroLibero } from '../src/map/proiezione';
+
+describe('luogo nella parte libera della mappa', () => {
+  const telefono: Vista = { larghezza: 375, altezza: 812 };
+
+  it('la camera mette il punto del terreno sotto il pixel chiesto', () => {
+    const m = { x: -263, y: 112 };
+    for (const [px, py] of [
+      [187.5, 406],
+      [187.5, 230],
+      [40, 700],
+      [596, 400],
+    ]) {
+      const camera = cameraConPuntoSotto(m, 2.4, telefono, px, py);
+      expect(camera.zoom).toBe(2.4);
+      const p = metriInSchermo(m.x, m.y, 0, camera, telefono);
+      expect(p.px).toBeCloseTo(px, 6);
+      expect(p.py).toBeCloseTo(py, 6);
+    }
+    // Al centro della vista la camera sta sul punto, come prima.
+    const alCentro = cameraConPuntoSotto(m, 2.4, telefono, 187.5, 406);
+    expect(alCentro.x).toBeCloseTo(m.x, 9);
+    expect(alCentro.y).toBeCloseTo(m.y, 9);
+  });
+
+  it('senza area libera il centro è quello della vista', () => {
+    expect(centroLibero(telefono)).toEqual({ px: 187.5, py: 406 });
+    expect(centroLibero(telefono, null)).toEqual({ px: 187.5, py: 406 });
+  });
+
+  it('con un foglio dal basso il centro sale nella fascia libera', () => {
+    // Nome e strati fino a 103 px, foglio da 357 px in giù.
+    expect(centroLibero(telefono, { sinistra: 0, alto: 103, destra: 375, basso: 357 })).toEqual({ px: 187.5, py: 230 });
+  });
+
+  it('con una finestra a destra il centro va tra la colonna dei comandi e la finestra', () => {
+    expect(centroLibero(vista, { sinistra: 300, alto: 0, destra: 812, basso: 800 })).toEqual({ px: 556, py: 400 });
+  });
+
+  it('una fascia troppo stretta non conta, e i bordi fuori dalla vista si riportano dentro', () => {
+    // 60 px di larghezza libera: in orizzontale resta il centro della vista.
+    expect(centroLibero(vista, { sinistra: 300, alto: 0, destra: 360, basso: 800 })).toEqual({ px: 600, py: 400 });
+    // 40 px di altezza libera: in verticale resta il centro della vista.
+    expect(centroLibero(telefono, { sinistra: 0, alto: 100, destra: 375, basso: 140 })).toEqual({ px: 187.5, py: 406 });
+    expect(centroLibero(vista, { sinistra: -500, alto: -20, destra: 5000, basso: 2000 })).toEqual({ px: 600, py: 400 });
+    // Misure che non sono numeri: come senza area.
+    expect(centroLibero(vista, { sinistra: Number.NaN, alto: 0, destra: 800, basso: Number.NaN })).toEqual({ px: 600, py: 400 });
+  });
+});

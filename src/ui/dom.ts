@@ -43,6 +43,9 @@ const DISEGNI: Record<string, string> = {
   elenco: 'M4 7h16M4 12h16M4 17h10',
   su: 'M12 19V6M6 12l6-6l6 6',
   giu: 'M12 5v13M6 12l6 6l6-6',
+  // Le frecce del giro «Scopri Bassano»: tappa prima, tappa dopo.
+  indietro: 'M14.5 6l-6 6l6 6',
+  avanti: 'M9.5 6l6 6l-6 6',
   pari: 'M5 9h14M5 15h14',
   piu: 'M12 5v14M5 12h14',
   meno: 'M5 12h14',
