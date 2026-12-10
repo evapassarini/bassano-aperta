@@ -137,5 +137,18 @@
     ],
     "storia": "bolle-nardini",
     "nome": "Bolle di Nardini"
+  },
+  {
+    "id": "belvedere-sammy-basso",
+    "file": "belvedere-sammy-basso.svg",
+    "lat": 45.76823,
+    "lon": 11.732074,
+    "larghezzaMetri": 25,
+    "ancora": [
+      0.4615,
+      0.6047
+    ],
+    "storia": "belvedere-sammy-basso",
+    "nome": "Belvedere Sammy Basso"
   }
 ]

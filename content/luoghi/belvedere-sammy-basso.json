@@ -1,0 +1,114 @@
+{
+  "id": "belvedere-sammy-basso",
+  "nome": "Belvedere Sammy Basso",
+  "sottotitolo": "La statua di bronzo sulla balconata di piazza Terraglio",
+  "genere": "luogo",
+  "lat": 45.7682297,
+  "lon": 11.7320743,
+  "intro": "Sulla balconata di piazza Terraglio, davanti al Ponte Vecchio e alle montagne, una statua di bronzo ricorda Sammy Basso, morto nel 2024 a 28 anni. È seduto, con il braccio appoggiato a una doppia elica di DNA, e accanto a lui c'è posto per sedersi. Bassano era la città del suo liceo.",
+  "tappe": [
+    {
+      "anno": "1995",
+      "titolo": "Nasce a Schio",
+      "testo": "Sammy Basso nasce a Schio nel 1995. A poco più di due anni gli viene diagnosticata la progeria, una sindrome che fa invecchiare il corpo molto presto.",
+      "fonte": {
+        "titolo": "Sky TG24, «È morto Sammy Basso, il 28enne malato di progeria: chi era» (2024)",
+        "url": "https://tg24.sky.it/cronaca/2024/10/06/sammy-basso-morto-chi-era"
+      }
+    },
+    {
+      "anno": "2005",
+      "titolo": "L'associazione",
+      "testo": "Quando Sammy ha dieci anni, i genitori fondano con lui l'Associazione Italiana Progeria.",
+      "fonte": {
+        "titolo": "LaPresse, «Padova, laurea in Scienze per Sammy Basso» (2018)",
+        "url": "https://www.lapresse.it/cronaca/2018/07/17/padova-laurea-in-scienze-per-sammy-basso-affetto-da-invecchiamento-precoce/"
+      }
+    },
+    {
+      "anno": "Il liceo",
+      "titolo": "A scuola a Bassano",
+      "testo": "Sammy vive con la famiglia a Tezze sul Brenta e frequenta a Bassano il liceo scientifico Jacopo Da Ponte.",
+      "fonte": {
+        "titolo": "Quotidiano Nazionale, «Sammy che sfidò la malattia. Il coraggio, la laurea e l'esempio» (2024)",
+        "url": "https://www.quotidiano.net/cronaca/sammy-che-sfido-la-malattia-il-coraggio-la-laurea-e-lesempio-addio-al-bambino-nato-vecchio-fae36c93"
+      }
+    },
+    {
+      "anno": "2014",
+      "titolo": "Il Premio Città di Bassano",
+      "testo": "La città gli assegna il Premio Città di Bassano del Grappa per l'anno 2014.",
+      "fonte": {
+        "titolo": "VicenzaToday, «Bassano ricorda Sammy Basso: sulla balconata di piazza Terraglio un'opera a lui dedicata» (2026)",
+        "url": "https://www.vicenzatoday.it/attualita/statua-ricordo-sammy-basso-bassano-piazza-terraglio-2026.html"
+      }
+    },
+    {
+      "anno": "2018-2021",
+      "titolo": "Gli studi a Padova",
+      "testo": "Nel 2018 si laurea in Scienze naturali all'Università di Padova. Nel 2021 si specializza in Molecular Biology.",
+      "fonte": {
+        "titolo": "Sky TG24, «È morto Sammy Basso, il 28enne malato di progeria: chi era» (2024)",
+        "url": "https://tg24.sky.it/cronaca/2024/10/06/sammy-basso-morto-chi-era"
+      }
+    },
+    {
+      "anno": "2019",
+      "titolo": "Cavaliere della Repubblica",
+      "testo": "Il presidente della Repubblica lo nomina, di propria iniziativa, Cavaliere dell'Ordine al Merito della Repubblica Italiana.",
+      "fonte": {
+        "titolo": "Sky TG24, «È morto Sammy Basso, il 28enne malato di progeria: chi era» (2024)",
+        "url": "https://tg24.sky.it/cronaca/2024/10/06/sammy-basso-morto-chi-era"
+      }
+    },
+    {
+      "anno": "5 ottobre 2024",
+      "titolo": "La morte, a 28 anni",
+      "testo": "Sammy Basso muore la sera del 5 ottobre 2024 ad Asolo, durante una cena al ristorante con amici e familiari. Ha 28 anni.",
+      "fonte": {
+        "titolo": "Sky TG24, «È morto Sammy Basso, il 28enne malato di progeria: chi era» (2024)",
+        "url": "https://tg24.sky.it/cronaca/2024/10/06/sammy-basso-morto-chi-era"
+      }
+    },
+    {
+      "anno": "2026",
+      "titolo": "La balconata rinnovata",
+      "testo": "La balconata di piazza Terraglio viene sistemata come spazio panoramico e luogo d'incontro, con tre gradoni. La città sceglie questo posto, pensato soprattutto per i più giovani, per ricordare Sammy.",
+      "fonte": {
+        "titolo": "VicenzaToday, «Bassano ricorda Sammy Basso: sulla balconata di piazza Terraglio un'opera a lui dedicata» (2026)",
+        "url": "https://www.vicenzatoday.it/attualita/statua-ricordo-sammy-basso-bassano-piazza-terraglio-2026.html"
+      }
+    },
+    {
+      "anno": "4 ottobre 2026",
+      "titolo": "L'inaugurazione",
+      "testo": "Domenica 4 ottobre 2026 il monumento viene inaugurato alla presenza del presidente della Camera dei deputati. È la vigilia del secondo anniversario della morte.",
+      "fonte": {
+        "titolo": "Il Nord Est, «Sammy Basso, inaugurato a Bassano il monumento in sua memoria» (2026)",
+        "url": "https://www.ilnordest.it/cronaca/sammy-basso-monumento-statua-inaugurato-bassano-del-grappa-igrkywev"
+      }
+    },
+    {
+      "anno": "Oggi",
+      "titolo": "Seduto davanti al panorama",
+      "testo": "La statua è di bronzo. Sammy appoggia il braccio sinistro alla doppia elica del DNA e ha accanto una seduta: chi passa può fermarsi al suo fianco e guardare la città. L'area panoramica porta il suo nome: Belvedere Sammy Basso.",
+      "fonte": {
+        "titolo": "QualBuonVento, «Un omaggio nel cuore della città: Bassano dedica un monumento e il Belvedere a Sammy Basso» (2026)",
+        "url": "https://qualbuonvento.com/archives/12367"
+      }
+    }
+  ],
+  "media": [],
+  "live": [],
+  "curiosita": [],
+  "incertezze": [
+    "Data dell'inaugurazione: 4 ottobre 2026 per Il Nord Est, Bassanonet e gli altri giornali; la voce di Wikipedia scrive 5 ottobre.",
+    "Nome del luogo: per greenMe il belvedere «verrà ribattezzato», per QualBuonVento e Sbircia la Notizia l'intitolazione è già avvenuta; OpenStreetMap lo riporta come «Belvedere Sammy Basso». Nessuna fonte letta cita l'atto del Comune.",
+    "Premio Città di Bassano 2014: lo riporta solo VicenzaToday, in un testo che riprende il comunicato del Comune.",
+    "Anni del liceo: nessuna fonte letta li indica.",
+    "Titolo del 2021: «laurea magistrale» per Quotidiano Nazionale e Avvenire, «specializzazione» per Sky TG24. Qui seguiamo Sky TG24, che è la fonte della tappa.",
+    "Disposizione della statua rispetto ai gradoni e al parapetto: le fonti non la descrivono. Il disegno sulla mappa è da controllare sul posto.",
+    "Autore e fonderia: Sbircia la Notizia indica lo scultore Artur Sulce e la Fonderia Guastini di Gambellara; non sono nel testo perché la fonte della tappa non li cita."
+  ],
+  "landmark": "belvedere-sammy-basso"
+}

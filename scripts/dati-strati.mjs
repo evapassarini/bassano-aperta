@@ -182,6 +182,12 @@ const LUOGHI = [
     osm: 'way/145923845', lat: 45.761294, lon: 11.724218,
     doppioni: /angaran san giuseppe|villa s(an|\.) ?giuseppe/, raggio: 120,
   },
+  {
+    // La statua in piazza Terraglio; in OSM c'è anche il belvedere con lo stesso nome.
+    storia: 'belvedere-sammy-basso', nome: 'Belvedere Sammy Basso', tipo: 'monumento',
+    osm: 'node/14254262760', lat: 45.7682297, lon: 11.7320743,
+    doppioni: /sammy basso/, raggio: 60,
+  },
 ];
 
 /** Cima del Monte Grappa: serve solo per calcolare la distanza. */

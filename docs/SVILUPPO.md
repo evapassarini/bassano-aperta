@@ -158,7 +158,7 @@ vere della cima; il suo punto sulla mappa cade sotto le nuvole e non si disegna 
 
 ## Come ridisegnare un luogo simbolo
 
-Le dieci illustrazioni non sono disegnate a mano: ognuna esce da un piccolo programma,
+Le undici illustrazioni non sono disegnate a mano: ognuna esce da un piccolo programma,
 `scripts/landmark/luoghi/<id>.mjs`, che scrive `public/landmarks/<id>.svg`.
 
 ```sh

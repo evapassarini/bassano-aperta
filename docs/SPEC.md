@@ -721,7 +721,7 @@ pannelli restano di carta crema.
 ### Edifici dipinti dal codice
 
 Tutti gli edifici sono dipinti dal codice, senza immagini: tetti a falde, finestre, persiane,
-porte, portici. I dieci luoghi simbolo restano SVG a parte.
+porte, portici. Gli undici luoghi simbolo restano SVG a parte.
 
 - **Tutto deciso dal seme.** Ogni edificio ha un numero stabile ricavato dalla sua impronta
   (`semeDi`). Forma del tetto, pendenza, tinte, passo delle finestre, persiane, porta, portico,
