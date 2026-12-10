@@ -119,7 +119,7 @@ export function creaTappaGiro(tappa: TappaGiro, indice: number, quante: number, 
   const racconto = el('button', { type: 'button', class: 'bottone giro-racconto' }, 'Leggi tutto il racconto');
   racconto.addEventListener('click', () => azioni.racconto());
 
-  // POSTO DEL TIMBRO. Qui andrà il bottone «Timbra» del gioco «Quanto sei bassanese?».
+  // POSTO DEL TIMBRO. Qui andrà il bottone «Timbra» del gioco.
   // Oggi il contenitore è vuoto e nascosto: chi aggiunge il gioco ci mette il bottone e toglie `hidden`.
   const postoTimbro = el('div', { class: 'giro-posto-timbro', hidden: true });
 
