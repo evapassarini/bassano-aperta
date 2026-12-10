@@ -34,7 +34,8 @@ luoghi. Nasce attorno alla candidatura di Bassano a
    Open-Meteo). Se il meteo non si legge la riga non compare e la mappa resta senza meteo.
 11. Dall'elenco «Luoghi» parte il giro **Scopri Bassano**: un percorso a piedi in dieci tappe
    nel centro, per chi viene da fuori. A ogni tappa la mappa va sul luogo e la finestra mostra
-   l'inizio del suo racconto, con il rimando al racconto intero. Il giro si apre anche
+   l'inizio del suo racconto, con il rimando al racconto intero. Finché il giro è aperto, sulla
+   mappa le tappe hanno un numero e un tratteggio le unisce. Il giro si apre anche
    dall'indirizzo `#giro`.
 
 Fuori dalla v1: bilancio del Comune (SIOPE), quartieri e servizi, traffico in tempo reale
@@ -459,6 +460,7 @@ export interface Mappa {
   vaiA(lonlat: LonLat, zoom?: number, libera?: AreaLibera): void;
   zooma(fattore: number): void;   // > 1 avvicina, < 1 allontana, attorno al centro
   evidenzia(storia: string | null): void;
+  mostraGiro(tappe: LonLat[] | null, corrente?: number | null): void; // le tappe del giro sulla mappa; null le toglie
   impostaLuce(luce: Luce): void;  // all'avvio vale 'giorno'; con la luce già attiva non fa nulla
   mostraAvvisi(punti: Punto[]): void; // cartelli degli avvisi; una nuova chiamata sostituisce i vecchi
   impostaMeteo(stato: StatoMeteo | null): void; // null toglie il meteo; con lo stesso stato non fa nulla
@@ -473,6 +475,14 @@ pannelli non coprono) mette il luogo al centro di quella parte invece che al cen
 vista; una fascia più stretta di 80 px non conta, e su quel lato resta il centro della vista.
 Il conto sta in due funzioni pure di `proiezione.ts`, `centroLibero` e `cameraConPuntoSotto`.
 La usa il giro «Scopri Bassano», che su telefono tiene aperto un foglio sopra la mappa.
+
+`mostraGiro` disegna il giro sulla mappa: un tondo con il numero su ogni tappa, appena sotto il
+suo punto, e un tratteggio sottile che unisce le tappe nell'ordine dato. La tappa `corrente`
+(l'indice, da zero) ha il tondo pieno e un po' più grande; senza `corrente` nessun tondo è
+pieno. Il tratteggio va in linea d'aria da una tappa all'altra: dice l'ordine, non la strada da
+fare. Sta sotto segnaposto e nomi, i tondi sopra. I tondi non si cliccano: un clic arriva a
+quello che c'è sotto. I colori sono quelli dei nomi sulla mappa, quindi cambiano con la luce.
+Con `null` o con un elenco vuoto il giro sparisce.
 
 Sul canvas resta scritto l'attributo `data-luce` con la luce in corso, e `data-meteo` con il
 meteo disegnato (`codiceMeteo` in `src/map/meteo.ts`): `"temporale"`, `"pioggia-N"` o
@@ -646,6 +656,9 @@ chi viene da fuori.
   il foglio; su schermo largo la fascia tra la colonna dei comandi e la finestra oppure, se è
   più comodo (schermo stretto e alto), il riquadro tra i comandi in alto e quelli in basso. Le
   schermate di inizio e di fine non spostano la mappa.
+- Finché il giro è aperto la mappa mostra le tappe con il loro numero, unite da un tratteggio
+  (`mappa.mostraGiro`, chiamata da `main.ts` a ogni `ba:giro`): il numero è lo stesso di
+  «Tappa N di M», e la tappa in corso ha il tondo pieno.
 - Il giro dura finché la finestra resta aperta. Lo chiudono il bottone di chiusura, il tasto Esc
   e «Chiudi». Un racconto o una scheda aperti nel frattempo («Leggi tutto il racconto», un clic
   sulla mappa, una voce dell'elenco) hanno in testa alla barra «Torna al giro», che riporta
@@ -730,8 +743,10 @@ solo quando porta ancora con sé la fermata di Bassano e il suo orario: nel feed
   `ba:giro`, con `detail: { aperto, tappa, id }`: `tappa` è l'indice della tappa (da zero) e
   `id` il suo racconto, tutti e due `null` sulle schermate di inizio e di fine. `main.ts`
   accende il luogo della tappa con `mappa.evidenzia(id)` e spegne l'evidenza sulle altre
-  schermate. Quando il giro si chiude l'evento arriva con `aperto: false`, e poi `allaChiusura`
-  come per ogni finestra.
+  schermate; passa anche le tappe a `mappa.mostraGiro`, con quella in corso (le calcola con
+  `tappeDelGiro`, dagli stessi racconti e disegni dell'interfaccia). Quando il giro si chiude
+  l'evento arriva con `aperto: false`: `main.ts` toglie le tappe dalla mappa
+  (`mostraGiro(null)`), e poi arriva `allaChiusura` come per ogni finestra.
 - L'indirizzo del giro lo collega `main.ts` con `collegaIndirizzoGiro(window, () =>
   ui.apriGiro())` (`src/ui/giro.ts`): guarda l'hash all'avvio e a ogni `hashchange`, apre il
   giro se l'hash è `#giro` oppure una posizione seguita da `/giro`, e subito dopo toglie la

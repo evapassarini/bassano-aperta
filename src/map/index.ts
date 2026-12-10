@@ -7,6 +7,7 @@ import type { AreaLibera, DatiBase, DatiStrati, IdStrato, Landmark, LonLat, Luce
 import { trovaBersaglio, ZOOM_NOMI } from './bersagli';
 import type { Colpito } from './bersagli';
 import { Disegnatore } from './disegno';
+import type { PercorsoGiro } from './disegno';
 import { Illustrazioni } from './immagini';
 import { formattaHash, hashDellaMappa, leggiHash } from './indirizzo';
 import { cadeQualcosa, codiceMeteo, creaFiocco, disegnaParticelle, particelle, QUOTA_FERMA, stessoMeteo } from './meteo';
@@ -45,6 +46,12 @@ export interface Mappa {
   /** Avvicina (fattore > 1) o allontana (fattore < 1) attorno al centro della vista. */
   zooma(fattore: number): void;
   evidenzia(storia: string | null): void;
+  /**
+   * Disegna il giro «Scopri Bassano»: un tondo con il numero su ogni tappa e un tratteggio che
+   * le unisce nell'ordine dato. `corrente` è l'indice (da zero) della tappa in corso, che si
+   * disegna piena. Con null il giro sparisce.
+   */
+  mostraGiro(tappe: LonLat[] | null, corrente?: number | null): void;
   /**
    * Cambia la luce della mappa. All'avvio vale 'giorno'; con la luce già attiva non fa nulla.
    * Sul canvas resta scritto l'attributo data-luce, per chi vuole intonare la pagina.
@@ -138,6 +145,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
   let camera: Camera = { x: 0, y: 0, zoom: 1 };
   const visibili: StratiVisibili = { cultura: true, ambiente: false, mobilita: false };
   let evidenziata: string | null = null;
+  let giro: PercorsoGiro | null = null;
   let puntoSopra = -1;
   let landmarkSopra = -1;
 
@@ -397,6 +405,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       densita,
       visibili,
       evidenziata,
+      giro,
       puntoSopra,
       landmarkSopra,
       area,
@@ -785,6 +794,16 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     evidenzia(storia) {
       if (storia === evidenziata) return;
       evidenziata = storia;
+      richiedi();
+    },
+    mostraGiro(tappe, corrente = null) {
+      if (!vivo) return;
+      if (!tappe || tappe.length === 0) {
+        if (giro === null) return;
+        giro = null;
+      } else {
+        giro = { punti: tappe.map((t) => lonLatInMetri(t)), corrente };
+      }
       richiedi();
     },
     mostraAvvisi(punti) {

@@ -8,7 +8,7 @@ import { RIQUADRO } from './types';
 import type { DatiBase, DatiLampioni, DatiStrati, Landmark, LonLat, Punto, Storia } from './types';
 import { leggiAvvisi } from './live';
 import { puntiAvvisi } from './ui/aiuti';
-import { collegaIndirizzoGiro } from './ui/giro';
+import { collegaIndirizzoGiro, TAPPE_GIRO, tappeDelGiro } from './ui/giro';
 import { creaUI } from './ui/index';
 
 const BASE = import.meta.env.BASE_URL;
@@ -202,9 +202,16 @@ async function avvia(): Promise<void> {
     // Nel giro «Scopri Bassano» il luogo di ogni tappa si accende come per un racconto; sulla
     // schermata iniziale e su quella finale l'alone si spegne. Alla chiusura (`aperto: false`)
     // ci pensa `allaChiusura`, come per ogni finestra.
+    // Finché il giro è aperto la mappa ne disegna le tappe, numerate e unite da un tratteggio:
+    // sono le stesse che conta l'interfaccia, perché nascono dagli stessi racconti e disegni.
+    const tappeGiro = tappeDelGiro(storie, TAPPE_GIRO, landmark).map((tappa) => tappa.dove);
     radice.addEventListener('ba:giro', (evento) => {
-      const dettaglio = (evento as CustomEvent<{ aperto?: boolean; id?: string | null }>).detail;
-      if (!dettaglio?.aperto) return;
+      const dettaglio = (evento as CustomEvent<{ aperto?: boolean; tappa?: number | null; id?: string | null }>).detail;
+      if (!dettaglio?.aperto) {
+        mappa.mostraGiro(null);
+        return;
+      }
+      mappa.mostraGiro(tappeGiro, typeof dettaglio.tappa === 'number' ? dettaglio.tappa : null);
       if (typeof dettaglio.id === 'string') accendiEvidenza(dettaglio.id);
       else spegniEvidenza();
     });
