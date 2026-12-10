@@ -1,5 +1,5 @@
 {
-  "generato": "2026-12-10T03:09:20.155Z",
+  "generato": "2026-12-10T22:51:58.990Z",
   "fonti": [
     {
       "nome": "CCISS Viaggiare Informati",
@@ -16,8 +16,8 @@
     {
       "tipo": "evento",
       "strada": "SS47 della Valsugana",
-      "testo": "Mezzi spargisale in azione tra Incrocio Cittadella - SS53 Postumia e 2,3 km prima di Incrocio Bassano Del Grappa",
-      "quando": "2026-12-09T18:09:00.000Z",
+      "testo": "Mezzi spargisale in azione tra Incrocio Cittadella - SS53 Postumia e Incrocio Martincelli",
+      "quando": "2026-12-10T18:47:00.000Z",
       "fonte": "CCISS Viaggiare Informati",
       "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
       "attivo": true,
@@ -26,42 +26,25 @@
         "lat": 45.65747
       },
       "fine": {
-        "lon": 11.7762,
-        "lat": 45.74975
+        "lon": 11.68169,
+        "lat": 45.97353
       }
     },
     {
       "tipo": "evento",
-      "strada": "SS47 della Valsugana",
-      "testo": "Riduzione di carreggiata causa lavori dalle 08:00 del 23 novembre 2026 alle 18:00 del 10 dicembre 2026 tra Incrocio Solagna e Incrocio Carpane",
-      "quando": "2026-12-04T16:14:00.000Z",
+      "strada": "SP71 (VI) Rameston",
+      "testo": "Senso unico alternato causa lavori dalle 08:30 del 14 alle 16:30 del 18 dicembre 2026 tra Incrocio SP95 - Xausa e Incrocio Vallonara",
+      "quando": "2026-12-10T10:14:00.000Z",
       "fonte": "CCISS Viaggiare Informati",
       "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
       "attivo": true,
       "inizio": {
-        "lon": 11.71809,
-        "lat": 45.80629
+        "lon": 11.59861,
+        "lat": 45.78468
       },
       "fine": {
-        "lon": 11.6606,
-        "lat": 45.85975
-      }
-    },
-    {
-      "tipo": "evento",
-      "strada": "SS47 della Valsugana",
-      "testo": "Riduzione di carreggiata causa lavori dalle 08:00 del 23 novembre 2026 alle 18:00 del 10 dicembre 2026 tra Incrocio Bassano Del Grappa - SS141 Strada Cadorna e Incrocio Solagna",
-      "quando": "2026-12-04T15:38:00.000Z",
-      "fonte": "CCISS Viaggiare Informati",
-      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
-      "attivo": true,
-      "inizio": {
-        "lon": 11.76446,
-        "lat": 45.77201
-      },
-      "fine": {
-        "lon": 11.71809,
-        "lat": 45.80629
+        "lon": 11.64527,
+        "lat": 45.76197
       }
     },
     {
