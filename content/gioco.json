@@ -1,0 +1,608 @@
+{
+  "livelli": [
+    {
+      "id": "foresto",
+      "nome": "Foresto",
+      "timbri": 0,
+      "nascosti": 0
+    },
+    {
+      "id": "turista",
+      "nome": "Turista",
+      "timbri": 3,
+      "nascosti": 0,
+      "oggetto": "asparago"
+    },
+    {
+      "id": "mezzo-bassanese",
+      "nome": "Mezzo bassanese",
+      "timbri": 8,
+      "nascosti": 0,
+      "oggetto": "broccolo"
+    },
+    {
+      "id": "bassanese",
+      "nome": "Bassanese",
+      "timbri": 14,
+      "nascosti": 3
+    },
+    {
+      "id": "bassanese-doc",
+      "nome": "Bassanese doc",
+      "timbri": 26,
+      "nascosti": 11,
+      "oggetto": "stemma"
+    }
+  ],
+  "oggetti": [
+    {
+      "id": "mezzo-e-mezzo",
+      "nome": "Mezzo e mezzo",
+      "testo": "Un aperitivo nato a Bassano, alla grapperia sul Ponte Vecchio. Qui è solo un disegno: ne ricevi uno a ogni timbro.",
+      "rarita": 0
+    },
+    {
+      "id": "asparago",
+      "nome": "Asparago bianco di Bassano",
+      "testo": "L'Asparago Bianco di Bassano è un prodotto DOP: i turioni crescono sottoterra, al riparo dalla luce, e per questo restano bianchi.",
+      "rarita": 1
+    },
+    {
+      "id": "broccolo",
+      "nome": "Broccolo di Bassano",
+      "testo": "Il broccolo di Bassano è iscritto nell'elenco dei prodotti agroalimentari tradizionali del Veneto.",
+      "rarita": 1
+    },
+    {
+      "id": "sgalmare",
+      "nome": "Sgalmare",
+      "testo": "In Piazzotto Montevecchio, detto anche piazza degli Zoccoli, gli ambulanti vendevano le sgalmare, zoccoli di legno.",
+      "rarita": 2
+    },
+    {
+      "id": "ceramica",
+      "nome": "Ceramica di Bassano e Nove",
+      "testo": "A Palazzo Sturm il Museo della Ceramica raccoglie le testimonianze della tradizione ceramica bassanese, e la vicina Nove è nota per la ceramica artistica.",
+      "rarita": 2
+    },
+    {
+      "id": "stampa-remondini",
+      "nome": "Stampa dei Remondini",
+      "testo": "I Remondini furono una famiglia di stampatori attiva a Bassano dalla metà del Seicento alla metà dell'Ottocento, e a Palazzo Sturm un museo è dedicato alle loro stampe.",
+      "rarita": 2
+    },
+    {
+      "id": "alambicco",
+      "nome": "Alambicco",
+      "testo": "L'alambicco serve a distillare la grappa: la Distilleria Nardini, nata nel 1779 all'ingresso del Ponte Vecchio, si presenta come la più antica distilleria d'Italia.",
+      "rarita": 3
+    },
+    {
+      "id": "zattera",
+      "nome": "Zattera della Brenta",
+      "testo": "Sulla Brenta scendevano zattere cariche di legname, larghe non più di 3 metri e lunghe da 4 a 30, con quattro o cinque uomini di equipaggio.",
+      "rarita": 3
+    },
+    {
+      "id": "pennello",
+      "nome": "Pennello di Jacopo Bassano",
+      "testo": "Jacopo dal Ponte, detto Jacopo Bassano, è il pittore del Cinquecento che porta il nome della sua città, dove morì nel 1592.",
+      "rarita": 3
+    },
+    {
+      "id": "cappello-alpino",
+      "nome": "Cappello alpino",
+      "testo": "Il Ponte Vecchio è chiamato anche Ponte degli Alpini: furono gli Alpini a ricostruirlo nel 1948.",
+      "rarita": 4
+    },
+    {
+      "id": "stemma",
+      "nome": "Stemma con la torre e i leoni",
+      "testo": "Sulla facciata dell'antico Monte di Pietà, in Piazzotto Montevecchio, lo stemma di Bassano mostra una torre merlata tra due leoni.",
+      "rarita": 5
+    }
+  ],
+  "luoghi": [
+    {
+      "id": "ponte-vecchio",
+      "nome": "Ponte Vecchio",
+      "tipo": "racconto",
+      "memoria": false,
+      "punti": [
+        {
+          "lat": 45.767521,
+          "lon": 11.7308058,
+          "raggio": 12
+        },
+        {
+          "lat": 45.7675131,
+          "lon": 11.7311147,
+          "raggio": 12
+        },
+        {
+          "lat": 45.7675058,
+          "lon": 11.7313978,
+          "raggio": 12
+        }
+      ],
+      "oggetti": [
+        "cappello-alpino"
+      ]
+    },
+    {
+      "id": "nardini-basso",
+      "nome": "Grapperia Nardini al Ponte",
+      "tipo": "racconto",
+      "memoria": false,
+      "punti": [
+        {
+          "lat": 45.7674988,
+          "lon": 11.731715,
+          "raggio": 10
+        }
+      ],
+      "oggetti": [
+        "alambicco"
+      ]
+    },
+    {
+      "id": "museo-grappa-poli",
+      "nome": "Poli Museo della Grappa",
+      "tipo": "racconto",
+      "memoria": false,
+      "punti": [
+        {
+          "lat": 45.7676672,
+          "lon": 11.7321248,
+          "raggio": 10
+        }
+      ],
+      "oggetti": []
+    },
+    {
+      "id": "palazzo-sturm",
+      "nome": "Palazzo Sturm",
+      "tipo": "racconto",
+      "memoria": false,
+      "punti": [
+        {
+          "lat": 45.7663891,
+          "lon": 11.7316526,
+          "raggio": 15
+        }
+      ],
+      "oggetti": [
+        "ceramica",
+        "stampa-remondini"
+      ]
+    },
+    {
+      "id": "castello-ezzelini",
+      "nome": "Castello degli Ezzelini e Duomo",
+      "tipo": "racconto",
+      "memoria": false,
+      "punti": [
+        {
+          "lat": 45.7688086,
+          "lon": 11.7334789,
+          "raggio": 15
+        },
+        {
+          "lat": 45.7689937,
+          "lon": 11.7331793,
+          "raggio": 15
+        },
+        {
+          "lat": 45.7691434,
+          "lon": 11.7328188,
+          "raggio": 15
+        }
+      ],
+      "oggetti": []
+    },
+    {
+      "id": "torre-civica-piazze",
+      "nome": "Torre Civica, Piazza Garibaldi e Piazza Libertà",
+      "tipo": "racconto",
+      "memoria": false,
+      "punti": [
+        {
+          "lat": 45.7669551,
+          "lon": 11.7352876,
+          "raggio": 20
+        },
+        {
+          "lat": 45.7666766,
+          "lon": 11.7336935,
+          "raggio": 20
+        },
+        {
+          "lat": 45.766789,
+          "lon": 11.7341829,
+          "raggio": 20
+        }
+      ],
+      "oggetti": []
+    },
+    {
+      "id": "museo-civico",
+      "nome": "Museo Civico",
+      "tipo": "racconto",
+      "memoria": false,
+      "punti": [
+        {
+          "lat": 45.7666347,
+          "lon": 11.7350729,
+          "raggio": 12
+        }
+      ],
+      "oggetti": []
+    },
+    {
+      "id": "mura-porte",
+      "nome": "Mura e porte della città",
+      "tipo": "racconto",
+      "memoria": false,
+      "punti": [
+        {
+          "lat": 45.7649252,
+          "lon": 11.7359814,
+          "raggio": 15
+        }
+      ],
+      "oggetti": []
+    },
+    {
+      "id": "viale-dei-martiri",
+      "nome": "Viale dei Martiri",
+      "tipo": "racconto",
+      "memoria": true,
+      "punti": [
+        {
+          "lat": 45.76887,
+          "lon": 11.7355788,
+          "raggio": 30
+        },
+        {
+          "lat": 45.7690374,
+          "lon": 11.7365584,
+          "raggio": 29
+        },
+        {
+          "lat": 45.7692615,
+          "lon": 11.7373158,
+          "raggio": 25
+        }
+      ],
+      "oggetti": []
+    },
+    {
+      "id": "tempio-ossario",
+      "nome": "Tempio Ossario",
+      "tipo": "racconto",
+      "memoria": true,
+      "punti": [
+        {
+          "lat": 45.763744,
+          "lon": 11.7334324,
+          "raggio": 15
+        }
+      ],
+      "oggetti": []
+    },
+    {
+      "id": "palazzo-bonaguro",
+      "nome": "Palazzo Bonaguro",
+      "tipo": "racconto",
+      "memoria": false,
+      "punti": [
+        {
+          "lat": 45.7675235,
+          "lon": 11.7283366,
+          "raggio": 15
+        }
+      ],
+      "oggetti": []
+    },
+    {
+      "id": "villa-angaran-san-giuseppe",
+      "nome": "Villa Angaran San Giuseppe",
+      "tipo": "racconto",
+      "memoria": false,
+      "punti": [
+        {
+          "lat": 45.7629973,
+          "lon": 11.7231741,
+          "raggio": 15
+        }
+      ],
+      "oggetti": []
+    },
+    {
+      "id": "nardini-alto",
+      "nome": "Garage Nardini",
+      "tipo": "racconto",
+      "memoria": false,
+      "punti": [
+        {
+          "lat": 45.7695218,
+          "lon": 11.7384776,
+          "raggio": 12
+        }
+      ],
+      "oggetti": []
+    },
+    {
+      "id": "bolle-nardini",
+      "nome": "Bolle di Nardini",
+      "tipo": "racconto",
+      "memoria": false,
+      "punti": [
+        {
+          "lat": 45.7404281,
+          "lon": 11.7540435,
+          "raggio": 20
+        }
+      ],
+      "oggetti": []
+    },
+    {
+      "id": "belvedere-sammy-basso",
+      "nome": "Belvedere Sammy Basso",
+      "tipo": "racconto",
+      "memoria": true,
+      "punti": [
+        {
+          "lat": 45.7682297,
+          "lon": 11.7320743,
+          "raggio": 15
+        }
+      ],
+      "oggetti": []
+    },
+    {
+      "id": "piazzotto-montevecchio",
+      "nome": "Piazzotto Montevecchio",
+      "tipo": "nascosto",
+      "memoria": false,
+      "difficolta": 1,
+      "punti": [
+        {
+          "lat": 45.76682,
+          "lon": 11.732576,
+          "raggio": 20
+        }
+      ],
+      "oggetti": [
+        "sgalmare"
+      ],
+      "indizio": "È la piazza più antica della città e sta poco a ovest di Piazza Libertà: su una facciata cerca una torre merlata tra due leoni.",
+      "cosa": "È la prima piazza di Bassano, chiamata nel tempo anche piazza del Pozzo, del Sale e degli Zoccoli. Sulla facciata dell'antico Monte di Pietà restano lo stemma della città, una torre merlata tra due leoni, e la scritta «Mons Pietatis».",
+      "fonti": [
+        "https://venetoaroundme.regione.veneto.it/it/luoghi/le-piazze",
+        "https://sigecweb.beniculturali.it/sigec/item/print/ICCD10918476",
+        "https://it.wikipedia.org/wiki/Bassano_del_Grappa"
+      ]
+    },
+    {
+      "id": "monumento-jacopo-da-ponte",
+      "nome": "Monumento a Jacopo da Ponte",
+      "tipo": "nascosto",
+      "memoria": false,
+      "difficolta": 1,
+      "punti": [
+        {
+          "lat": 45.767223,
+          "lon": 11.737228,
+          "raggio": 15
+        }
+      ],
+      "oggetti": [
+        "pennello"
+      ],
+      "indizio": "Un pittore del Cinquecento sta in cima a una colonna, all'estremità est della strada che porta il suo nome.",
+      "cosa": "Al centro di una piazzetta, in cima a una colonna, una statua ritrae il pittore Jacopo dal Ponte, detto Jacopo Bassano.",
+      "fonti": [
+        "https://www.vicenzae.org/upload/files/pagine/DAL_PONTE_ITA.pdf",
+        "https://commons.wikimedia.org/wiki/Category:Monument_to_Jacopo_da_Ponte_(Bassano_del_Grappa)",
+        "https://it.wikipedia.org/wiki/Jacopo_Bassano"
+      ]
+    },
+    {
+      "id": "porto-di-brenta",
+      "nome": "Porto di Brenta",
+      "tipo": "nascosto",
+      "memoria": false,
+      "difficolta": 2,
+      "punti": [
+        {
+          "lat": 45.765211,
+          "lon": 11.731103,
+          "raggio": 25
+        }
+      ],
+      "oggetti": [
+        "zattera"
+      ],
+      "indizio": "A valle del ponte di legno, sulla riva sinistra, una via ricorda nel nome il punto in cui attraccavano le zattere.",
+      "cosa": "Sulla riva sinistra, poco a valle del ponte, c'era il porto fluviale di Bassano, dove arrivavano le zattere di legname e molte merci. Sulla diga del canale Medoaco si vede ancora il «bocchiero», la bocca da cui passava il legname.",
+      "fonti": [
+        "https://www.consorziobrenta.it/download/52d027f_9ilbuta.pdf",
+        "https://www.parcopan.org/wp-content/uploads/2019/03/depl-fluitazione-bassano.pdf.pdf",
+        "https://www.openstreetmap.org/way/129323540"
+      ]
+    },
+    {
+      "id": "chiesa-di-san-donato",
+      "nome": "Chiesa di San Donato",
+      "tipo": "nascosto",
+      "memoria": false,
+      "difficolta": 2,
+      "punti": [
+        {
+          "lat": 45.766943,
+          "lon": 11.729873,
+          "raggio": 15
+        }
+      ],
+      "oggetti": [],
+      "indizio": "Sulla riva destra, a pochi passi dal ponte di legno, cerca l'edificio sacro voluto nel 1208 da Ezzelino il Monaco.",
+      "cosa": "Fu costruita nel 1208 vicino al Ponte Vecchio per volontà di Ezzelino il Monaco e poi affidata ai francescani. Secondo la scheda turistica della Regione, tra il 1221 e il 1226 vi sostarono san Francesco d'Assisi e sant'Antonio da Padova.",
+      "fonti": [
+        "https://venetoaroundme.regione.veneto.it/it/luoghi/chiesa-di-san-donato",
+        "https://it.wikipedia.org/wiki/Bassano_del_Grappa"
+      ]
+    },
+    {
+      "id": "chiesa-santissima-trinita",
+      "nome": "Chiesa della Santissima Trinità",
+      "tipo": "nascosto",
+      "memoria": false,
+      "difficolta": 2,
+      "punti": [
+        {
+          "lat": 45.76796,
+          "lon": 11.72201,
+          "raggio": 20
+        }
+      ],
+      "oggetti": [],
+      "indizio": "Oltre il fiume, ad Angarano, cerca tre statue in cima a una facciata con quattro grandi colonne.",
+      "cosa": "La parrocchiale di Angarano ha una facciata in stile neopalladiano, progettata da Giovanni Miazzi e terminata nel 1810, con quattro grandi colonne che reggono il timpano. In cima ci sono le statue delle tre Virtù teologali: Fede, Speranza e Carità.",
+      "fonti": [
+        "https://venetoaroundme.regione.veneto.it/it/luoghi/chiesa-della-ss-trinita",
+        "https://it.wikipedia.org/wiki/Chiesa_della_Santissima_Trinit%C3%A0_(Angarano)"
+      ]
+    },
+    {
+      "id": "chiesetta-di-san-rocco",
+      "nome": "Chiesetta di San Rocco",
+      "tipo": "nascosto",
+      "memoria": false,
+      "difficolta": 2,
+      "punti": [
+        {
+          "lat": 45.76977,
+          "lon": 11.735617,
+          "raggio": 20
+        }
+      ],
+      "oggetti": [],
+      "indizio": "A nord del centro, accanto a un grande prato, cerca un piccolo edificio sacro del 1631 dedicato al santo invocato contro la peste.",
+      "cosa": "Fu costruita nel 1631, sopra un capitello più antico, in memoria dei morti della grande pestilenza. Il santo a cui è dedicata è invocato contro la peste, e nel prato vicino durante le epidemie si raccoglievano le salme.",
+      "fonti": [
+        "https://venetoaroundme.regione.veneto.it/it/luoghi/parco-ragazzi-del-99",
+        "https://sigecweb.beniculturali.it/sigec/item/print/ICCD5691365"
+      ]
+    },
+    {
+      "id": "pioppo-nero-contra-del-guado",
+      "nome": "Pioppo nero di Contrà del Guado",
+      "tipo": "nascosto",
+      "memoria": false,
+      "difficolta": 3,
+      "punti": [
+        {
+          "lat": 45.779044,
+          "lon": 11.730053,
+          "raggio": 20
+        }
+      ],
+      "oggetti": [],
+      "indizio": "Risali la riva destra del fiume per più di un chilometro a nord del ponte di legno, fino a un albero alto 28 metri con un tronco di oltre cinque metri e mezzo di circonferenza.",
+      "cosa": "È iscritto nell'elenco degli alberi monumentali d'Italia: il tronco misura 565 centimetri di circonferenza e l'albero è alto 28 metri. Cresce lungo il sentiero sulla riva destra della Brenta.",
+      "fonti": [
+        "https://www.masaf.gov.it/flex/cm/pages/ServeBLOB.php/L/IT/IDPagina/11260",
+        "https://www.masaf.gov.it/flex/cm/pages/ServeAttachment.php/L/IT/D/1%252F5%252F7%252FD.1e1ecbb7a596e81b327d/P/BLOB%3AID%3D11260/E/xls?mode=download",
+        "https://www.openstreetmap.org/node/8091466266"
+      ],
+      "avviso": "Il sentiero è senza luci: vacci di giorno."
+    },
+    {
+      "id": "villa-angarano",
+      "nome": "Villa Angarano",
+      "tipo": "nascosto",
+      "memoria": false,
+      "difficolta": 3,
+      "punti": [
+        {
+          "lat": 45.78026,
+          "lon": 11.722917,
+          "raggio": 25
+        }
+      ],
+      "oggetti": [],
+      "indizio": "Oltre il fiume, lungo la contrada che porta il nome di Sant'Eusebio, cerca dalla strada una dimora del Cinquecento disegnata da Palladio.",
+      "cosa": "Andrea Palladio la progettò per Giacomo Angarano: del suo disegno furono costruite solo le ali laterali. Dal 1996 è patrimonio dell'umanità UNESCO insieme alle altre ville palladiane del Veneto.",
+      "fonti": [
+        "https://venetoaroundme.regione.veneto.it/it/luoghi/villa-angarano-bianchi-michiel",
+        "https://it.wikipedia.org/wiki/Villa_Angarano"
+      ],
+      "avviso": "La villa è privata: il timbro si prende dalla strada, senza entrare."
+    },
+    {
+      "id": "pieve-di-sant-eusebio",
+      "nome": "Pieve di Sant'Eusebio",
+      "tipo": "nascosto",
+      "memoria": false,
+      "difficolta": 3,
+      "punti": [
+        {
+          "lat": 45.784691,
+          "lon": 11.719582,
+          "raggio": 25
+        }
+      ],
+      "oggetti": [],
+      "indizio": "È il luogo più lontano: oltre il fiume, più di due chilometri a nord-ovest di Piazza Libertà, cerca l'edificio sacro del Settecento da cui dipendeva tutta Angarano.",
+      "cosa": "È l'antica chiesa madre del territorio di Angarano, che restò separato da Bassano fino al 1812. L'edificio attuale è del Settecento, è attribuito all'architetto bassanese Giovanni Miazzi e fu consacrato il 25 luglio 1761.",
+      "fonti": [
+        "https://venetoaroundme.regione.veneto.it/it/luoghi/pieve-di-santeusebio",
+        "https://it.wikipedia.org/wiki/Angarano"
+      ]
+    },
+    {
+      "id": "monumento-ragazzi-del-99",
+      "nome": "Monumento ai Ragazzi del '99",
+      "tipo": "nascosto",
+      "memoria": true,
+      "difficolta": 1,
+      "punti": [
+        {
+          "lat": 45.770298,
+          "lon": 11.737542,
+          "raggio": 20
+        }
+      ],
+      "oggetti": [],
+      "indizio": "Nel grande parco a nord del centro, cerca i rilievi in bronzo dedicati ai soldati più giovani della Grande Guerra.",
+      "cosa": "Al centro del parco, un monumento con sacello votivo ricorda la classe del 1899, l'ultima chiamata alle armi nella prima guerra mondiale. I rilievi in bronzo raffigurano quattro episodi della storia di quei soldati.",
+      "fonti": [
+        "https://venetoaroundme.regione.veneto.it/it/luoghi/parco-ragazzi-del-99",
+        "https://it.wikipedia.org/wiki/Bassano_del_Grappa"
+      ]
+    },
+    {
+      "id": "croci-di-viale-venezia",
+      "nome": "Croci di viale Venezia",
+      "tipo": "nascosto",
+      "memoria": true,
+      "difficolta": 2,
+      "punti": [
+        {
+          "lat": 45.769802,
+          "lon": 11.749576,
+          "raggio": 25
+        }
+      ],
+      "oggetti": [],
+      "indizio": "A est della stazione, lungo la strada alberata che esce dalla città verso Treviso, guarda i tronchi: nove piccole lapidi ricordano un giorno di settembre del 1944.",
+      "cosa": "Sugli alberi del viale nove lapidi a forma di croce ricordano i partigiani impiccati qui il 26 settembre 1944. Una delle lapidi è senza nome.",
+      "fonti": [
+        "https://www.pietredellamemoria.it/pietre/lapidi-a-9-partigiani-impiccati-in-viale-venezia-a-bassano-del-grappa/",
+        "https://www.unive.it/data/33895/35"
+      ],
+      "avviso": "La strada è trafficata: resta sul marciapiede."
+    }
+  ]
+}
