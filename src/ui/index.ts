@@ -2,7 +2,7 @@
 // meteo, finestra-racconto, scheda dei punti, giro «Scopri Bassano», fonti e licenze. DOM a
 // mano, nessun framework.
 
-import type { DatiStrati, IdStrato, LonLat, Luce, Media, Punto, StatoMeteo, Storia } from '../types';
+import type { AreaLibera, DatiStrati, IdStrato, LonLat, Luce, Media, Punto, StatoMeteo, Storia } from '../types';
 import { metriInLonLat } from '../map/proiezione';
 import {
   NOME_AVVISI,
@@ -37,7 +37,11 @@ export interface OpzioniUI {
   storie: Storia[];
   strati: DatiStrati;
   alCambioStrato: (id: IdStrato, visibile: boolean) => void;
-  alVaiA: (lonlat: LonLat) => void;
+  /**
+   * Porta la mappa su un luogo. `libera`, quando c'è, è la parte di mappa che la finestra aperta
+   * lascia scoperta: il luogo va messo lì. La passa il giro «Scopri Bassano».
+   */
+  alVaiA: (lonlat: LonLat, libera?: AreaLibera) => void;
   /** Avvicina (fattore > 1) o allontana (fattore < 1) la mappa. Senza, i bottoni non ci sono. */
   alloZoom?: (fattore: number) => void;
   allaChiusura: () => void;
@@ -602,6 +606,34 @@ export function creaUI(opzioni: OpzioniUI): UI {
     radice.dispatchEvent(new CustomEvent('ba:giro', { detail: { aperto: giro !== null, tappa, id } }));
   };
 
+  /** Sotto questa larghezza la fascia tra la colonna dei comandi e la finestra non si usa. */
+  const FASCIA_MINIMA = 240;
+  /** Sotto questa altezza la fascia tra i comandi in alto e il foglio non si usa: si conta dall'alto della pagina. */
+  const STRISCIA_MINIMA = 120;
+
+  /**
+   * La parte di mappa che la finestra aperta lascia libera. Su telefono il foglio sale dal
+   * basso e resta la fascia sopra, sotto il nome e gli strati; su schermo largo la finestra sta
+   * a destra e resta ciò che c'è alla sua sinistra, dopo la colonna dei comandi se in mezzo c'è
+   * posto. Le misure sono quelle dell'impaginazione (offset...), che non risentono
+   * dell'animazione con cui la finestra entra. Senza misure (nei test) non c'è area.
+   */
+  const areaLibera = (): AreaLibera | undefined => {
+    const larga = radice.clientWidth;
+    const alta = radice.clientHeight;
+    const larghezza = finestra.offsetWidth;
+    const altezza = finestra.offsetHeight;
+    if (!(larga > 0 && alta > 0 && larghezza > 0 && altezza > 0)) return undefined;
+    if (larghezza >= larga - 1) {
+      const basso = Math.max(0, alta - altezza);
+      const sotto = controlli.offsetTop + controlli.offsetHeight;
+      return { sinistra: 0, alto: basso - sotto >= STRISCIA_MINIMA ? sotto : 0, destra: larga, basso };
+    }
+    const destra = Math.max(0, finestra.offsetLeft);
+    const colonna = controlli.offsetLeft + controlli.offsetWidth;
+    return { sinistra: destra - colonna >= FASCIA_MINIMA ? colonna : 0, alto: 0, destra, basso: alta };
+  };
+
   function mostraInizioGiro(): void {
     if (tappe.length === 0) return;
     chiudiElenco(false);
@@ -628,7 +660,8 @@ export function creaUI(opzioni: OpzioniUI): UI {
       tappe: () => mostraInizioGiro(),
     });
     mostraFinestra('punto', schermata.nodo, schermata.titolo, CHIUDI_GIRO, { schermata: 'tappa', barra: schermata.passo });
-    opzioni.alVaiA(tappa.dove);
+    // Dopo aver aperto la finestra: la sua misura dice dove la mappa resta libera.
+    opzioni.alVaiA(tappa.dove, areaLibera());
     avvisaGiro(indice);
   }
 

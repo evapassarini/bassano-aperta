@@ -2,7 +2,7 @@
 // Solo funzioni pure, nessun accesso al DOM. Le formule sono quelle di docs/SPEC.md.
 
 import { ORIGINE, RIQUADRO } from '../types';
-import type { LonLat, Metri } from '../types';
+import type { AreaLibera, LonLat, Metri } from '../types';
 
 /** Metri per grado di longitudine all'equatore e per grado di latitudine. */
 export const METRI_PER_GRADO_LON = 111320;
@@ -147,6 +147,32 @@ export function zoomAttorno(
   const fermo = schermoInMetri(px, py, camera, vista);
   const d = spostamentoInMetri(px - vista.larghezza / 2, py - vista.altezza / 2, nuovoZoom);
   return { x: fermo.x - d.x, y: fermo.y - d.y, zoom: nuovoZoom };
+}
+
+/** La camera che, allo zoom dato, mette il punto del terreno `m` sotto il pixel indicato. */
+export function cameraConPuntoSotto(m: Metri, zoom: number, vista: Vista, px: number, py: number): Camera {
+  const d = spostamentoInMetri(px - vista.larghezza / 2, py - vista.altezza / 2, zoom);
+  return { x: m.x - d.x, y: m.y - d.y, zoom };
+}
+
+/** Sotto questa misura, in pixel, una fascia libera non conta: il luogo non ci starebbe. */
+const LATO_LIBERO_MINIMO = 80;
+
+/**
+ * Il centro della parte di mappa che i pannelli lasciano libera: lì va messo un luogo perché
+ * si veda. Senza area, o dove la fascia libera è troppo stretta, vale il centro della vista.
+ */
+export function centroLibero(vista: Vista, libera?: AreaLibera | null): Pixel {
+  const centro = { px: vista.larghezza / 2, py: vista.altezza / 2 };
+  if (!libera) return centro;
+  const dentro = (v: number, massimo: number): number => (Number.isFinite(v) ? Math.min(massimo, Math.max(0, v)) : Number.NaN);
+  const sinistra = dentro(libera.sinistra, vista.larghezza);
+  const destra = dentro(libera.destra, vista.larghezza);
+  const alto = dentro(libera.alto, vista.altezza);
+  const basso = dentro(libera.basso, vista.altezza);
+  if (destra - sinistra >= LATO_LIBERO_MINIMO) centro.px = (sinistra + destra) / 2;
+  if (basso - alto >= LATO_LIBERO_MINIMO) centro.py = (alto + basso) / 2;
+  return centro;
 }
 
 // --- area dei dati -----------------------------------------------------------

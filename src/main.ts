@@ -166,10 +166,12 @@ async function avvia(): Promise<void> {
       alCambioStrato: (id, visibile) => mappa.mostraStrato(id, visibile),
       // Verso un racconto il cui punto cade sotto le nuvole (Monte Grappa) la mappa non vola:
       // si apre solo il racconto.
-      alVaiA: (ll) => {
+      // `libera` è la parte di mappa che la finestra non copre: la passa il giro «Scopri
+      // Bassano», così il luogo della tappa si vede sopra il foglio.
+      alVaiA: (ll, libera) => {
         const dentro = dentroIlRiquadro(ll);
         const m = lonLatInMetri(dentro);
-        if (segnalinoInVista(area, m.x, m.y)) mappa.vaiA(dentro);
+        if (segnalinoInVista(area, m.x, m.y)) mappa.vaiA(dentro, undefined, libera);
       },
       alloZoom: (fattore) => mappa.zooma(fattore),
       // La prima chiamata arriva subito, dentro creaUI: la mappa esiste già.

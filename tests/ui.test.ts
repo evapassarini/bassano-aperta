@@ -2888,6 +2888,62 @@ describe('giro «Scopri Bassano»', () => {
     });
   });
 
+  describe('la mappa va sul luogo, nella parte libera', () => {
+    /** Le misure che il browser dà agli elementi: nel DOM finto si scrivono a mano. */
+    const misura = (nodo: Finto, misure: Record<string, number>): void => void Object.assign(nodo, misure);
+
+    it('senza misure (come nei test) passa solo le coordinate', () => {
+      const { ui, alVaiA } = monta();
+      ui.apriGiro(0);
+      expect(alVaiA.mock.calls).toEqual([[{ lon: 11.73111, lat: 45.76751 }, undefined]]);
+    });
+
+    it('su telefono è la fascia tra i comandi in alto e il foglio', () => {
+      const { radice, ui, finestra, alVaiA } = monta();
+      misura(radice, { clientWidth: 375, clientHeight: 812 });
+      misura(finestra, { offsetWidth: 375, offsetHeight: 455, offsetLeft: 0 });
+      misura(radice.conClasse('controlli')[0], { offsetTop: 8, offsetHeight: 95, offsetLeft: 8, offsetWidth: 359 });
+      ui.apriGiro(0);
+      expect(alVaiA.mock.calls[0][1]).toEqual({ sinistra: 0, alto: 103, destra: 375, basso: 357 });
+    });
+
+    it('su un telefono basso, se sotto i comandi resta poco, la fascia si conta dall’alto', () => {
+      const { radice, ui, finestra, alVaiA } = monta();
+      misura(radice, { clientWidth: 320, clientHeight: 400 });
+      misura(finestra, { offsetWidth: 320, offsetHeight: 224, offsetLeft: 0 });
+      misura(radice.conClasse('controlli')[0], { offsetTop: 8, offsetHeight: 95, offsetLeft: 8, offsetWidth: 304 });
+      ui.apriGiro(0);
+      expect(alVaiA.mock.calls[0][1]).toEqual({ sinistra: 0, alto: 0, destra: 320, basso: 176 });
+    });
+
+    it('su schermo largo è la fascia tra la colonna dei comandi e la finestra', () => {
+      const { radice, ui, finestra, alVaiA } = monta();
+      misura(radice, { clientWidth: 1280, clientHeight: 800 });
+      misura(finestra, { offsetWidth: 372, offsetHeight: 544, offsetLeft: 892 });
+      misura(radice.conClasse('controlli')[0], { offsetTop: 8, offsetHeight: 403, offsetLeft: 8, offsetWidth: 292 });
+      ui.apriGiro(1);
+      expect(alVaiA.mock.calls[0]).toEqual([{ lon: 11.73221, lat: 45.76763 }, { sinistra: 300, alto: 0, destra: 892, basso: 800 }]);
+    });
+
+    it('se tra la colonna e la finestra c’è poco posto conta tutto ciò che sta a sinistra della finestra', () => {
+      const { radice, ui, finestra, alVaiA } = monta();
+      misura(radice, { clientWidth: 768, clientHeight: 1024 });
+      misura(finestra, { offsetWidth: 372, offsetHeight: 544, offsetLeft: 380 });
+      misura(radice.conClasse('controlli')[0], { offsetTop: 8, offsetHeight: 403, offsetLeft: 8, offsetWidth: 292 });
+      ui.apriGiro(1);
+      expect(alVaiA.mock.calls[0][1]).toEqual({ sinistra: 0, alto: 0, destra: 380, basso: 1024 });
+    });
+
+    it('i racconti aperti dall’elenco continuano a passare solo le coordinate', () => {
+      const { radice, elenco, finestra, alVaiA } = monta();
+      misura(radice, { clientWidth: 375, clientHeight: 812 });
+      misura(finestra, { offsetWidth: 375, offsetHeight: 700, offsetLeft: 0 });
+      const voce = elenco.conClasse('elenco-voce').find((v) => v.textContent.startsWith('La Brenta'));
+      voce?.click();
+      expect(alVaiA.mock.calls).toEqual([[{ lon: 11.731, lat: 45.7668 }]]);
+    });
+  });
+
   describe('racconto intero e ritorno al giro', () => {
     it('«Leggi tutto il racconto» apre il racconto, con «Torna al giro» nella barra', () => {
       const { radice, ui, finestra, uno, titolo, barra, alVaiA } = monta();
