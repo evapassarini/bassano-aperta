@@ -6,7 +6,7 @@ codice. Dati, testi, illustrazioni e media hanno ognuno le sue condizioni, scrit
 1. Codice
 
 Licenza MIT, vedi LICENSE. Vale per il codice del sito e degli script: src/, scripts/
-(esclusa scripts/landmark/plan/), tests/ (esclusi i due file di dati descritti al punto 2),
+(esclusa scripts/landmark/plan/), tests/ (esclusi i file di dati delle prove descritti al punto 2),
 index.html e i file di configurazione.
 
 2. Dati
@@ -25,23 +25,40 @@ licenza della fonte da cui vengono, scritta anche dentro ogni file nei campi "fo
   Uso gratuito solo non commerciale, secondo i termini di BusOne, con attribuzione a
   BusOne e alla fonte originale. BusOne può sospendere il servizio. Non c'è una licenza
   aperta: chi riusa questi dati deve leggere e rispettare i termini di BusOne.
-- ARPAV: public/data/aria.json, le coordinate delle stazioni in public/data/strati.json
-  e il livello della Brenta che il sito legge in diretta. Dati non validati.
+- ARPAV: public/data/aria.json, le coordinate delle stazioni in public/data/strati.json,
+  il livello della Brenta e il meteo della stazione di Bassano del Grappa che il sito legge
+  in diretta. Dati non validati.
   Per i file dell'aria: ARPAV dichiara la licenza CC BY 4.0 per i file XML della sua
   pagina open data; i file JSON dell'aria sono elencati nella stessa pagina, ma che la
   licenza valga anche per loro non è scritto in modo esplicito.
   https://www.arpa.veneto.it/dati-ambientali/open-data/dati-arpav-in-formato-xml
   Per i dati dell'idrometro della Brenta ARPAV non dichiara una licenza in modo esplicito.
+  Per i dati della stazione meteo di Bassano la pagina ARPAV dei meteogrammi indica la
+  licenza CC BY 3.0, le altre pagine open data CC BY 4.0: manca una conferma scritta.
   Attribuzione da usare sempre: "Fonte: ARPAV, dati non validati".
+- Open-Meteo: il meteo che il sito legge in diretta (cielo, nebbia, neve e temporali; e
+  temperatura, pioggia, vento e umidità quando alla stazione ARPAV manca una misura recente o la
+  stazione non risponde). Modello ICON-D2 del servizio meteorologico tedesco DWD, anch'esso
+  CC BY, distribuito da Open-Meteo. Licenza CC BY 4.0, con un link a https://open-meteo.com/
+  accanto ai dati: il sito scrive "Dati meteo: Open-Meteo.com", con il link, sulla mappa
+  accanto al credito OpenStreetMap finché mostra questi dati, e nella scheda "Meteo adesso",
+  insieme al link alla licenza. L'API gratuita vale solo per uso non commerciale. Il sito non
+  salva questi dati.
+  https://open-meteo.com/en/licence
 - CCISS Viaggiare Informati e Vi.abilità (Provincia di Vicenza): public/data/avvisi.json.
   Nessuna delle due fonti dichiara una licenza di riuso. Il file contiene solo citazioni
   brevi, ognuna con il nome della fonte e il link alla pagina originale. Non sono dati
   liberi: chi li riusa deve rivolgersi alle due fonti.
   https://www.cciss.it/  https://vi-abilita.it/
-- Dati delle prove: tests/fixtures/brenta-arpav.json (ARPAV) e
-  tests/fixtures/cciss-zona.json (CCISS Viaggiare Informati) sono
-  copie di risposte vere delle due fonti, tenute solo per le prove automatiche. Non sono
-  sotto licenza MIT: valgono le condizioni scritte qui sopra per ARPAV e per CCISS.
+- Dati delle prove: tests/fixtures/brenta-arpav.json e tests/fixtures/meteo-arpav-bassano.json
+  (ARPAV), tests/fixtures/cciss-zona.json (CCISS Viaggiare Informati) e
+  tests/fixtures/meteo-open-meteo.json (Open-Meteo, modello ICON-D2 del servizio meteorologico
+  tedesco DWD) sono copie di risposte vere delle fonti, tenute solo per le prove automatiche.
+  Non sono sotto licenza MIT: valgono le condizioni scritte qui sopra per ARPAV e per CCISS.
+  Per Open-Meteo: licenza CC BY 4.0, con un link a https://open-meteo.com/ accanto ai dati
+  (Open-Meteo propone il testo "Weather data by Open-Meteo.com"); i dati ICON-D2 di DWD sono
+  anch'essi CC BY. L'API gratuita vale solo per uso non commerciale.
+  https://open-meteo.com/en/licence
 - Webcam Windy: in public/data/strati.json ci sono solo i link. Le immagini restano sul
   sito esterno.
 - I lampioni non rilevati di public/data/lampioni.json e gli alberi aggiunti in

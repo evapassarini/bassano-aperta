@@ -1,12 +1,14 @@
 // Interfaccia sopra la mappa: testata, strati, elenco dei luoghi, luce della mappa, aria,
-// finestra-racconto, scheda dei punti, fonti e licenze. DOM a mano, nessun framework.
+// meteo, finestra-racconto, scheda dei punti, fonti e licenze. DOM a mano, nessun framework.
 
-import type { DatiStrati, IdStrato, LonLat, Luce, Media, Punto, Storia } from '../types';
+import type { DatiStrati, IdStrato, LonLat, Luce, Media, Punto, StatoMeteo, Storia } from '../types';
 import { metriInLonLat } from '../map/proiezione';
 import {
   NOME_AVVISI,
+  NOME_METEO,
   NOME_STRATO,
   SOTTO_AVVISI,
+  SOTTO_METEO,
   sottoPunto,
   contaRisultati,
   descriviStrato,
@@ -14,6 +16,7 @@ import {
   filtraPunti,
   filtraStorie,
   trovaVoceAvvisi,
+  trovaVoceMeteo,
   urlSicuro,
 } from './aiuti';
 import { creaAriaBreve } from './ariaBreve';
@@ -21,6 +24,7 @@ import { creaSchedaAvvisi } from './avvisi';
 import { el, icona, idUnico, linkEsterno, segnoStrato, soli } from './dom';
 import { creaFonti } from './fonti';
 import { creaSelettoreLuce } from './luce';
+import { creaMeteoBreve, creaSchedaMeteo } from './meteoBreve';
 import { creaRacconto, creditiMedia } from './racconto';
 import type { Racconto } from './racconto';
 import { creaScheda } from './scheda';
@@ -39,6 +43,11 @@ export interface OpzioniUI {
    * effettiva cambia: per una scelta di chi guarda, oppure da sola se la scelta è «Adesso».
    */
   alCambioLuce?: (luce: Luce) => void;
+  /**
+   * Il meteo che la mappa deve disegnare. Chiamata con la prima lettura, poi solo quando una
+   * rilettura (ogni 10 minuti) cambia lo stato; con null se la lettura non riesce.
+   */
+  alCambioMeteo?: (stato: StatoMeteo | null) => void;
   /** Che ora è. Serve ai test; predefinito: () => new Date(). */
   adesso?: () => Date;
 }
@@ -49,7 +58,8 @@ export interface UI {
   chiudi(): void;
   /**
    * Ferma ciò che l'interfaccia tiene acceso fuori da `radice`: il controllo dell'ora di
-   * «Adesso» e l'ascolto dei tasti sulla pagina. Dopo, `alCambioLuce` non viene più chiamata.
+   * «Adesso», la rilettura del meteo e l'ascolto dei tasti sulla pagina. Dopo, `alCambioLuce`
+   * e `alCambioMeteo` non vengono più chiamate.
    */
   distruggi(): void;
 }
@@ -135,7 +145,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
   );
 
   // =========================================================================
-  // In basso a sinistra: la qualità dell'aria in breve e la luce della mappa
+  // In basso a sinistra: la qualità dell'aria in breve, il meteo e la luce della mappa
   // =========================================================================
   const puntoAria = strati.punti.find((p) => p.tipo === 'aria');
   const ariaBreve = creaAriaBreve({
@@ -151,7 +161,12 @@ export function creaUI(opzioni: OpzioniUI): UI {
       opzioni.alCambioLuce?.(luce);
     },
   });
-  const inBasso = el('div', { class: 'in-basso' }, ariaBreve, selettoreLuce.nodo);
+  // Il meteo: una riga nascosta finché non arriva la prima lettura.
+  const meteoBreve = creaMeteoBreve({
+    apri: () => apriMeteo(),
+    alCambio: (stato) => opzioni.alCambioMeteo?.(stato),
+  });
+  const inBasso = el('div', { class: 'in-basso' }, ariaBreve, meteoBreve.nodo, selettoreLuce.nodo);
 
   // =========================================================================
   // Elenco dei luoghi
@@ -248,6 +263,21 @@ export function creaUI(opzioni: OpzioniUI): UI {
     return el('li', null, bottone);
   };
 
+  /** La voce del meteo apre la scheda «Meteo adesso», come la riga in basso sulla mappa. */
+  const voceMeteo = (): HTMLElement => {
+    const bottone = el(
+      'button',
+      { type: 'button', class: 'elenco-voce' },
+      el('span', { class: 'elenco-voce-nome' }, NOME_METEO),
+      el('span', { class: 'elenco-voce-sotto' }, SOTTO_METEO),
+    );
+    bottone.addEventListener('click', () => {
+      chiudiElenco(false);
+      apriMeteo();
+    });
+    return el('li', null, bottone);
+  };
+
   const gruppo = (titolo: string, voci: HTMLElement[], nota?: string): HTMLElement | null => {
     if (voci.length === 0) return null;
     const idTitolo = idUnico('gruppo');
@@ -267,7 +297,8 @@ export function creaUI(opzioni: OpzioniUI): UI {
     const { luoghi, temi } = dividiStorie(trovate);
     const punti = filtraPunti(strati.punti, campo.value);
     const avvisi = trovaVoceAvvisi(campo.value);
-    const quanti = trovate.length + punti.servizi.length + punti.altri.length + (avvisi ? 1 : 0);
+    const meteo = trovaVoceMeteo(campo.value);
+    const quanti = trovate.length + punti.servizi.length + punti.altri.length + (avvisi ? 1 : 0) + (meteo ? 1 : 0);
     if (quanti === 0) {
       risultati.replaceChildren(
         el(
@@ -282,7 +313,11 @@ export function creaUI(opzioni: OpzioniUI): UI {
       const blocchi = [
         gruppo('Luoghi', luoghi.map(voceElenco)),
         gruppo('Temi', temi.map(voceElenco)),
-        gruppo('Dati e servizi', [...punti.servizi.map(vocePunto), ...(avvisi ? [voceAvvisi()] : [])]),
+        gruppo('Dati e servizi', [
+          ...punti.servizi.map(vocePunto),
+          ...(avvisi ? [voceAvvisi()] : []),
+          ...(meteo ? [voceMeteo()] : []),
+        ]),
         gruppo(
           'Altri punti sulla mappa',
           punti.altri.map(vocePunto),
@@ -441,6 +476,13 @@ export function creaUI(opzioni: OpzioniUI): UI {
     radice.dispatchEvent(new CustomEvent('ba:punto', { detail: { id: 'avvisi-viabilita' } }));
   }
 
+  /** Scheda «Meteo adesso»: si apre dalla riga in basso e dall'elenco, come la scheda di un punto. */
+  function apriMeteo(): void {
+    const scheda = creaSchedaMeteo();
+    mostraFinestra('punto', scheda.nodo, scheda.titolo, `Chiudi la scheda: ${NOME_METEO}`);
+    radice.dispatchEvent(new CustomEvent('ba:punto', { detail: { id: 'meteo-adesso' } }));
+  }
+
   function chiudi(): void {
     if (!finestraAperta()) return;
     if (lente.open) lente.close();
@@ -474,8 +516,14 @@ export function creaUI(opzioni: OpzioniUI): UI {
   // =========================================================================
   // Montaggio
   // =========================================================================
-  // Il credito della mappa, sempre in vista: lo chiede la licenza dei dati (ODbL).
-  const creditoMappa = el('p', { class: 'credito-mappa' }, linkEsterno(URL_CREDITO_OSM, TESTO_CREDITO_OSM));
+  // Il credito della mappa, sempre in vista: lo chiede la licenza dei dati (ODbL). Accanto, finché
+  // la mappa mostra i dati del modello meteo, il link a Open-Meteo, che lo chiede accanto ai dati.
+  const creditoMappa = el(
+    'p',
+    { class: 'credito-mappa' },
+    linkEsterno(URL_CREDITO_OSM, TESTO_CREDITO_OSM),
+    meteoBreve.credito,
+  );
 
   const controlli = el(
     'div',
@@ -489,6 +537,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
 
   const distruggi = (): void => {
     selettoreLuce.distruggi();
+    meteoBreve.distruggi();
     document.removeEventListener('keydown', alTasto);
   };
 

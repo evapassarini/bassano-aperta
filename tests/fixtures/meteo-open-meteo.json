@@ -1,0 +1,33 @@
+{
+  "latitude": 45.766724,
+  "longitude": 11.727959,
+  "generationtime_ms": 0.719904899597168,
+  "utc_offset_seconds": 3600,
+  "timezone": "Europe/Rome",
+  "timezone_abbreviation": "GMT+1",
+  "elevation": 136.0,
+  "current_units": {
+    "time": "iso8601",
+    "interval": "seconds",
+    "temperature_2m": "°C",
+    "relative_humidity_2m": "%",
+    "weather_code": "wmo code",
+    "precipitation": "mm",
+    "snowfall": "cm",
+    "cloud_cover": "%",
+    "wind_speed_10m": "m/s",
+    "wind_direction_10m": "°"
+  },
+  "current": {
+    "time": "2026-12-10T10:00",
+    "interval": 900,
+    "temperature_2m": 4.7,
+    "relative_humidity_2m": 65,
+    "weather_code": 1,
+    "precipitation": 0.0,
+    "snowfall": 0.0,
+    "cloud_cover": 31,
+    "wind_speed_10m": 1.12,
+    "wind_direction_10m": 350
+  }
+}

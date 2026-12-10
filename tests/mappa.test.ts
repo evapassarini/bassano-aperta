@@ -21,6 +21,7 @@ import { ACQUA_NEI_DISEGNI, normalizzaSvg, separaAcqua } from '../src/map/immagi
 import { Disegnatore, aloniInVista, quotaAloni, ZOOM_ALONI } from '../src/map/disegno';
 import type { Illustrazioni } from '../src/map/immagini';
 import {
+  conAlfa,
   inOmbra,
   luminanza,
   PALETTE,
@@ -62,6 +63,7 @@ import {
   ALTEZZA_DAVANTI,
 } from '../src/map/scena';
 import { creaCittaFinta } from './fixtures/citta-finta';
+import type { StatoMeteo } from '../src/types';
 // @ts-expect-error modulo JavaScript degli script, senza tipi
 import { togliDoppioni } from '../scripts/lib/doppioni.mjs';
 
@@ -1460,5 +1462,184 @@ describe('altre animazioni: linee, macchine, vie, fontana', () => {
       if (g.giro === 0) expect(b).toEqual(a);
       else expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeGreaterThan(0.1);
     }
+  });
+});
+
+describe('meteo vivo sulla mappa', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** Un contesto che conta le chiamate e ricorda riempimenti e immagini con lo stato del momento. */
+  const registratore = (): {
+    ctx: CanvasRenderingContext2D;
+    passi: { nome: string; stile: unknown; alfa: unknown; fusione: unknown }[];
+    conta: Record<string, number>;
+    stato: Record<string, unknown>;
+  } => {
+    const passi: { nome: string; stile: unknown; alfa: unknown; fusione: unknown }[] = [];
+    const conta: Record<string, number> = {};
+    const stato: Record<string, unknown> = { canvas: { width: 1000, height: 700 }, imageSmoothingEnabled: true };
+    const ctx = new Proxy(stato, {
+      get(o, nome: string) {
+        if (nome in o) return o[nome];
+        if (nome === 'measureText') return () => ({ width: 40 });
+        return () => {
+          conta[nome] = (conta[nome] ?? 0) + 1;
+          if (nome === 'fill' || nome === 'stroke' || nome === 'fillRect' || nome === 'drawImage') {
+            passi.push({ nome, stile: nome === 'stroke' ? o.strokeStyle : o.fillStyle, alfa: o.globalAlpha, fusione: o.globalCompositeOperation });
+          }
+        };
+      },
+      set(o, nome: string, valore) {
+        o[nome] = valore;
+        return true;
+      },
+    }) as unknown as CanvasRenderingContext2D;
+    return { ctx, passi, conta, stato };
+  };
+
+  const preparaDisegnatore = (): Disegnatore => {
+    vi.stubGlobal(
+      'Path2D',
+      class {
+        moveTo(): void {}
+        lineTo(): void {}
+        closePath(): void {}
+      },
+    );
+    const c = creaCittaFinta(200);
+    const illustrazioni = {
+      elenco: c.landmark.map(() => ({ pronta: false, proporzione: 1 })),
+      impostaTinta: () => {},
+      daDisegnare: () => null,
+    } as unknown as Illustrazioni;
+    return new Disegnatore(costruisciScena(c.base, c.strati, c.landmark, []), illustrazioni);
+  };
+
+  const stato = (camera: Camera, tempo?: number) => ({
+    camera,
+    vista,
+    densita: 1,
+    visibili: tutti,
+    evidenziata: null,
+    puntoSopra: -1,
+    landmarkSopra: -1,
+    area: { minX: -600, minY: -600, maxX: 600, maxY: 600 },
+    tempo,
+  });
+
+  const meteo = (m: Partial<StatoMeteo>): StatoMeteo => ({
+    cielo: 'sereno',
+    precipitazione: 'nessuna',
+    intensita: 0,
+    temporale: false,
+    ventoMs: 3,
+    ventoDa: 250,
+    ...m,
+  });
+
+  it('impostaMeteo confronta i valori: lo stesso meteo due volte non cambia nulla', () => {
+    const d = preparaDisegnatore();
+    expect(d.meteo).toBeNull();
+    expect(d.impostaMeteo(null)).toBe(false);
+    expect(d.impostaMeteo(meteo({ cielo: 'coperto' }))).toBe(true);
+    expect(d.impostaMeteo(meteo({ cielo: 'coperto' }))).toBe(false);
+    expect(d.impostaMeteo(meteo({ cielo: 'coperto', ventoMs: 5 }))).toBe(true);
+    // Il disegnatore tiene una copia: cambiare l'oggetto passato non cambia il meteo.
+    const m = meteo({ cielo: 'nebbia' });
+    d.impostaMeteo(m);
+    m.cielo = 'sereno';
+    expect(d.meteo?.cielo).toBe('nebbia');
+    expect(d.impostaMeteo(null)).toBe(true);
+    expect(d.meteo).toBeNull();
+  });
+
+  it('senza meteo, o con il cielo sereno, non si disegna nulla in più', () => {
+    const d = preparaDisegnatore();
+    const camera = { x: 0, y: 0, zoom: 2.4 };
+    // Prima si lascia finire la preparazione degli edifici, che va avanti un poco per fotogramma.
+    for (let k = 0; k < 50 && (k === 0 || d.incompleto); k++) d.disegna(registratore().ctx, stato(camera));
+    const prima = registratore();
+    d.disegna(prima.ctx, stato(camera));
+    for (const m of [meteo({}), null]) {
+      d.impostaMeteo(m);
+      const r = registratore();
+      d.disegna(r.ctx, stato(camera));
+      expect(r.passi.length).toBe(prima.passi.length);
+      expect(r.conta).toEqual(prima.conta);
+    }
+  });
+
+  it('il cielo coperto è un riempimento solo in più, sotto i segnaposto, con la fusione normale', () => {
+    const d = preparaDisegnatore();
+    const camera = { x: 0, y: 0, zoom: 2.4 };
+    for (let k = 0; k < 50 && (k === 0 || d.incompleto); k++) d.disegna(registratore().ctx, stato(camera));
+    const senza = registratore();
+    d.disegna(senza.ctx, stato(camera));
+    for (const luce of ['giorno', 'pomeriggio', 'notte'] as const) {
+      d.impostaLuce(luce);
+      d.impostaMeteo(meteo({ cielo: 'coperto' }));
+      const r = registratore();
+      d.disegna(r.ctx, stato(camera));
+      expect(r.conta.fillRect).toBe((senza.conta.fillRect ?? 0) + 1);
+      expect(r.conta.drawImage ?? 0).toBe(senza.conta.drawImage ?? 0);
+      const velo = r.passi.find((p) => p.nome === 'fillRect' && typeof p.stile === 'string' && p.stile.startsWith(conAlfa(PALETTE_PER_LUCE[luce].meteo.velo.colore, 0).slice(0, -3)));
+      expect(velo).toBeDefined();
+      expect(velo!.fusione).toBe('source-over');
+      expect(velo!.alfa).toBe(1);
+      expect(r.stato.globalAlpha).toBe(1);
+      // Con la pioggia forte il velo è più carico, sempre un riempimento solo.
+      d.impostaMeteo(meteo({ cielo: 'coperto', precipitazione: 'pioggia', intensita: 3 }));
+      const forte = registratore();
+      d.disegna(forte.ctx, stato(camera));
+      expect(forte.conta.fillRect).toBe((senza.conta.fillRect ?? 0) + 1);
+      d.impostaMeteo(null);
+    }
+    d.impostaLuce('giorno');
+    // La nebbia: un riempimento (e la sfumatura, che qui senza documento non c'è).
+    d.impostaMeteo(meteo({ cielo: 'nebbia' }));
+    const nebbia = registratore();
+    d.disegna(nebbia.ctx, stato(camera));
+    expect(nebbia.conta.fillRect).toBe((senza.conta.fillRect ?? 0) + 1);
+  });
+
+  it('le ombre delle nuvole si muovono solo con il tempo e chiedono un fotogramma ogni 250 ms al più', async () => {
+    const { ombreInVista } = await import('../src/map/meteo');
+    const d = preparaDisegnatore();
+    const nuvoloso = meteo({ cielo: 'nuvoloso' });
+    // Lontano dall'acqua e dalle piazze, dove un'ombra è in vista.
+    let camera: Camera = { x: 2000, y: -2000, zoom: 3 };
+    for (let k = 0; k < 40; k++) {
+      camera = { x: 2000 + k * 170, y: -2000, zoom: 3 };
+      if (ombreInVista(nuvoloso, riquadroVisibile(camera, vista, 4 / 3), 3, 5000).length > 0) break;
+    }
+    expect(ombreInVista(nuvoloso, riquadroVisibile(camera, vista, 4 / 3), 3, 5000).length).toBeGreaterThan(0);
+    d.disegna(registratore().ctx, stato(camera, 5000));
+    expect(d.animato).toBe(false);
+    d.impostaMeteo(nuvoloso);
+    d.disegna(registratore().ctx, stato(camera, 5000));
+    expect(d.animato).toBe(true);
+    expect(d.intervalloAnimazione).toBeGreaterThanOrEqual(250);
+    // Senza tempo stanno ferme.
+    d.disegna(registratore().ctx, stato(camera));
+    expect(d.animato).toBe(false);
+    // Con l'acqua in vista resta il passo dell'acqua, più fitto: le ombre non lo rallentano.
+    d.disegna(registratore().ctx, stato({ x: 0, y: 0, zoom: 3 }, 5000));
+    expect(d.animato).toBe(true);
+    expect(d.intervalloAnimazione).toBeLessThan(250);
+  });
+
+  it('i colori del meteo seguono la luce: di notte pioggia chiara e leggera, velo scuro', () => {
+    const d = preparaDisegnatore();
+    expect(d.coloriMeteo).toBe(PALETTE.meteo);
+    d.impostaLuce('notte');
+    expect(d.coloriMeteo).toBe(PALETTE_NOTTE.meteo);
+    expect(luminanza(PALETTE_NOTTE.meteo.pioggia.colore)).toBeGreaterThan(0.7);
+    expect(PALETTE_NOTTE.meteo.pioggia.alfa).toBeLessThan(PALETTE.meteo.pioggia.alfa);
+    expect(luminanza(PALETTE_NOTTE.meteo.velo.colore)).toBeLessThan(0.1);
+    expect(luminanza(PALETTE.meteo.nebbia.colore)).toBeGreaterThan(0.85);
+    // Il pomeriggio è più caldo del giorno: più rosso che blu nel velo e nella nebbia.
+    const rossoMenoBlu = (c: string): number => parseInt(c.slice(1, 3), 16) - parseInt(c.slice(5, 7), 16);
+    expect(rossoMenoBlu(PALETTE_POMERIGGIO.meteo.velo.colore)).toBeGreaterThan(rossoMenoBlu(PALETTE.meteo.velo.colore));
+    expect(rossoMenoBlu(PALETTE_POMERIGGIO.meteo.nebbia.colore)).toBeGreaterThan(rossoMenoBlu(PALETTE.meteo.nebbia.colore));
   });
 });

@@ -1,14 +1,16 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { luceAdesso } from '../src/luce';
-import type { Avviso, DatiAria, DatiAvvisi, DatiStrati, LetturaTreni, Luce, Media, Punto, Storia, Treno } from '../src/types';
+import type { Avviso, DatiAria, DatiAvvisi, DatiStrati, LetturaMeteo, LetturaTreni, Luce, Media, Punto, StatoMeteo, Storia, Treno } from '../src/types';
 import {
+  avvisoDalModello,
   puntiAvvisi,
   chiaveOrdine,
   contaRisultati,
   decidiTappe,
   descriviDurata,
   descriviStrato,
+  direzioneVento,
   dividiStorie,
   etichettaTipo,
   filtraPunti,
@@ -24,6 +26,7 @@ import {
   formattaNumero,
   formattaOra,
   formattaPortata,
+  formattaTemperatura,
   idYouTube,
   immagineDellaTappa,
   contoMedia,
@@ -39,15 +42,19 @@ import {
   sottoPunto,
   statoTreno,
   tabelloneTreni,
+  testoMeteoBreve,
   testoPortata,
+  testoVento,
   tracciaSerie,
   trovaVoceAvvisi,
+  trovaVoceMeteo,
   urlIncorporamento,
   urlLicenza,
   urlMiniatura,
   urlPaginaYouTube,
   urlSicuro,
 } from '../src/ui/aiuti';
+import { METEO_NEVE_DEDOTTA, METEO_SOLO_STAZIONE } from '../src/ui/adesso';
 import { creaAriaBreve } from '../src/ui/ariaBreve';
 import { creaSchedaAvvisi } from '../src/ui/avvisi';
 import { tieniFuoco } from '../src/ui/dom';
@@ -55,6 +62,7 @@ import { creaFonti } from '../src/ui/fonti';
 import { TESTO_CREDITO_OSM, URL_CREDITO_OSM, creaUI } from '../src/ui/index';
 import { creaRacconto, creditiMedia } from '../src/ui/racconto';
 import { CHIAVE_LUCE, PASSO_LUCE_MS, creaSelettoreLuce } from '../src/ui/luce';
+import { NOTA_METEO, PASSO_METEO_MS, TESTO_CREDITO_METEO, creaMeteoBreve } from '../src/ui/meteoBreve';
 import { NOTA_CARTELLO, creaScheda } from '../src/ui/scheda';
 
 // Le schede leggono i dati dal modulo live: qui è finto, così nessun test tocca la rete.
@@ -63,6 +71,7 @@ const live = vi.hoisted(() => ({
   leggiAvvisi: vi.fn(),
   leggiAria: vi.fn(),
   leggiBrenta: vi.fn(),
+  leggiMeteo: vi.fn(),
 }));
 vi.mock('../src/live/index', () => live);
 
@@ -1252,6 +1261,7 @@ describe('luce della mappa e aria in breve', () => {
     });
     for (const finta of Object.values(live)) finta.mockReset();
     live.leggiAria.mockResolvedValue(ARIA);
+    live.leggiMeteo.mockRejectedValue(new Error('nessuna rete nei test'));
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -1419,8 +1429,9 @@ describe('luce della mappa e aria in breve', () => {
       ora = SERA;
       vi.advanceTimersByTime(PASSO_LUCE_MS * 3);
       expect(alCambioLuce).toHaveBeenCalledTimes(1);
-      expect(messi.sort()).toEqual(['keydown', 'visibilitychange']);
-      expect(tolti.sort()).toEqual(['keydown', 'visibilitychange']);
+      // Due ascolti di visibilitychange: la luce di «Adesso» e il meteo.
+      expect(messi.sort()).toEqual(['keydown', 'visibilitychange', 'visibilitychange']);
+      expect(tolti.sort()).toEqual(['keydown', 'visibilitychange', 'visibilitychange']);
     });
 
     it('fermato, non ricontrolla più', () => {
@@ -1728,6 +1739,476 @@ describe('luce della mappa e aria in breve', () => {
   });
 });
 
+// ---------------------------------------------------------------------------
+// Meteo vivo: la riga «Meteo» in basso a sinistra e la scheda «Meteo adesso»
+// ---------------------------------------------------------------------------
+
+describe('meteo in breve', () => {
+  const NEBBIA: StatoMeteo = { cielo: 'nebbia', precipitazione: 'nessuna', intensita: 0, temporale: false, ventoMs: 0.5, ventoDa: null };
+  const PIOGGIA: StatoMeteo = { cielo: 'coperto', precipitazione: 'pioggia', intensita: 1, temporale: false, ventoMs: 3.3, ventoDa: 315 };
+  const lettura = (parziale: Partial<LetturaMeteo> = {}): LetturaMeteo => ({
+    stato: NEBBIA,
+    temperatura: 4.2,
+    precipitazione15Min: null,
+    quandoPrecipitazione: null,
+    umidita: null,
+    descrizione: 'nebbia',
+    fonti: ['arpav', 'open-meteo'],
+    dalModello: [],
+    quando: '2026-12-10T10:00:00+01:00',
+    ...parziale,
+  });
+  /** Una promessa da risolvere a mano: per le letture che arrivano in ritardo. */
+  const sospesa = <T,>() => {
+    let risolvi!: (valore: T) => void;
+    const promessa = new Promise<T>((r) => (risolvi = r));
+    return { promessa, risolvi };
+  };
+
+  let ascolti: Map<string, (() => void)[]>;
+  let tolti: string[];
+  const visibilita = { stato: 'visible' };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-10T09:00:00Z'));
+    fuoco.attivo = null;
+    ascolti = new Map();
+    tolti = [];
+    visibilita.stato = 'visible';
+    vi.stubGlobal('document', {
+      createElement: (tag: string) => new Finto(tag),
+      createElementNS: (_spazio: string, tag: string) => new Finto(tag),
+      addEventListener: (tipo: string, ascolto: () => void) => void ascolti.set(tipo, [...(ascolti.get(tipo) ?? []), ascolto]),
+      removeEventListener: (tipo: string) => void tolti.push(tipo),
+      get visibilityState() {
+        return visibilita.stato;
+      },
+      get activeElement() {
+        return fuoco.attivo;
+      },
+    });
+    vi.stubGlobal('HTMLElement', Finto);
+    for (const finta of Object.values(live)) finta.mockReset();
+    live.leggiAria.mockRejectedValue(new Error('nessuna rete nei test'));
+    live.leggiMeteo.mockResolvedValue(lettura());
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  describe('parole e numeri', () => {
+    it('la temperatura è intera, con lo spazio prima di °C, e lo zero non ha segno', () => {
+      expect(formattaTemperatura(4.4)).toBe('4 °C');
+      expect(formattaTemperatura(-0.4)).toBe('0 °C');
+      expect(formattaTemperatura(0)).toBe('0 °C');
+      expect(formattaTemperatura(-3.6)).toBe('-4 °C');
+      expect(formattaTemperatura(12.5)).toBe('13 °C');
+    });
+
+    it('la riga breve: temperatura e parola, o una sola delle due', () => {
+      expect(testoMeteoBreve({ temperatura: 4.2, descrizione: 'nebbia' })).toBe('4 °C · nebbia');
+      expect(testoMeteoBreve({ temperatura: null, descrizione: 'pioggia debole' })).toBe('pioggia debole');
+      expect(testoMeteoBreve({ temperatura: 7, descrizione: '' })).toBe('7 °C');
+      expect(testoMeteoBreve({ temperatura: Number.NaN, descrizione: 'sereno' })).toBe('sereno');
+      expect(testoMeteoBreve({ temperatura: null, descrizione: '' })).toBe('');
+    });
+
+    it('il vento: km/h e da dove viene, in parole', () => {
+      expect(direzioneVento(315)).toBe('nord-ovest');
+      expect(direzioneVento(0)).toBe('nord');
+      expect(direzioneVento(359)).toBe('nord');
+      expect(direzioneVento(180)).toBe('sud');
+      expect(direzioneVento(-45)).toBe('nord-ovest');
+      expect(direzioneVento(null)).toBeNull();
+      expect(testoVento(3.3, 315)).toBe('12 km/h da nord-ovest');
+      expect(testoVento(2, null)).toBe('7 km/h');
+      expect(testoVento(0.2, 90)).toBe('quasi fermo');
+      // 0 m/s senza direzione: il vento non si conosce, la riga non c'è.
+      expect(testoVento(0, null)).toBeNull();
+    });
+
+    it('l’avviso per i valori presi dal modello nomina ciascuno, in buon italiano', () => {
+      expect(avvisoDalModello([])).toBe('');
+      expect(avvisoDalModello(['temperatura'])).toBe(
+        'In questo momento per la temperatura si usa la stima del modello meteo: la stazione ARPAV non ha una misura recente.',
+      );
+      expect(avvisoDalModello(['pioggia', 'vento', 'umidita'])).toBe(
+        "In questo momento per la pioggia, il vento e l'umidità si usa la stima del modello meteo: la stazione ARPAV non ha una misura recente.",
+      );
+      expect(avvisoDalModello(['vento', 'vento'])).toContain('per il vento si usa');
+    });
+
+    it('la voce «Meteo adesso» si trova con le parole del tempo', () => {
+      expect(trovaVoceMeteo('')).toBe(true);
+      expect(trovaVoceMeteo('meteo')).toBe(true);
+      expect(trovaVoceMeteo('Nebbia')).toBe(true);
+      expect(trovaVoceMeteo('temperatura')).toBe(true);
+      expect(trovaVoceMeteo('ponte')).toBe(false);
+    });
+  });
+
+  describe('riga sulla mappa', () => {
+    it('resta nascosta finché non arriva la prima lettura', async () => {
+      const attesa = sospesa<LetturaMeteo>();
+      live.leggiMeteo.mockReturnValue(attesa.promessa);
+      const alCambio = vi.fn();
+      const meteo = creaMeteoBreve({ apri: () => {}, alCambio });
+      const nodo = comeFinto(meteo.nodo);
+      expect(nodo.tag).toBe('button');
+      expect(nodo.hidden).toBe(true);
+      await respira();
+      expect(nodo.hidden).toBe(true);
+      expect(alCambio).not.toHaveBeenCalled();
+      attesa.risolvi(lettura());
+      await respira();
+      expect(nodo.hidden).toBe(false);
+      meteo.distruggi();
+    });
+
+    it('scrive «4 °C · nebbia» e dichiara le fonti al passaggio e a chi ascolta', async () => {
+      const meteo = creaMeteoBreve({ apri: () => {} });
+      await respira();
+      const nodo = comeFinto(meteo.nodo);
+      expect(nodo.conClasse('meteo-breve-testa')[0].textContent).toBe('Meteo');
+      expect(nodo.conClasse('meteo-breve-testo')[0].textContent).toBe('4 °C · nebbia');
+      expect(nodo.getAttribute('title')).toBe(NOTA_METEO);
+      expect(NOTA_METEO).toBe('Fonti: ARPAV, stazione di Bassano del Grappa, dati non validati; Open-Meteo, modello meteo');
+      expect(nodo.conClasse('solo-lettori')[0].textContent).toContain(NOTA_METEO);
+      meteo.distruggi();
+    });
+
+    it('il credito di Open-Meteo, con il link, si vede finché si mostrano i dati del modello', async () => {
+      const attesa = sospesa<LetturaMeteo>();
+      live.leggiMeteo.mockReturnValue(attesa.promessa);
+      const alCambio = vi.fn();
+      const meteo = creaMeteoBreve({ apri: () => {}, alCambio });
+      const credito = comeFinto(meteo.credito);
+      expect(credito.hidden).toBe(true);
+      const [a] = credito.conTag('a');
+      expect(a.getAttribute('href')).toBe('https://open-meteo.com/');
+      expect(a.textContent).toContain(TESTO_CREDITO_METEO);
+      expect(TESTO_CREDITO_METEO).toBe('Dati meteo: Open-Meteo.com');
+      attesa.risolvi(lettura());
+      await respira();
+      expect(credito.hidden).toBe(false);
+      // Lo stesso stato, ma risponde la sola stazione: i dati del modello non ci sono, il credito sparisce.
+      live.leggiMeteo.mockResolvedValue(lettura({ fonti: ['arpav'] }));
+      vi.advanceTimersByTime(PASSO_METEO_MS);
+      await respira();
+      expect(credito.hidden).toBe(true);
+      expect(alCambio).toHaveBeenCalledOnce();
+      // Con la riga vuota (e quindi nascosta) la mappa disegna lo stesso il meteo del modello.
+      live.leggiMeteo.mockResolvedValue(lettura({ temperatura: null, descrizione: '' }));
+      vi.advanceTimersByTime(PASSO_METEO_MS);
+      await respira();
+      expect(comeFinto(meteo.nodo).hidden).toBe(true);
+      expect(credito.hidden).toBe(false);
+      // La lettura non riesce: niente meteo sulla mappa, niente credito.
+      live.leggiMeteo.mockRejectedValue(new Error('rete'));
+      vi.advanceTimersByTime(PASSO_METEO_MS);
+      await respira();
+      expect(credito.hidden).toBe(true);
+      meteo.distruggi();
+    });
+
+    it('senza la funzione per aprire la scheda non è un bottone', async () => {
+      const meteo = creaMeteoBreve();
+      await respira();
+      expect(comeFinto(meteo.nodo).tag).toBe('div');
+      meteo.distruggi();
+    });
+
+    it('la mappa riceve lo stato della lettura', async () => {
+      const alCambio = vi.fn();
+      const meteo = creaMeteoBreve({ alCambio });
+      await respira();
+      expect(alCambio).toHaveBeenCalledOnce();
+      expect(alCambio).toHaveBeenCalledWith(NEBBIA);
+      meteo.distruggi();
+    });
+
+    it('se la lettura non riesce resta nascosta e la mappa riceve null', async () => {
+      live.leggiMeteo.mockRejectedValue(new Error('rete'));
+      const alCambio = vi.fn();
+      const meteo = creaMeteoBreve({ alCambio });
+      await respira();
+      expect(comeFinto(meteo.nodo).hidden).toBe(true);
+      expect(alCambio).toHaveBeenCalledWith(null);
+      meteo.distruggi();
+    });
+
+    it('rilegge ogni 10 minuti e avvisa la mappa solo se lo stato cambia', async () => {
+      const alCambio = vi.fn();
+      const meteo = creaMeteoBreve({ alCambio });
+      await respira();
+      expect(live.leggiMeteo).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(PASSO_METEO_MS - 1000);
+      expect(live.leggiMeteo).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(1000);
+      expect(live.leggiMeteo).toHaveBeenCalledTimes(2);
+      await respira();
+      // Stesso stato: la mappa non riceve niente di nuovo.
+      expect(alCambio).toHaveBeenCalledTimes(1);
+      live.leggiMeteo.mockResolvedValue(lettura({ stato: PIOGGIA, temperatura: 9, descrizione: 'pioggia debole' }));
+      vi.advanceTimersByTime(PASSO_METEO_MS);
+      await respira();
+      expect(alCambio).toHaveBeenCalledTimes(2);
+      expect(alCambio).toHaveBeenLastCalledWith(PIOGGIA);
+      expect(comeFinto(meteo.nodo).conClasse('meteo-breve-testo')[0].textContent).toBe('9 °C · pioggia debole');
+      // Poi la lettura non riesce: la riga sparisce e la mappa torna senza meteo.
+      live.leggiMeteo.mockRejectedValue(new Error('rete'));
+      vi.advanceTimersByTime(PASSO_METEO_MS);
+      await respira();
+      expect(comeFinto(meteo.nodo).hidden).toBe(true);
+      expect(alCambio).toHaveBeenLastCalledWith(null);
+      meteo.distruggi();
+    });
+
+    it('rilegge quando la scheda del browser torna visibile', async () => {
+      const meteo = creaMeteoBreve();
+      await respira();
+      const [alRitorno] = ascolti.get('visibilitychange') ?? [];
+      visibilita.stato = 'hidden';
+      alRitorno();
+      expect(live.leggiMeteo).toHaveBeenCalledTimes(1);
+      visibilita.stato = 'visible';
+      alRitorno();
+      expect(live.leggiMeteo).toHaveBeenCalledTimes(2);
+      meteo.distruggi();
+    });
+
+    it('una lettura vecchia che arriva tardi non copre quella nuova', async () => {
+      const lenta = sospesa<LetturaMeteo>();
+      live.leggiMeteo.mockReturnValueOnce(lenta.promessa);
+      live.leggiMeteo.mockResolvedValueOnce(lettura({ stato: PIOGGIA, descrizione: 'pioggia debole' }));
+      const alCambio = vi.fn();
+      const meteo = creaMeteoBreve({ alCambio });
+      vi.advanceTimersByTime(PASSO_METEO_MS);
+      await respira();
+      lenta.risolvi(lettura());
+      await respira();
+      expect(alCambio).toHaveBeenCalledOnce();
+      expect(alCambio).toHaveBeenCalledWith(PIOGGIA);
+      meteo.distruggi();
+    });
+
+    it('distruggi() ferma le riletture, toglie l’ascolto e zittisce le letture in viaggio', async () => {
+      const lenta = sospesa<LetturaMeteo>();
+      live.leggiMeteo.mockReturnValue(lenta.promessa);
+      const alCambio = vi.fn();
+      const meteo = creaMeteoBreve({ alCambio });
+      meteo.distruggi();
+      expect(tolti).toEqual(['visibilitychange']);
+      lenta.risolvi(lettura());
+      await respira();
+      vi.advanceTimersByTime(PASSO_METEO_MS * 3);
+      await respira();
+      expect(live.leggiMeteo).toHaveBeenCalledTimes(1);
+      expect(alCambio).not.toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
+  describe('scheda «Meteo adesso» e interfaccia', () => {
+    const STRATI: DatiStrati = { fonti: [], punti: [], linee: [] };
+    const monta = () => {
+      const radice = new Finto('div');
+      const alCambioMeteo = vi.fn<(stato: StatoMeteo | null) => void>();
+      const ui = creaUI({
+        radice: radice as unknown as HTMLElement,
+        storie: [],
+        strati: STRATI,
+        alCambioStrato: () => {},
+        alVaiA: () => {},
+        allaChiusura: () => {},
+        alCambioMeteo,
+      });
+      return { radice, ui, alCambioMeteo };
+    };
+    const apriDallaRiga = async (radice: Finto): Promise<Finto> => {
+      await respira();
+      radice.conClasse('meteo-breve')[0].click();
+      await respira();
+      return radice.conClasse('finestra')[0];
+    };
+
+    it('la riga sta tra il riquadro Aria e la luce, e passa lo stato alla mappa', async () => {
+      const { radice, ui, alCambioMeteo } = monta();
+      const [inBasso] = radice.conClasse('in-basso');
+      const classi = inBasso.figli.map((f) => (typeof f === 'string' ? f : f.getAttribute('class')));
+      expect(classi).toEqual(['aria-breve', 'meteo-breve', 'luce']);
+      await respira();
+      expect(alCambioMeteo).toHaveBeenCalledWith(NEBBIA);
+      ui.distruggi();
+      vi.advanceTimersByTime(PASSO_METEO_MS * 2);
+      expect(live.leggiMeteo).toHaveBeenCalledTimes(1);
+    });
+
+    it('il link a Open-Meteo sta nel credito della mappa, accanto a OpenStreetMap, sempre in vista', async () => {
+      const { radice, ui } = monta();
+      const [credito] = radice.conClasse('credito-mappa');
+      const [meteo] = credito.conClasse('credito-meteo');
+      // Prima della lettura non c'è meteo sulla mappa, e nemmeno il suo credito.
+      expect(meteo.hidden).toBe(true);
+      await respira();
+      expect(credito.hidden).toBe(false);
+      expect(meteo.hidden).toBe(false);
+      expect(credito.conTag('a').map((a) => a.getAttribute('href'))).toEqual([
+        'https://www.openstreetmap.org/copyright',
+        'https://open-meteo.com/',
+      ]);
+      expect(meteo.textContent).toContain('Dati meteo: Open-Meteo.com');
+      ui.distruggi();
+    });
+
+    it('al clic apre la scheda con cielo, temperatura, pioggia, vento, umidità, ora e fonti', async () => {
+      live.leggiMeteo.mockResolvedValue({
+        ...lettura({ stato: PIOGGIA, temperatura: 8.6, descrizione: 'pioggia debole' }),
+        precipitazione15Min: 0.4,
+        quandoPrecipitazione: '2026-12-10T09:50:00',
+        umidita: 87,
+      });
+      const { radice, ui } = monta();
+      const finestra = await apriDallaRiga(radice);
+      expect(finestra.hidden).toBe(false);
+      expect(finestra.dataset.tipo).toBe('punto');
+      expect(finestra.conClasse('scheda-nome')[0].textContent).toBe('Meteo adesso');
+      expect(radice.lanciati.at(-1)).toMatchObject({ type: 'ba:punto', detail: { id: 'meteo-adesso' } });
+      const [riquadro] = finestra.conClasse('adesso-meteo');
+      expect(riquadro.conClasse('meteo-cielo')[0].textContent).toBe('Pioggia debole');
+      expect(riquadro.conClasse('lettura-valore')[0].textContent).toBe('9 °C');
+      // Quanto è caduto, pioggia o neve, nei 15 minuti fino all'ultimo passo della stazione.
+      expect(riquadro.conClasse('meteo-riga').map((r) => r.textContent)).toEqual([
+        'Pioggia o neve in 15 minuti, fino alle 09:50: 0,4 mm',
+        'Vento: 12 km/h da nord-ovest',
+        'Umidità: 87%',
+      ]);
+      expect(riquadro.conClasse('lettura-quando')[0].textContent).toBe('Dati di giovedì 10 dicembre, ore 10:00');
+      expect(riquadro.textContent).toContain('misurati dalla stazione ARPAV di Bassano');
+      expect(riquadro.textContent).toContain('sono una stima');
+      expect(riquadro.conClasse('lettura-avviso')).toHaveLength(0);
+      const link = riquadro.conTag('a');
+      expect(link.map((a) => a.getAttribute('href'))).toEqual([
+        'https://www.arpa.veneto.it/dati-ambientali/dati-in-diretta/meteo-idro-nivo/variabili_meteo',
+        'https://open-meteo.com/',
+        'https://creativecommons.org/licenses/by/4.0/',
+      ]);
+      expect(link[0].textContent).toContain('Fonte: ARPAV, dati non validati');
+      expect(link[1].textContent).toContain('Open-Meteo');
+      // Il nome della licenza porta al suo testo, come chiede la CC BY 4.0.
+      expect(link[2].textContent).toContain('CC BY 4.0');
+      ui.distruggi();
+    });
+
+    it('senza misure in più non mostra righe vuote; con il solo modello lo dice', async () => {
+      live.leggiMeteo.mockResolvedValue(lettura({ fonti: ['open-meteo'], stato: { ...NEBBIA, ventoMs: 0, ventoDa: null } }));
+      const { radice, ui } = monta();
+      const [riquadro] = (await apriDallaRiga(radice)).conClasse('adesso-meteo');
+      expect(riquadro.conClasse('meteo-riga')).toHaveLength(0);
+      expect(riquadro.conClasse('lettura-avviso')[0].textContent).toContain('la stazione ARPAV non risponde');
+      ui.distruggi();
+    });
+
+    it('con la stazione che risponde, dice quali valori sono questa volta una stima del modello', async () => {
+      live.leggiMeteo.mockResolvedValue(lettura({ dalModello: ['temperatura', 'umidita'], umidita: 75 }));
+      const { radice, ui } = monta();
+      const [riquadro] = (await apriDallaRiga(radice)).conClasse('adesso-meteo');
+      expect(riquadro.conClasse('lettura-avviso').map((p) => p.textContent)).toEqual([
+        "In questo momento per la temperatura e l'umidità si usa la stima del modello meteo: la stazione ARPAV non ha una misura recente.",
+      ]);
+      // La regola di sempre resta scritta sotto, anche durante la lettura.
+      expect(riquadro.conClasse('adesso-nota')[0].textContent).toContain('misurati dalla stazione ARPAV di Bassano');
+      ui.distruggi();
+    });
+
+    it('con la sola stazione e la neve, dice che la neve è una deduzione dalla temperatura', async () => {
+      live.leggiMeteo.mockResolvedValue(
+        lettura({
+          fonti: ['arpav'],
+          stato: { ...PIOGGIA, precipitazione: 'neve' },
+          descrizione: 'neve debole',
+          temperatura: 0.2,
+          precipitazione15Min: 0.4,
+          quandoPrecipitazione: '2026-12-10T09:50:00',
+        }),
+      );
+      const { radice, ui } = monta();
+      const [riquadro] = (await apriDallaRiga(radice)).conClasse('adesso-meteo');
+      expect(riquadro.conClasse('meteo-cielo')[0].textContent).toBe('Neve debole');
+      // La riga dei mm non dice «pioggia» mentre nevica.
+      expect(riquadro.conClasse('meteo-riga')[0].textContent).toBe('Pioggia o neve in 15 minuti, fino alle 09:50: 0,4 mm');
+      expect(riquadro.conClasse('lettura-avviso').map((p) => p.textContent)).toEqual([METEO_SOLO_STAZIONE, METEO_NEVE_DEDOTTA]);
+      expect(METEO_NEVE_DEDOTTA).toBe(
+        'La stazione misura quanto cade, non se è pioggia o neve: con 0,5 °C o meno il sito lo considera neve.',
+      );
+      ui.distruggi();
+    });
+
+    it('se la lettura non riesce lo dice, tiene le fonti e offre «Riprova»', async () => {
+      live.leggiMeteo.mockRejectedValue(new Error('rete'));
+      const { radice, ui } = monta();
+      await respira();
+      // La riga resta nascosta: la scheda si apre dall'elenco dei luoghi.
+      expect(radice.conClasse('meteo-breve')[0].hidden).toBe(true);
+      const voce = radice.trova((n) => n.tag === 'button' && n.conClasse('elenco-voce-nome')[0]?.textContent === 'Meteo adesso')[0];
+      voce.click();
+      await respira();
+      const finestra = radice.conClasse('finestra')[0];
+      expect(radice.lanciati.at(-1)).toMatchObject({ type: 'ba:punto', detail: { id: 'meteo-adesso' } });
+      const [riquadro] = finestra.conClasse('adesso-meteo');
+      expect(riquadro.conClasse('adesso-errore')[0].textContent).toContain('non riusciamo a leggere il meteo');
+      expect(riquadro.conTag('a').map((a) => a.getAttribute('href'))).toContain('https://open-meteo.com/');
+      live.leggiMeteo.mockResolvedValue(lettura());
+      riquadro.trova((n) => n.tag === 'button' && n.textContent === 'Riprova')[0].click();
+      await respira();
+      expect(riquadro.conClasse('adesso-errore')).toHaveLength(0);
+      expect(riquadro.conClasse('meteo-cielo')[0].textContent).toBe('Nebbia');
+      ui.distruggi();
+    });
+
+    it('«Meteo adesso» sta nell’elenco sotto «Dati e servizi»', () => {
+      const { radice, ui } = monta();
+      const [gruppo] = radice.conClasse('elenco-gruppo').filter((g) => g.conTag('h3')[0].textContent === 'Dati e servizi');
+      expect(gruppo.conClasse('elenco-voce-nome').map((n) => n.textContent)).toContain('Meteo adesso');
+      ui.distruggi();
+    });
+
+    it('«Fonti e licenze» spiega il meteo: chi misura, cosa è stimato, licenza, privacy', () => {
+      const fonti = comeFinto(creaFonti({ strati: STRATI }).nodo);
+      const testo = fonti.textContent;
+      expect(testo).toContain('Il meteo di adesso: ARPAV e Open-Meteo');
+      expect(testo).toContain('Fonte: ARPAV, dati non validati.');
+      expect(testo).toContain('CC BY 4.0');
+      expect(testo).toContain('sono una stima');
+      expect(testo).toContain('ogni 10 minuti');
+      expect(testo).toContain('api.arpa.veneto.it');
+      expect(testo).toContain('api.open-meteo.com');
+      expect(testo).toContain('Anche il meteo sulla mappa è un disegno');
+      // Il modello è di DWD, Open-Meteo lo distribuisce; la licenza porta al suo testo.
+      expect(testo).toContain('modello meteo ICON-D2 del servizio meteorologico tedesco (DWD), distribuito da Open-Meteo.com');
+      const indirizzi = fonti.conTag('a').map((a) => a.getAttribute('href'));
+      expect(indirizzi).toContain('https://open-meteo.com/');
+      expect(indirizzi).toContain('https://creativecommons.org/licenses/by/4.0/');
+      // Quando una fonte manca, che cosa cambia.
+      expect(testo).toContain('al suo posto c\'è la stima del modello');
+      expect(testo).toContain('la neve è una deduzione del sito');
+      expect(testo).toContain('con 0,5 °C o meno');
+    });
+
+    it('la Content-Security-Policy lascia leggere Open-Meteo e ARPAV', () => {
+      const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as {
+        headers: { headers: { key: string; value: string }[] }[];
+      };
+      const csp = config.headers.flatMap((h) => h.headers).find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
+      const connetti = /connect-src([^;]*)/.exec(csp)?.[1] ?? '';
+      expect(connetti).toContain('https://api.open-meteo.com');
+      expect(connetti).toContain('https://api.arpa.veneto.it');
+    });
+  });
+});
+
 describe('crediti, fonti e indirizzi del progetto', () => {
   const REPOSITORY = 'https://github.com/evapassarini/bassano-aperta';
   const STRATI: DatiStrati = { fonti: [], punti: [], linee: [] };
@@ -1747,6 +2228,7 @@ describe('crediti, fonti e indirizzi del progetto', () => {
     vi.stubGlobal('HTMLElement', Finto);
     for (const finta of Object.values(live)) finta.mockReset();
     live.leggiAria.mockRejectedValue(new Error('nessuna rete nei test'));
+    live.leggiMeteo.mockRejectedValue(new Error('nessuna rete nei test'));
   });
   afterEach(() => {
     vi.unstubAllGlobals();

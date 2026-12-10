@@ -19,6 +19,17 @@ npm test         # prove automatiche, compreso il controllo di dati e contenuti
 Il sito costruito usa percorsi relativi (`base: './'` in `vite.config.ts`): la cartella `dist/`
 funziona da qualunque indirizzo, anche in una sottocartella.
 
+Per le prove e le schermate, solo con `npm run dev`, due parametri nell'indirizzo:
+
+- `?luce=notte` (o `pomeriggio`, `giorno`) blocca la mappa su quella luce;
+- `?meteo=pioggia` mostra un meteo finto, senza chiedere nulla alla rete. I nomi: `sereno`,
+  `poco-nuvoloso`, `nuvoloso`, `coperto`, `nebbia`, `pioggia-debole`, `pioggia`,
+  `pioggia-forte`, `neve-debole`, `neve`, `neve-forte`, `temporale` (`METEO_DI_PROVA` in
+  `src/live/meteo.ts`).
+
+Si possono usare insieme, per esempio `?luce=notte&meteo=neve` dopo l'indirizzo che indica Vite. Nel sito pubblicato
+i due parametri non fanno nulla.
+
 ## Come rigenerare i dati
 
 ```sh
@@ -192,6 +203,15 @@ nel commento in testa al generatore.
   in modo esplicito: il sito lo dice.
 - **Scala del giudizio sull'aria**: le cinque classi e le soglie vengono dalle pagine di ARPAV
   sull'indice di qualità dell'aria. Il giudizio è un calcolo nostro, non un dato ARPAV.
+- **Meteo**: letto in diretta dal browser, da due fonti insieme. La stazione ARPAV di Bassano
+  del Grappa (`URL_METEO_ARPAV`, dati non validati) misura temperatura, pioggia, umidità e
+  vento; per la sua licenza vedi [`SPEC.md`](SPEC.md), «Punti aperti». Il modello ICON-D2 del
+  servizio meteorologico tedesco (DWD), distribuito da Open-Meteo (`URL_METEO_OPEN_METEO`,
+  CC BY 4.0, API gratuita solo per usi non commerciali), stima cielo, nebbia, neve e temporali,
+  e i valori che alla stazione mancano (`dalModello`). Accanto ai dati va sempre il link a
+  <https://open-meteo.com/>: sulla mappa, nel credito accanto a quello di OpenStreetMap, e nella
+  scheda «Meteo adesso», con il link alla licenza. Le regole per mettere insieme le due fonti
+  sono in [`SPEC.md`](SPEC.md), «Dati live», «Meteo».
 - **Treni**: BusOne (busone.app), che rielabora i dati di Trenitalia, la fonte originale. Uso
   gratuito e non commerciale per privati ed enti non profit, con attribuzione; BusOne può
   sospendere il servizio. Sono i ritardi dichiarati dall'operatore, non un servizio ufficiale.
@@ -265,8 +285,8 @@ nel commento in testa al generatore.
 - **Controllo automatico**: `.github/workflows/controllo.yml` esegue tipi, prove e costruzione
   del sito a ogni push e a ogni pull request.
 - **Indirizzi esterni permessi**: `vercel.json` contiene una Content-Security-Policy con gli
-  unici indirizzi esterni che il sito può usare: `api.arpa.veneto.it`, `proxy.busone.app` e
-  `raw.githubusercontent.com` per i dati, `commons.wikimedia.org` e `*.wikimedia.org` per le immagini e gli audio,
+  unici indirizzi esterni che il sito può usare: `api.arpa.veneto.it`, `api.open-meteo.com`,
+  `proxy.busone.app` e `raw.githubusercontent.com` per i dati, `commons.wikimedia.org` e `*.wikimedia.org` per le immagini e gli audio,
   `www.youtube-nocookie.com` per i video. Chi aggiunge una fonte esterna nuova deve aggiungerla
   anche lì, altrimenti il browser la blocca senza avvisare. Il sito non si può incorporare in
   una cornice su altri siti.

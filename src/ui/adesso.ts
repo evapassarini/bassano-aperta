@@ -1,14 +1,16 @@
 // Riquadri "Adesso": il livello della Brenta in diretta, i treni alla stazione, la fotografia
-// dell'aria, i link alle pagine ufficiali. Se un dato non arriva, il riquadro lo scrive.
+// dell'aria, il meteo, i link alle pagine ufficiali. Se un dato non arriva, il riquadro lo scrive.
 
-import type { DatiAria, LetturaTreni, Live } from '../types';
-import { leggiAria, leggiBrenta, leggiTreni } from '../live';
+import type { DatiAria, LetturaMeteo, LetturaTreni, Live } from '../types';
+import { leggiAria, leggiBrenta, leggiMeteo, leggiTreni } from '../live';
 import { giudizioAria, PAGINE_ARPAV_ARIA, RIFERIMENTI_ARIA, SCALA_ARIA } from '../live/giudizioAria';
 import type { InquinanteGiudizio } from '../live/giudizioAria';
 import type { LetturaBrenta } from '../live';
 import { etaInOre, millisDi, tendenza } from '../live/brenta';
+import { TEMPERATURA_NEVE_SENZA_MODELLO } from '../live/meteo';
 import type { RigaTreno } from './aiuti';
 import {
+  avvisoDalModello,
   descriviDurata,
   formattaDataOra,
   formattaDataOraLunga,
@@ -16,10 +18,12 @@ import {
   formattaMisura,
   formattaNumero,
   formattaOra,
+  formattaTemperatura,
   parolaTendenza,
   tabelloneTreni,
   tempoGiudizio,
   testoPortata,
+  testoVento,
   tracciaSerie,
 } from './aiuti';
 import { el, icona, linkEsterno, soli, svg, tieniFuoco } from './dom';
@@ -477,6 +481,110 @@ export function riquadroAria(nota: string, adesso: () => Date = () => new Date()
     stato,
     nota ? el('p', { class: 'adesso-nota' }, nota) : null,
     fonte,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Meteo
+// ---------------------------------------------------------------------------
+
+export const PAGINA_ARPAV_METEO =
+  'https://www.arpa.veneto.it/dati-ambientali/dati-in-diretta/meteo-idro-nivo/variabili_meteo';
+/** Open-Meteo chiede un link al suo sito accanto ai dati, e un link alla licenza. */
+export const PAGINA_OPEN_METEO = 'https://open-meteo.com/';
+export const LICENZA_OPEN_METEO = 'https://creativecommons.org/licenses/by/4.0/';
+/** La regola di sempre. Quello che in una lettura va diversamente lo dicono gli avvisi qui sotto. */
+export const NOTA_METEO_BASE =
+  'Temperatura, pioggia, vento e umidità sono misurati dalla stazione ARPAV di Bassano. Cielo, nebbia e neve vengono da un modello meteo (Open-Meteo): sono una stima.';
+export const METEO_SOLO_MODELLO =
+  'In questo momento la stazione ARPAV non risponde: anche temperatura, pioggia, vento e umidità vengono dal modello meteo, e sono una stima.';
+export const METEO_SOLO_STAZIONE =
+  'In questo momento il modello meteo non risponde: qui ci sono solo i dati della stazione, senza il cielo.';
+/** Senza il modello la neve è una deduzione del sito dalla temperatura misurata (combinaMeteo). */
+export const METEO_NEVE_DEDOTTA = `La stazione misura quanto cade, non se è pioggia o neve: con ${formattaMisura(TEMPERATURA_NEVE_SENZA_MODELLO)} °C o meno il sito lo considera neve.`;
+
+const numero = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
+
+function rigaMeteo(nome: string, valore: string): HTMLElement {
+  return el('li', { class: 'meteo-riga' }, `${nome}: `, el('strong', null, valore));
+}
+
+function mostraMeteo(stato: HTMLElement, lettura: LetturaMeteo): void {
+  const arpav = lettura.fonti.includes('arpav');
+  const modello = lettura.fonti.includes('open-meteo');
+  const vento = testoVento(lettura.stato.ventoMs, lettura.stato.ventoDa);
+  // Quanto è caduto: lo misura il pluviometro ARPAV, pioggia o neve (come acqua), nei 15 minuti
+  // fino al suo ultimo passo, che può essere di un po' di tempo fa.
+  const caduta = arpav && numero(lettura.precipitazione15Min) && lettura.precipitazione15Min > 0 ? lettura.precipitazione15Min : null;
+  const fino = lettura.quandoPrecipitazione ? formattaOra(lettura.quandoPrecipitazione) : '';
+  const righe = soli(
+    caduta !== null
+      ? rigaMeteo(fino ? `Pioggia o neve in 15 minuti, fino alle ${fino}` : 'Pioggia o neve in 15 minuti', `${formattaMisura(caduta)} mm`)
+      : null,
+    vento ? rigaMeteo('Vento', vento) : null,
+    numero(lettura.umidita) ? rigaMeteo('Umidità', `${formattaNumero(Math.round(lettura.umidita))}%`) : null,
+  );
+  const descrizione = lettura.descrizione.trim();
+  // Con la stazione che risponde, i valori che questa volta vengono dal modello.
+  const stimati = arpav ? avvisoDalModello(lettura.dalModello) : '';
+  stato.replaceChildren(...soli(
+    descrizione ? el('p', { class: 'meteo-cielo' }, maiuscola(descrizione)) : null,
+    numero(lettura.temperatura)
+      ? el('p', { class: 'lettura' }, el('span', { class: 'lettura-valore' }, formattaTemperatura(lettura.temperatura)))
+      : null,
+    righe.length > 0 ? el('ul', { class: 'meteo-righe' }, ...righe) : null,
+    el('p', { class: 'lettura-quando' }, `Dati di ${formattaDataOra(lettura.quando)}`),
+    !arpav ? el('p', { class: 'lettura-avviso' }, METEO_SOLO_MODELLO) : null,
+    stimati ? el('p', { class: 'lettura-avviso' }, stimati) : null,
+    !modello ? el('p', { class: 'lettura-avviso' }, METEO_SOLO_STAZIONE) : null,
+    !modello && lettura.stato.precipitazione === 'neve' ? el('p', { class: 'lettura-avviso' }, METEO_NEVE_DEDOTTA) : null,
+  ));
+}
+
+/** Riquadro con il meteo di adesso a Bassano: stazione ARPAV e modello Open-Meteo. */
+export function riquadroMeteo(): HTMLElement {
+  const stato = el('div', { class: 'adesso-stato', 'aria-live': 'polite', tabindex: '-1' });
+
+  const carica = (): void => {
+    stato.setAttribute('aria-busy', 'true');
+    tieniFuoco(stato);
+    stato.replaceChildren(attesa('Leggo il meteo…'));
+    leggiMeteo().then(
+      (lettura) => {
+        stato.removeAttribute('aria-busy');
+        mostraMeteo(stato, lettura);
+      },
+      () => {
+        stato.removeAttribute('aria-busy');
+        const riprova = el('button', { type: 'button', class: 'bottone bottone-piccolo' }, 'Riprova');
+        riprova.addEventListener('click', carica);
+        stato.replaceChildren(
+          el(
+            'p',
+            { class: 'adesso-errore' },
+            'In questo momento non riusciamo a leggere il meteo. Puoi guardarlo sui siti di ARPAV e di Open-Meteo.',
+          ),
+          riprova,
+        );
+      },
+    );
+  };
+  carica();
+
+  // Le fonti stanno fuori dallo stato: si vedono anche durante la lettura e se la lettura non riesce.
+  return el(
+    'div',
+    { class: 'adesso adesso-meteo' },
+    stato,
+    el('p', { class: 'adesso-nota' }, NOTA_METEO_BASE),
+    el('p', { class: 'adesso-fonte' }, linkEsterno(PAGINA_ARPAV_METEO, ATTRIBUZIONE), ', stazione di Bassano del Grappa'),
+    el(
+      'p',
+      { class: 'adesso-fonte' },
+      linkEsterno(PAGINA_OPEN_METEO, 'Dati meteo: Open-Meteo.com'),
+      ', licenza ',
+      linkEsterno(LICENZA_OPEN_METEO, 'CC BY 4.0', 'licenza', ': testo della licenza'),
+    ),
   );
 }
 

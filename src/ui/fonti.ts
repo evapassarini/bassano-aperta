@@ -3,7 +3,9 @@
 import type { DatiStrati } from '../types';
 import { leggiAria } from '../live';
 import { PAGINE_ARPAV_ARIA } from '../live/giudizioAria';
-import { formattaNumero, urlSicuro } from './aiuti';
+import { TEMPERATURA_NEVE_SENZA_MODELLO } from '../live/meteo';
+import { LICENZA_OPEN_METEO, PAGINA_ARPAV_METEO, PAGINA_OPEN_METEO } from './adesso';
+import { formattaMisura, formattaNumero, urlSicuro } from './aiuti';
 import { el, icona, idUnico, linkEsterno, soli } from './dom';
 
 export interface OpzioniFonti {
@@ -111,6 +113,7 @@ export function creaFonti(opzioni: OpzioniFonti): FinestraFonti {
     'Le illustrazioni: luoghi simbolo, fontana, treni, macchine e persone',
     'I disegni dei luoghi simbolo, come il Ponte Vecchio, sono fatti per questo progetto a partire dalle sagome degli edifici su OpenStreetMap. Altezze e dettagli sono in gran parte stime: sono illustrazioni, non rilievi.',
     "Anche quello che si muove sulla mappa è un'illustrazione: i treni che entrano in stazione non seguono gli orari di Trenitalia, le macchine non sono il traffico vero, le persone nelle piazze, nelle vie e sul Ponte Vecchio non sono presenze vere, e l'acqua della Brenta scorre a una velocità scelta da noi. La Fontana Bonaguro di Piazza Garibaldi è disegnata a partire da una xilografia del 1901: forma e misure sono un'interpretazione. Chi ha chiesto al proprio dispositivo meno animazioni vede la mappa ferma.",
+    'Anche il meteo sulla mappa è un disegno: pioggia, neve, nebbia e ombre delle nuvole seguono i dati del meteo di adesso, ma gocce e nuvole sono disegnate da noi. Chi ha chiesto meno animazioni le vede ferme.',
   );
 
   // --- ARPAV ---------------------------------------------------------------
@@ -149,6 +152,50 @@ export function creaFonti(opzioni: OpzioniFonti): FinestraFonti {
         linkEsterno(PAGINE_ARPAV_ARIA.ufficiale, "i dati validati con l'indice ufficiale"),
         '.',
       ),
+    ),
+  );
+
+  // --- Meteo ---------------------------------------------------------------
+  const meteo = voce(
+    'Il meteo di adesso: ARPAV e Open-Meteo',
+    el(
+      'p',
+      null,
+      'Temperatura, pioggia, vento e umidità sono misurati dalla stazione meteo ARPAV di Bassano del Grappa. ',
+      el('strong', null, 'Fonte: ARPAV, dati non validati.'),
+      ' ',
+      linkEsterno(PAGINA_ARPAV_METEO, 'Pagina ARPAV dei dati meteo'),
+      '.',
+    ),
+    el(
+      'p',
+      null,
+      'Il cielo (sereno, nuvoloso, coperto), la nebbia, la neve e i temporali vengono dal modello meteo ICON-D2 del servizio meteorologico tedesco (DWD), distribuito da ',
+      linkEsterno(PAGINA_OPEN_METEO, 'Open-Meteo.com'),
+      ' con licenza ',
+      linkEsterno(LICENZA_OPEN_METEO, 'CC BY 4.0', 'licenza', ': testo della licenza'),
+      ', gratuito per usi non commerciali come questo sito: sono una stima, non una misura.',
+    ),
+    el(
+      'ul',
+      { class: 'fonti-date' },
+      el(
+        'li',
+        null,
+        "Se alla stazione ARPAV manca una misura recente, al suo posto c'è la stima del modello, e la scheda «Meteo adesso» lo scrive. Se la stazione non risponde, anche temperatura, pioggia, vento e umidità vengono dal modello.",
+      ),
+      el(
+        'li',
+        null,
+        `Se il modello non risponde, la neve è una deduzione del sito: la stazione misura quanto cade, e con ${formattaMisura(TEMPERATURA_NEVE_SENZA_MODELLO)} °C o meno lo consideriamo neve.`,
+      ),
+      el('li', null, 'Il tuo browser rilegge il meteo appena apri il sito, poi ogni 10 minuti finché la pagina resta aperta.'),
+      el(
+        'li',
+        null,
+        "Le richieste partono dal tuo browser e vanno direttamente ad ARPAV (api.arpa.veneto.it) e a Open-Meteo (api.open-meteo.com). Come qualunque server, ricevono l'indirizzo IP di chi visita. Le richieste contengono solo la posizione fissa di Bassano, non quella di chi legge.",
+      ),
+      el('li', null, 'Se tutte e due le fonti non rispondono, la mappa resta senza meteo e la riga in basso non compare.'),
     ),
   );
 
@@ -243,7 +290,7 @@ export function creaFonti(opzioni: OpzioniFonti): FinestraFonti {
     'dialog',
     { class: 'fonti', 'aria-labelledby': idTitolo },
     el('div', { class: 'fonti-testata' }, el('h2', { id: idTitolo, tabindex: '-1' }, 'Fonti e licenze'), chiudi),
-    el('div', { class: 'fonti-corpo' }, osm, illustrazioni, arpav, treni, viabilita, commons, youtube, codice, testi),
+    el('div', { class: 'fonti-corpo' }, osm, illustrazioni, arpav, meteo, treni, viabilita, commons, youtube, codice, testi),
   );
 
   chiudi.addEventListener('click', () => nodo.close());

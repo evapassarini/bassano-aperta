@@ -78,6 +78,71 @@ export type Luce = 'giorno' | 'pomeriggio' | 'notte';
 /** Scelta dell'utente: 'adesso' segue l'ora vera di Bassano (vedi src/luce.ts). */
 export type SceltaLuce = 'adesso' | Luce;
 
+// ---------------------------------------------------------------------------
+// Meteo vivo: letto in diretta dal browser (ARPAV Bassano + Open-Meteo), vedi src/live/meteo.ts
+// ---------------------------------------------------------------------------
+
+/** Che cielo disegnare sulla mappa. */
+export type Cielo = 'sereno' | 'poco-nuvoloso' | 'nuvoloso' | 'coperto' | 'nebbia';
+
+/** Che cosa cade dal cielo, se cade qualcosa. */
+export type Precipitazione = 'nessuna' | 'pioggia' | 'neve';
+
+/** Quanto forte cade. 0 quando non cade niente. */
+export type Intensita = 0 | 1 | 2 | 3;
+
+/**
+ * Stato del meteo per la mappa: solo quello che serve a disegnarlo. È uguale per la lettura vera
+ * e per le prove (?meteo= in sviluppo). La mappa non conosce le fonti.
+ */
+export interface StatoMeteo {
+  cielo: Cielo;
+  precipitazione: Precipitazione;
+  /** 1 debole, 2 moderata, 3 forte; 0 se `precipitazione` è 'nessuna'. */
+  intensita: Intensita;
+  /** true per i temporali (codici WMO 95-99): pioggia forte, niente lampi. */
+  temporale: boolean;
+  /** Vento in m/s (0 se non si sa): inclina la pioggia e muove le ombre delle nuvole. */
+  ventoMs: number;
+  /**
+   * Da dove viene il vento, in gradi (0 = da nord, 90 = da est), come lo scrivono le stazioni
+   * meteo; null se non si sa.
+   */
+  ventoDa: number | null;
+}
+
+/** Lettura del meteo per l'interfaccia: lo stato da disegnare più i numeri e le fonti. */
+export interface LetturaMeteo {
+  stato: StatoMeteo;
+  /** Temperatura dell'aria in °C, o null se nessuna fonte la dà. */
+  temperatura: number | null;
+  /**
+   * mm caduti (pioggia, o neve contata come acqua) misurati dalla stazione ARPAV nei 15 minuti
+   * che finiscono a `quandoPrecipitazione`; null se ARPAV non li dà. Mai la stima del modello.
+   */
+  precipitazione15Min: number | null;
+  /**
+   * Fine dei 15 minuti di `precipitazione15Min`: l'ora dell'ultimo passo pubblicato da ARPAV,
+   * come la scrive ARPAV (senza fuso). Può essere indietro fino a 90 minuti rispetto ad adesso.
+   * null quando `precipitazione15Min` è null.
+   */
+  quandoPrecipitazione: string | null;
+  /** Umidità relativa in %, prima ARPAV poi il modello; null se nessuna fonte la dà. */
+  umidita: number | null;
+  /** Parola semplice per il cielo e la precipitazione, già pronta: "nebbia", "pioggia debole"... */
+  descrizione: string;
+  /** Quali fonti hanno risposto (almeno una). */
+  fonti: ('arpav' | 'open-meteo')[];
+  /**
+   * Quali valori, tra quelli che di solito misura la stazione ARPAV, in questa lettura vengono
+   * invece dal modello, e sono una stima. 'pioggia' vuol dire che se cade qualcosa lo dice il
+   * modello. Vuoto se vengono tutti dalla stazione, o se il modello non li dà.
+   */
+  dalModello: ('temperatura' | 'pioggia' | 'vento' | 'umidita')[];
+  /** Momento della misura o del dato più recente usato (ISO 8601 con fuso, o ora ARPAV senza fuso). */
+  quando: string;
+}
+
 export interface DatiLampioni {
   fonte: string;
   /** Quanti dei punti vengono da OpenStreetMap (highway=street_lamp). */

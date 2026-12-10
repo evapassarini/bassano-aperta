@@ -3,12 +3,13 @@
 
 import { creaTasselli } from './tasselli';
 import { ORIGINE } from '../types';
-import type { DatiBase, DatiStrati, IdStrato, Landmark, LonLat, Luce, Punto } from '../types';
+import type { DatiBase, DatiStrati, IdStrato, Landmark, LonLat, Luce, Punto, StatoMeteo } from '../types';
 import { trovaBersaglio, ZOOM_NOMI } from './bersagli';
 import type { Colpito } from './bersagli';
 import { Disegnatore } from './disegno';
 import { Illustrazioni } from './immagini';
 import { formattaHash, hashDellaMappa, leggiHash } from './indirizzo';
+import { cadeQualcosa, codiceMeteo, creaFiocco, disegnaParticelle, particelle, QUOTA_FERMA, stessoMeteo } from './meteo';
 import {
   limitaCamera,
   lonLatInMetri,
@@ -47,6 +48,12 @@ export interface Mappa {
    * di solito strato 'mobilita', tipo 'avviso'). Una nuova chiamata sostituisce quelli di prima.
    */
   mostraAvvisi(punti: Punto[]): void;
+  /**
+   * Disegna il meteo vero sulla mappa: cielo coperto, nebbia, ombre delle nuvole, pioggia e neve.
+   * null lo toglie. Con lo stesso meteo di prima non fa nulla. Sul canvas resta scritto
+   * l'attributo data-meteo con un codice breve ("pioggia-2", "nebbia"), assente con null.
+   */
+  impostaMeteo(stato: StatoMeteo | null): void;
   distruggi(): void;
 }
 
@@ -73,6 +80,8 @@ const DURATA_DISSOLVENZA = 420;
  */
 const INTERVALLO_ANIMAZIONE_MS = 40;
 const LUCI: Luce[] = ['giorno', 'pomeriggio', 'notte'];
+/** Pioggia e neve hanno una tela loro e vanno a circa 30 fotogrammi al secondo. */
+const INTERVALLO_PARTICELLE_MS = 1000 / 30;
 
 /**
  * Solo in sviluppo: ?luce=notte (o pomeriggio, giorno) nell'indirizzo blocca la mappa su
@@ -175,8 +184,130 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     if (canvas.height !== a) canvas.height = a;
     // Da più lontano di così la città diventerebbe un'isola piccola in mezzo alle nuvole.
     zoomMinimo = Math.min(1, Math.max(0.04, zoomPerContenere(area, vista) * 1.12));
+    allineaParticelle();
     return cambiato;
   };
+
+  // --- pioggia e neve ---------------------------------------------------------
+  // Una tela sopra la mappa, solo per le particelle, con un ciclo suo: la pioggia non obbliga
+  // a ridisegnare tutta la mappa. Si crea la prima volta che cade qualcosa.
+
+  let statoMeteo: StatoMeteo | null = null;
+  let telaMeteo: HTMLCanvasElement | null = null;
+  let ctxMeteo: CanvasRenderingContext2D | null = null;
+  /** true mentre la tela delle particelle è in uso (si vede e ha la misura della mappa). */
+  let particelleAccese = false;
+  let fotogrammaMeteo = 0;
+  let ultimoMeteo = -Infinity;
+  let fiocco: HTMLCanvasElement | null = null;
+  let chiaveFiocco = '';
+
+  /** La tela delle particelle, subito dopo la mappa: sopra la mappa, sotto l'interfaccia. */
+  function telaParticelle(): CanvasRenderingContext2D | null {
+    if (ctxMeteo) return ctxMeteo;
+    const genitore = canvas.parentNode;
+    if (!genitore) return null;
+    const t = document.createElement('canvas');
+    const c = t.getContext('2d');
+    if (!c) return null;
+    t.setAttribute('aria-hidden', 'true');
+    t.style.pointerEvents = 'none';
+    t.style.margin = '0';
+    t.style.padding = '0';
+    t.style.border = '0';
+    genitore.insertBefore(t, canvas.nextSibling);
+    telaMeteo = t;
+    ctxMeteo = c;
+    return c;
+  }
+
+  /**
+   * La tela delle particelle copre esattamente il canvas della mappa (stesso riquadro, stessa
+   * densità di pixel). La mappa è fissa sullo schermo; se un giorno non lo fosse, la tela si
+   * mette nello stesso punto dentro lo stesso contenitore.
+   */
+  function allineaParticelle(): void {
+    const t = telaMeteo;
+    if (!t || !particelleAccese) return;
+    const fisso = getComputedStyle(canvas).position === 'fixed';
+    const r = canvas.getBoundingClientRect();
+    t.style.display = 'block';
+    t.style.position = fisso ? 'fixed' : 'absolute';
+    t.style.left = `${fisso ? r.left : canvas.offsetLeft}px`;
+    t.style.top = `${fisso ? r.top : canvas.offsetTop}px`;
+    t.style.width = `${r.width}px`;
+    t.style.height = `${r.height}px`;
+    if (t.width !== canvas.width) t.width = canvas.width;
+    if (t.height !== canvas.height) t.height = canvas.height;
+  }
+
+  /** Disegna gocce o fiocchi all'istante `tempo`; `quota` li sfoltisce per l'immagine ferma. */
+  function disegnaParticelleOra(tempo: number, quota: number): void {
+    const c = telaParticelle();
+    if (!c) return;
+    if (!particelleAccese) {
+      particelleAccese = true;
+      allineaParticelle();
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, c.canvas.width, c.canvas.height);
+    c.setTransform(densita, 0, 0, densita, 0, 0);
+    // I colori seguono la luce in corso.
+    const colori = disegnatore.coloriMeteo;
+    const chiave = colori.neve.colore + colori.velo.colore;
+    if (chiave !== chiaveFiocco) {
+      chiaveFiocco = chiave;
+      fiocco = creaFiocco(colori.neve.colore, colori.velo.colore);
+    }
+    disegnaParticelle(c, particelle(statoMeteo, vista.larghezza, vista.altezza, tempo, quota), colori, fiocco);
+  }
+
+  /** Ferma il ciclo delle particelle e libera la tela (resta nella pagina, vuota e nascosta). */
+  function spegniParticelle(): void {
+    if (fotogrammaMeteo) cancelAnimationFrame(fotogrammaMeteo);
+    fotogrammaMeteo = 0;
+    if (!particelleAccese || !telaMeteo) return;
+    particelleAccese = false;
+    telaMeteo.width = telaMeteo.height = 0;
+    telaMeteo.style.display = 'none';
+  }
+
+  function passoParticelle(ora: number): void {
+    fotogrammaMeteo = 0;
+    if (!vivo) return;
+    if (!cadeQualcosa(statoMeteo) || !animazioniPermesse()) {
+      aggiornaParticelle();
+      return;
+    }
+    fotogrammaMeteo = requestAnimationFrame(passoParticelle);
+    // Circa 30 fotogrammi al secondo: per la pioggia bastano e costano la metà.
+    if (ora - ultimoMeteo < INTERVALLO_PARTICELLE_MS - 2) return;
+    ultimoMeteo = ora;
+    disegnaParticelleOra(ora, 1);
+  }
+
+  /**
+   * Decide se pioggia e neve si muovono, stanno ferme o spariscono. Si muovono solo se la
+   * pagina si vede e chi guarda non ha chiesto meno movimento; con meno movimento resta
+   * un'immagine ferma e più rada; con la pagina nascosta la tela si svuota.
+   */
+  function aggiornaParticelle(): void {
+    if (!vivo) return;
+    if (!cadeQualcosa(statoMeteo) || document.visibilityState === 'hidden') {
+      spegniParticelle();
+      return;
+    }
+    if (animazioniPermesse()) {
+      if (!fotogrammaMeteo) {
+        ultimoMeteo = -Infinity;
+        fotogrammaMeteo = requestAnimationFrame(passoParticelle);
+      }
+      return;
+    }
+    if (fotogrammaMeteo) cancelAnimationFrame(fotogrammaMeteo);
+    fotogrammaMeteo = 0;
+    disegnaParticelleOra(0, QUOTA_FERMA);
+  }
 
   // --- ciclo di disegno -------------------------------------------------------
 
@@ -512,9 +643,14 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
   // --- tastiera ---------------------------------------------------------------
 
   const menoMovimento = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;
-  // Tornando sulla pagina, o cambiando la preferenza sul movimento, le animazioni ripartono o si fermano.
-  document.addEventListener('visibilitychange', richiedi);
-  menoMovimento?.addEventListener?.('change', richiedi);
+  // Tornando sulla pagina, o cambiando la preferenza sul movimento, le animazioni ripartono o
+  // si fermano: quelle della mappa e quelle di pioggia e neve.
+  const alCambioMovimento = (): void => {
+    richiedi();
+    aggiornaParticelle();
+  };
+  document.addEventListener('visibilitychange', alCambioMovimento);
+  menoMovimento?.addEventListener?.('change', alCambioMovimento);
 
   function vola(a: Camera, durata = DURATA_VOLO): void {
     const meta = limitaCamera(a, area, zoomMinimo, ZOOM_MASSIMO, vista);
@@ -597,7 +733,11 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     } else {
       camera = limitaCamera(camera, area, zoomMinimo, ZOOM_MASSIMO, vista);
     }
-    if (cambiato) richiedi();
+    if (cambiato) {
+      richiedi();
+      // Cambiando misura la tela delle particelle si è svuotata: l'immagine ferma va rifatta.
+      aggiornaParticelle();
+    }
   };
   const osservatore =
     typeof ResizeObserver !== 'undefined' ? new ResizeObserver(alRidimensionamento) : null;
@@ -653,6 +793,23 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
         return;
       }
       canvas.dataset.luce = luce;
+      // Pioggia e neve prendono i colori della nuova luce (l'immagine ferma va rifatta).
+      aggiornaParticelle();
+      richiedi();
+    },
+    impostaMeteo(stato) {
+      // Con lo stesso meteo non si fa nulla: niente copia della mappa, niente dissolvenza interrotta.
+      if (!vivo || stessoMeteo(stato, disegnatore.meteo)) return;
+      avviaDissolvenza();
+      if (!disegnatore.impostaMeteo(stato)) {
+        chiudiDissolvenza();
+        return;
+      }
+      statoMeteo = disegnatore.meteo;
+      const codice = codiceMeteo(statoMeteo);
+      if (codice) canvas.dataset.meteo = codice;
+      else delete canvas.dataset.meteo;
+      aggiornaParticelle();
       richiedi();
     },
     distruggi() {
@@ -661,12 +818,20 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       chiudiDissolvenza();
       telaDissolvenza = null;
       delete canvas.dataset.luce;
+      delete canvas.dataset.meteo;
       if (fotogramma) cancelAnimationFrame(fotogramma);
       fotogramma = 0;
+      if (fotogrammaMeteo) cancelAnimationFrame(fotogrammaMeteo);
+      fotogrammaMeteo = 0;
+      telaMeteo?.remove();
+      telaMeteo = null;
+      ctxMeteo = null;
+      fiocco = null;
+      statoMeteo = null;
       window.clearTimeout(timerHash);
       window.clearTimeout(sveglia);
-      document.removeEventListener('visibilitychange', richiedi);
-      menoMovimento?.removeEventListener?.('change', richiedi);
+      document.removeEventListener('visibilitychange', alCambioMovimento);
+      menoMovimento?.removeEventListener?.('change', alCambioMovimento);
       osservatore?.disconnect();
       window.removeEventListener('resize', alRidimensionamento);
       window.removeEventListener('hashchange', alCambioHash);

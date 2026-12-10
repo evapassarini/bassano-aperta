@@ -3,6 +3,23 @@
 
 import type { IdStrato, Luce, TipoArea, TipoStrada } from '../types';
 
+/**
+ * Il meteo vivo sulla mappa (vedi meteo.ts): veli stesi su tutto, ombre delle nuvole, pioggia
+ * e neve. Colori esadecimali, quanto coprono a parte (0..1).
+ */
+export interface ColoriMeteo {
+  /** Velo del cielo coperto, e di quando piove o nevica: più forte con la pioggia forte. */
+  velo: { colore: string; alfa: number };
+  /** Nebbia: un velo chiaro su tutto, più fitto in alto, dove la città è più lontana. */
+  nebbia: { colore: string; alfa: number };
+  /** Ombre delle nuvole che passano sulla città. */
+  ombre: { colore: string; alfa: number };
+  /** Righe della pioggia. */
+  pioggia: { colore: string; alfa: number };
+  /** Fiocchi di neve. */
+  neve: { colore: string; alfa: number };
+}
+
 export interface ColoreStrada {
   riempimento: string;
   bordo: string;
@@ -130,6 +147,8 @@ export interface Palette {
   fontana: { pietra: string; ombra: string; acqua: string; zampilli: string };
   /** Come si intonano i disegni dei luoghi simbolo; null per lasciarli come sono. */
   illustrazioni: TintaIllustrazioni | null;
+  /** Il meteo vivo: veli, nebbia, ombre delle nuvole, pioggia e neve in questa luce. */
+  meteo: ColoriMeteo;
 }
 
 export interface TintaIllustrazioni {
@@ -226,6 +245,15 @@ export const PALETTE: Palette = {
   // Di giorno un velo caldo leggero: i disegni dei luoghi simbolo sono più lisci e più accesi
   // delle case dipinte accanto.
   illustrazioni: { velo: '#f6e3c8', luce: '', acqua: '#86b4a4' },
+  // Di giorno il cielo coperto è un grigio freddo leggero, la nebbia bianca appena grigia,
+  // le ombre delle nuvole un azzurro violaceo da acquerello, la pioggia righe grigio-blu.
+  meteo: {
+    velo: { colore: '#62707f', alfa: 0.26 },
+    nebbia: { colore: '#eef0ec', alfa: 0.5 },
+    ombre: { colore: '#46506a', alfa: 0.26 },
+    pioggia: { colore: '#3f546d', alfa: 0.74 },
+    neve: { colore: '#ffffff', alfa: 0.95 },
+  },
 };
 
 /** Applica `f` a tutti i colori esadecimali di una tavolozza; il resto resta com'è. */
@@ -295,6 +323,14 @@ export const PALETTE_POMERIGGIO: Palette = {
   corrente: 0.28,
   trame: { selciato: 0.62, acqua: 0.45, corrente: 0.95 },
   illustrazioni: { velo: '#fbe2bc', luce: '', acqua: '#86b09a' },
+  // Con il sole basso anche il grigio del cielo coperto e la nebbia si scaldano.
+  meteo: {
+    velo: { colore: '#6f6670', alfa: 0.26 },
+    nebbia: { colore: '#f2e6d4', alfa: 0.48 },
+    ombre: { colore: '#4f3f5a', alfa: 0.28 },
+    pioggia: { colore: '#4a4d68', alfa: 0.74 },
+    neve: { colore: '#fff7ec', alfa: 0.95 },
+  },
 };
 
 // Notte: carta blu scuro, case un poco più chiare del terreno perché si distinguano,
@@ -381,6 +417,15 @@ export const PALETTE_NOTTE: Palette = {
   argine: '#3a4263',
   fontana: { pietra: '#5a5f78', ombra: '#3c4058', acqua: '#22375c', zampilli: '#9fb8d8' },
   illustrazioni: { velo: '#58618f', luce: 'rgba(255, 190, 112, 0.22)', acqua: '#15223f' },
+  // Di notte il cielo coperto scurisce ancora, la nebbia è un chiarore blu-grigio appena
+  // visibile, la pioggia righe chiare e leggere che si leggono sulla mappa scura.
+  meteo: {
+    velo: { colore: '#090d20', alfa: 0.22 },
+    nebbia: { colore: '#7d89aa', alfa: 0.22 },
+    ombre: { colore: '#04061a', alfa: 0.24 },
+    pioggia: { colore: '#c8d4ec', alfa: 0.56 },
+    neve: { colore: '#e8eef9', alfa: 0.82 },
+  },
 };
 
 export const PALETTE_PER_LUCE: Record<Luce, Palette> = {

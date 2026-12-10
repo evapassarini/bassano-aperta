@@ -173,6 +173,9 @@ async function avvia(): Promise<void> {
       alloZoom: (fattore) => mappa.zooma(fattore),
       // La prima chiamata arriva subito, dentro creaUI: la mappa esiste già.
       alCambioLuce: (luce) => mappa.impostaLuce(luce),
+      // Il meteo vero di Bassano, o null se non si legge (la mappa allora non ne disegna).
+      // La rilettura ogni 10 minuti la tiene l'interfaccia: ui.distruggi() la ferma.
+      alCambioMeteo: (stato) => mappa.impostaMeteo(stato),
       // Chiuso il racconto, il luogo resta acceso ancora un po': su telefono la finestra
       // copriva la mappa, e così si capisce quale luogo si è appena letto.
       allaChiusura: () => {

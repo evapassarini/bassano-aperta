@@ -1,7 +1,8 @@
 // Aiuti puri dell'interfaccia: ricerca, date e numeri in italiano, parole per la
-// tendenza del fiume, indirizzi dei video, tabellone dei treni, scelta degli avvisi. Nessun DOM qui dentro: si provano con vitest.
+// tendenza del fiume, indirizzi dei video, tabellone dei treni, scelta degli avvisi, parole del
+// meteo. Nessun DOM qui dentro: si provano con vitest.
 
-import type { Avviso, DatiAria, DatiAvvisi, Fonte, IdStrato, LetturaTreni, LonLat, Punto, Storia, TipoPunto, Treno } from '../types';
+import type { Avviso, DatiAria, DatiAvvisi, Fonte, IdStrato, LetturaMeteo, LetturaTreni, LonLat, Punto, Storia, TipoPunto, Treno } from '../types';
 
 // ---------------------------------------------------------------------------
 // Ricerca nei luoghi
@@ -991,4 +992,81 @@ export function urlLicenza(licenza: string | null | undefined): string | null {
   const trovata = /^CC BY(-SA)? (\d\.\d)$/.exec(nome);
   if (!trovata || !VERSIONI_CC.has(trovata[2])) return null;
   return `https://creativecommons.org/licenses/by${trovata[1] ? '-sa' : ''}/${trovata[2]}/`;
+}
+
+// ---------------------------------------------------------------------------
+// Meteo di adesso
+// ---------------------------------------------------------------------------
+
+export const NOME_METEO = 'Meteo adesso';
+export const SOTTO_METEO = 'Cielo, temperatura, pioggia e vento a Bassano';
+const PAROLE_METEO = `${NOME_METEO} ${SOTTO_METEO} tempo che fa oggi nebbia neve sole nuvole temporale umidità gradi`;
+
+/** true se la voce «Meteo adesso» va mostrata nell'elenco per questa ricerca. */
+export function trovaVoceMeteo(domanda: string): boolean {
+  const testo = normalizza(PAROLE_METEO);
+  return normalizza(domanda)
+    .split(' ')
+    .filter(Boolean)
+    .every((parola) => testo.includes(parola));
+}
+
+/** Temperatura all'intero, con lo spazio prima di °C: "4 °C", "0 °C" (mai "-0 °C"), "-3 °C". */
+export function formattaTemperatura(gradi: number): string {
+  // Math.round(-0.4) dà -0, che si scriverebbe "-0".
+  return `${formattaNumero(Math.round(gradi) || 0)} °C`;
+}
+
+/**
+ * La riga breve sulla mappa: "4 °C · nebbia". Senza temperatura solo la parola, senza parola
+ * solo la temperatura; stringa vuota se mancano tutte e due.
+ */
+export function testoMeteoBreve(lettura: { temperatura: number | null; descrizione: string }): string {
+  const gradi =
+    typeof lettura.temperatura === 'number' && Number.isFinite(lettura.temperatura)
+      ? formattaTemperatura(lettura.temperatura)
+      : '';
+  const parola = lettura.descrizione.trim();
+  return [gradi, parola].filter(Boolean).join(' · ');
+}
+
+const DIREZIONI_VENTO = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest'] as const;
+
+/** Da dove viene il vento, in parole: 315 → "nord-ovest". null se i gradi non si leggono. */
+export function direzioneVento(gradi: number | null): string | null {
+  if (gradi === null || !Number.isFinite(gradi)) return null;
+  const giro = ((gradi % 360) + 360) % 360;
+  return DIREZIONI_VENTO[Math.round(giro / 45) % 8];
+}
+
+/**
+ * Il vento per la scheda: "12 km/h da nord-ovest", "5 km/h", "quasi fermo". null se non si sa:
+ * la lettura scrive 0 m/s e nessuna direzione quando nessuna fonte lo dà.
+ */
+export function testoVento(ventoMs: number, ventoDa: number | null): string | null {
+  if (!Number.isFinite(ventoMs) || ventoMs < 0) return null;
+  const da = direzioneVento(ventoDa);
+  if (ventoMs === 0 && da === null) return null;
+  const kmh = Math.round(ventoMs * 3.6);
+  if (kmh < 2) return 'quasi fermo';
+  return da ? `${formattaNumero(kmh)} km/h da ${da}` : `${formattaNumero(kmh)} km/h`;
+}
+
+const NOMI_DAL_MODELLO: Record<LetturaMeteo['dalModello'][number], string> = {
+  temperatura: 'la temperatura',
+  pioggia: 'la pioggia',
+  vento: 'il vento',
+  umidita: "l'umidità",
+};
+
+/**
+ * L'avviso per i valori che la stazione ARPAV, pur rispondendo, questa volta non dà: "In questo
+ * momento per la temperatura e il vento si usa la stima del modello meteo: la stazione ARPAV non
+ * ha una misura recente." Stringa vuota se non ce ne sono.
+ */
+export function avvisoDalModello(valori: LetturaMeteo['dalModello']): string {
+  const nomi = [...new Set(valori)].map((v) => NOMI_DAL_MODELLO[v]).filter(Boolean);
+  if (nomi.length === 0) return '';
+  const elenco = nomi.length === 1 ? nomi[0] : `${nomi.slice(0, -1).join(', ')} e ${nomi[nomi.length - 1]}`;
+  return `In questo momento per ${elenco} si usa la stima del modello meteo: la stazione ARPAV non ha una misura recente.`;
 }

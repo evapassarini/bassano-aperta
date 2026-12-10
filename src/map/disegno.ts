@@ -19,9 +19,19 @@ import {
   suPonte,
 } from './animazioni';
 import type { Fontana } from './animazioni';
+import {
+  CONTROLLO_OMBRE_MS,
+  creaNebbia,
+  creaOmbraNuvola,
+  forzaVelo,
+  INTERVALLO_OMBRE_MS,
+  ombreInVista,
+  stessoMeteo,
+  ZOOM_OMBRE,
+} from './meteo';
 import { creaNuvola, nuvoleInVista } from './nuvole';
 import type { Tasselli } from './tasselli';
-import type { IdStrato, Luce, TipoArea, TipoStrada } from '../types';
+import type { IdStrato, Luce, StatoMeteo, TipoArea, TipoStrada } from '../types';
 import {
   marcatoriInVista,
   puntoInPoligono,
@@ -33,7 +43,7 @@ import {
 import type { Marcatore, Sprite } from './bersagli';
 import type { Illustrazioni } from './immagini';
 import { conAlfa, inOmbra, luminanza, mescolaColori, PALETTE, PALETTE_PER_LUCE, sfuma } from './palette';
-import type { Palette } from './palette';
+import type { ColoriMeteo, Palette } from './palette';
 import { angoliInIso, ISO_X, ISO_Y, ISO_Z, isoInSchermo, metriInIso, riquadroVisibile } from './proiezione';
 import type { Camera, Rettangolo, Vista } from './proiezione';
 import {
@@ -619,6 +629,13 @@ export class Disegnatore {
   intervalloAnimazione = Infinity;
   private spriteNuvola: HTMLCanvasElement | null = null;
   private chiaveNuvola = '';
+  /** Il meteo vivo da disegnare, oppure null (nessun velo, nessuna ombra). */
+  private statoMeteo: StatoMeteo | null = null;
+  /** Le immagini del meteo, preparate una volta per colore: l'ombra di una nuvola e la nebbia. */
+  private spriteOmbra: HTMLCanvasElement | null = null;
+  private coloreOmbra = '';
+  private spriteNebbia: HTMLCanvasElement | null = null;
+  private coloreNebbia = '';
   /** Tasselli dipinti facoltativi, stesi sopra gli edifici di giorno. */
   tasselli: Tasselli | null = null;
   /** Presenza degli strati di dettaglio nel fotogramma in corso (vedi DETTAGLI). */
@@ -945,6 +962,26 @@ export class Disegnatore {
     return true;
   }
 
+  /** Il meteo in corso, o null. */
+  get meteo(): StatoMeteo | null {
+    return this.statoMeteo;
+  }
+
+  /** I colori del meteo nella luce attiva: li usa anche la tela di pioggia e neve. */
+  get coloriMeteo(): ColoriMeteo {
+    return this.P.meteo;
+  }
+
+  /**
+   * Cambia il meteo da disegnare (null per toglierlo). Restituisce false se era già lo stesso:
+   * si confronta campo per campo, perché ogni lettura arriva come un oggetto nuovo.
+   */
+  impostaMeteo(stato: StatoMeteo | null): boolean {
+    if (stessoMeteo(stato, this.statoMeteo)) return false;
+    this.statoMeteo = stato ? { ...stato } : null;
+    return true;
+  }
+
   private alone(): HTMLCanvasElement | null {
     const colore = this.P.lampioni.alone;
     if (this.coloreSprite !== colore) {
@@ -1104,6 +1141,12 @@ export class Disegnatore {
       ctx.globalAlpha = 1;
     }
 
+    // Le ombre delle nuvole del meteo vivo passano sulla città, sotto il banco di nuvole del bordo.
+    if (this.haOmbre()) {
+      inIso();
+      this.ombreNuvole(ctx, s, visibile, z);
+    }
+
     // Oltre il bordo dei dati non c'è il vuoto: un banco di nuvole copre il margine.
     inIso();
     this.nuvole(ctx, s, visibile, z);
@@ -1112,6 +1155,12 @@ export class Disegnatore {
     if (this.tasselli && this.luceAttiva === 'giorno') {
       inIso();
       this.tasselli.disegna(ctx, z);
+    }
+
+    // Cielo coperto e nebbia: veli su tutto lo schermo, sotto nomi e segnaposto, che restano netti.
+    if (forzaVelo(this.statoMeteo) > 0 || this.statoMeteo?.cielo === 'nebbia') {
+      inPixel();
+      this.cielo(ctx, s);
     }
 
     inPixel();
@@ -1137,6 +1186,74 @@ export class Disegnatore {
       const l = n.larghezza;
       ctx.globalAlpha = n.alfa * N.alfa;
       ctx.drawImage(sprite, n.sx - l / 2, n.sy - (l * proporzione) / 2, l, l * proporzione);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // --- meteo ---------------------------------------------------------------------
+
+  /**
+   * Le ombre delle nuvole, da una sola immagine morbida. Con il tempo scivolano con il vento:
+   * si chiede di ridisegnare non più spesso di INTERVALLO_OMBRE_MS, e solo se se ne vede una.
+   */
+  private ombreNuvole(ctx: CanvasRenderingContext2D, s: StatoDisegno, visibile: Rettangolo, z: number): void {
+    const elenco = ombreInVista(this.statoMeteo, visibile, z, s.tempo);
+    if (elenco.length === 0) {
+      // Nessuna ombra in vista ora: con il vento una può arrivare, ci si ricontrolla ogni tanto.
+      if (s.tempo !== undefined && z > ZOOM_OMBRE.da) {
+        this.prossimoMovimento = Math.min(this.prossimoMovimento, CONTROLLO_OMBRE_MS);
+      }
+      return;
+    }
+    if (s.tempo !== undefined) {
+      this.animato = true;
+      this.intervalloAnimazione = Math.min(this.intervalloAnimazione, INTERVALLO_OMBRE_MS);
+    }
+    const O = this.P.meteo.ombre;
+    if (O.colore !== this.coloreOmbra) {
+      this.coloreOmbra = O.colore;
+      this.spriteOmbra = creaOmbraNuvola(O.colore);
+    }
+    const sprite = this.spriteOmbra;
+    if (!sprite) return;
+    for (const o of elenco) {
+      ctx.globalAlpha = o.alfa * O.alfa;
+      ctx.drawImage(sprite, o.sx - o.larghezza / 2, o.sy - o.larghezza / 4, o.larghezza, o.larghezza / 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** true se con questo cielo passano ombre di nuvole. */
+  private haOmbre(): boolean {
+    const c = this.statoMeteo?.cielo;
+    return c === 'poco-nuvoloso' || c === 'nuvoloso';
+  }
+
+  /**
+   * Velo del cielo coperto (un riempimento solo) e nebbia (un riempimento e la sfumatura più
+   * fitta in alto, dove la città è più lontana), in pixel CSS su tutto lo schermo.
+   */
+  private cielo(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    const M = this.P.meteo;
+    const { larghezza, altezza } = s.vista;
+    const forza = forzaVelo(this.statoMeteo);
+    if (forza > 0) {
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = conAlfa(M.velo.colore, Math.min(0.5, M.velo.alfa * forza));
+      ctx.fillRect(0, 0, larghezza, altezza);
+    }
+    if (this.statoMeteo?.cielo === 'nebbia') {
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = conAlfa(M.nebbia.colore, M.nebbia.alfa * 0.4);
+      ctx.fillRect(0, 0, larghezza, altezza);
+      if (M.nebbia.colore !== this.coloreNebbia) {
+        this.coloreNebbia = M.nebbia.colore;
+        this.spriteNebbia = creaNebbia(M.nebbia.colore);
+      }
+      if (this.spriteNebbia) {
+        ctx.globalAlpha = M.nebbia.alfa;
+        ctx.drawImage(this.spriteNebbia, 0, 0, larghezza, altezza);
+      }
     }
     ctx.globalAlpha = 1;
   }

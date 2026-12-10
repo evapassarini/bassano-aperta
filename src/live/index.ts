@@ -1,14 +1,17 @@
 // Dati live: il livello della Brenta (API ARPAV, dal browser), i treni alla stazione (feed
-// BusOne, dal browser), la fotografia dell'aria e quella degli avvisi sulla viabilità
-// (file preparati dagli script: la copia più recente sta nel repository pubblico su GitHub,
-// una copia di ripiego è pubblicata con il sito).
+// BusOne, dal browser), il meteo di adesso (ARPAV e Open-Meteo, dal browser), la fotografia
+// dell'aria e quella degli avvisi sulla viabilità (file preparati dagli script: la copia più
+// recente sta nel repository pubblico su GitHub, una copia di ripiego è pubblicata con il sito).
 
-import type { DatiAria, DatiAvvisi, LetturaTreni } from '../types';
+import type { DatiAria, DatiAvvisi, LetturaMeteo, LetturaTreni } from '../types';
 import { interpretaBrenta } from './brenta';
 import type { LetturaBrenta } from './brenta';
+import { combinaMeteo, interpretaArpavMeteo, interpretaOpenMeteo, METEO_DI_PROVA } from './meteo';
+import type { LetturaArpavMeteo, LetturaOpenMeteo } from './meteo';
 import { interpretaTreni } from './treni';
 
 export type { LetturaBrenta };
+export { METEO_DI_PROVA };
 
 const URL_BRENTA = 'https://api.arpa.veneto.it/REST/v1/meteo_meteogrammi_tabella?codseqst=300001722';
 const DURATA_MEMORIA_MS = 5 * 60 * 1000;
@@ -219,6 +222,68 @@ export function leggiAvvisi(): Promise<DatiAvvisi> {
   avvisiInMemoria = promessa;
   promessa.catch(() => {
     if (avvisiInMemoria === promessa) avvisiInMemoria = null;
+  });
+  return promessa;
+}
+
+// ---------------------------------------------------------------------------
+// Meteo di adesso: stazione ARPAV di Bassano più il modello ICON-D2 di Open-Meteo
+// ---------------------------------------------------------------------------
+
+/** Stazione ARPAV "Bassano del Grappa", circa 2 km dal centro: temperatura, pioggia, umidità, vento. */
+export const URL_METEO_ARPAV = 'https://api.arpa.veneto.it/REST/v1/meteo_meteogrammi_tabella?codseqst=300000152';
+/** Open-Meteo, modello ICON-D2: cielo, codice del tempo, neve. CC BY 4.0, uso non commerciale. */
+export const URL_METEO_OPEN_METEO =
+  'https://api.open-meteo.com/v1/forecast?latitude=45.7667&longitude=11.7342' +
+  '&current=temperature_2m,relative_humidity_2m,weather_code,precipitation,snowfall,cloud_cover,wind_speed_10m,wind_direction_10m' +
+  '&models=icon_d2&timezone=Europe%2FRome&wind_speed_unit=ms';
+const DURATA_MEMORIA_METEO_MS = 10 * 60 * 1000;
+
+/**
+ * Solo in sviluppo: ?meteo=pioggia (o un altro nome di METEO_DI_PROVA) nell'indirizzo fa
+ * restituire a leggiMeteo una lettura finta, senza rete. Serve per le prove e le schermate.
+ */
+function meteoDiProva(): LetturaMeteo | null {
+  if (!import.meta.env?.DEV) return null;
+  try {
+    const nome = new URLSearchParams(globalThis.location?.search ?? '').get('meteo');
+    const finta = nome !== null && Object.hasOwn(METEO_DI_PROVA, nome) ? METEO_DI_PROVA[nome] : undefined;
+    return finta ? { ...finta, quando: new Date().toISOString() } : null;
+  } catch {
+    return null;
+  }
+}
+
+let meteoInMemoria: { quando: number; promessa: Promise<LetturaMeteo> } | null = null;
+
+/**
+ * Il meteo di adesso a Bassano: chiede le due fonti insieme e le mette insieme (combinaMeteo).
+ * Basta una fonte: una lettura ARPAV più vecchia di 90 minuti conta come assente. Rifiuta solo
+ * se nessuna delle due si può usare. Tiene il risultato in memoria per 10 minuti.
+ */
+export function leggiMeteo(): Promise<LetturaMeteo> {
+  const finta = meteoDiProva();
+  if (finta) return Promise.resolve(finta);
+  const adesso = Date.now();
+  if (meteoInMemoria && adesso - meteoInMemoria.quando < DURATA_MEMORIA_METEO_MS) {
+    return meteoInMemoria.promessa;
+  }
+  const promessa = Promise.allSettled([
+    scarica(URL_METEO_ARPAV).then((json) => interpretaArpavMeteo(json, new Date())),
+    scarica(URL_METEO_OPEN_METEO).then(interpretaOpenMeteo),
+  ]).then(([a, o]) => {
+    const arpav: LetturaArpavMeteo | null = a.status === 'fulfilled' ? a.value : null;
+    const om: LetturaOpenMeteo | null = o.status === 'fulfilled' ? o.value : null;
+    if (!arpav && !om) {
+      const motivi = [a, o].map((r) => (r.status === 'rejected' ? String(r.reason) : 'lettura troppo vecchia'));
+      throw new Error(`Meteo non disponibile: ${motivi.join('; ')}`);
+    }
+    return combinaMeteo(arpav, om);
+  });
+  const voce = { quando: adesso, promessa };
+  meteoInMemoria = voce;
+  promessa.catch(() => {
+    if (meteoInMemoria === voce) meteoInMemoria = null;
   });
   return promessa;
 }

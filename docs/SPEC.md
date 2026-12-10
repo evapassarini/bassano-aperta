@@ -18,14 +18,20 @@ luoghi. Nasce attorno alla candidatura di Bassano a
 6. Dall'elenco «Luoghi» si apre la scheda **Avvisi sulla viabilità**: gli avvisi pubblicati
    dagli enti per le strade attorno a Bassano, come fotografia con data e ora.
 7. Una pagina **Fonti e licenze** elenca ogni fonte, con la sua licenza e i suoi limiti, e porta al codice e alle
-   segnalazioni. Sulla mappa è sempre scritto il credito «© OpenStreetMap contributors». Su telefono il
-   foglio di un racconto aperto lo copre insieme alla mappa.
+   segnalazioni. Sulla mappa è sempre scritto il credito «© OpenStreetMap contributors», e accanto,
+   finché si vedono i dati del modello meteo, «Dati meteo: Open-Meteo.com». Su telefono il
+   foglio di un racconto aperto li copre insieme alla mappa.
 8. La mappa si guarda in tre luci: **giorno**, **pomeriggio**, **notte**. Un comando in basso a
    sinistra offre quattro scelte: Adesso, Giorno, Pomeriggio, Notte. Di notte la mappa diventa
    scura e si accendono i lampioni lungo le strade.
 9. Sempre in basso a sinistra, un riquadro **Aria** dice a parole com'era l'aria nell'ultimo
    giorno misurato (buona, accettabile, mediocre, scadente, pessima) e sotto mostra l'ultima
    misura, con la data.
+10. La mappa mostra il **meteo di adesso** a Bassano: velo del cielo coperto, nebbia, ombre
+   delle nuvole che passano, pioggia e neve che cadono. In basso a sinistra, tra il riquadro
+   Aria e la luce, una riga breve dice temperatura e cielo («4 °C · nebbia»); al clic si apre
+   la scheda **Meteo adesso**, con i dettagli e le fonti (stazione ARPAV di Bassano e
+   Open-Meteo). Se il meteo non si legge la riga non compare e la mappa resta senza meteo.
 
 Fuori dalla v1: bilancio del Comune (SIOPE), quartieri e servizi, traffico in tempo reale
 strada per strada (code, tempi di percorrenza, strade colorate sulla mappa), posizione dei treni
@@ -272,6 +278,77 @@ soglie, con le fonti nel commento.
     di schermo si annuncia una sola frase breve (`role="status"`), per esempio «6 treni nelle
     prossime ore». Dopo «Riprova» il fuoco resta nel riquadro. Ogni link «Leggi alla fonte» dice
     anche la strada a chi ascolta.
+- **Meteo** (dal browser, CORS aperto con `access-control-allow-origin: *`, senza chiave; due
+  fonti chieste insieme da `leggiMeteo()`; regole in `src/live/meteo.ts`, funzioni pure con
+  test). La richiesta porta solo la posizione fissa di Bassano.
+  - **ARPAV, stazione «Bassano del Grappa»** (codseqst 300000152, circa 2 km dal centro),
+    `URL_METEO_ARPAV`:
+    `https://api.arpa.veneto.it/REST/v1/meteo_meteogrammi_tabella?codseqst=300000152`. Circa
+    2,4 giorni di righe, con circa 15-25 minuti di ritardo. Sensori usati: temperatura dell'aria
+    a 2 m (`TARIA2M`, ogni 10 minuti), pioggia (`PREC`, mm caduti in 5 minuti), umidità
+    (`UMID2M`), velocità e direzione del vento a 10 m (`VVENTO10M`, `DVENTO10M`, gradi da dove
+    viene). Sono **misure**. Le date non hanno fuso: si assume UTC+1, come per la Brenta.
+  - **Open-Meteo, modello ICON-D2** del servizio meteorologico tedesco (DWD), distribuito da
+    Open-Meteo (griglia di 2 km, dati ogni 15 minuti), `URL_METEO_OPEN_METEO`:
+    `https://api.open-meteo.com/v1/forecast?latitude=45.7667&longitude=11.7342&current=temperature_2m,relative_humidity_2m,weather_code,precipitation,snowfall,cloud_cover,wind_speed_10m,wind_direction_10m&models=icon_d2&timezone=Europe%2FRome&wind_speed_unit=ms`.
+    Copertura nuvolosa, codice del tempo WMO, neve, pioggia, temperatura, umidità e vento del
+    modello: sono una **stima**. L'ora del dato prende il fuso da `utc_offset_seconds`; pioggia
+    e neve si riportano a 15 minuti con `interval`. La visibilità non si usa (con ICON-D2 viene
+    da un altro modello e il 10/12/2026 era sbagliata).
+  - **Lettura ARPAV vecchia**: ogni sensore vale solo se la sua ultima riga ha al massimo 90
+    minuti (`ETA_MASSIMA_ARPAV_MS`). Se temperatura e pioggia sono tutte e due vecchie, ARPAV
+    conta come assente. La pioggia è la somma dei passi negli ultimi 15 minuti, contati
+    dall'ultimo passo pubblicato, arrotondata a un decimale; l'ora di quel passo è la fine dei
+    15 minuti (`quandoPrecipitazione`), e può essere indietro fino a 90 minuti.
+  - **Chi decide che cosa** (`combinaMeteo`): se ARPAV ha la pioggia, decide lei se cade
+    qualcosa (più di 0 mm); se non ce l'ha, decide il modello (mm previsti oltre 0, o un codice
+    WMO di pioviggine, pioggia, neve, rovesci o temporale). Intensità dai mm in 15 minuti: sotto
+    0,625 debole, sotto 1,9 moderata, poi forte (le soglie usuali di 2,5 e 7,6 mm all'ora divise
+    per quattro); quando cade qualcosa è almeno debole. Temporale: codici WMO 95-99 mentre cade
+    qualcosa, almeno moderato.
+  - **Neve**: la dice il modello (neve prevista o codici 71-77 e 85-86), ma non vale se ARPAV
+    misura 3 °C o più: allora è pioggia. Senza il modello è neve solo se ARPAV misura 0,5 °C o
+    meno (`TEMPERATURA_NEVE_SENZA_MODELLO`): la stazione misura quanto cade, non se è pioggia o
+    neve, e la scheda lo dice (`METEO_NEVE_DEDOTTA`).
+  - **Nebbia**: codici WMO 45 e 48 del modello, ma solo se ARPAV misura almeno il 90% di umidità
+    o non la misura. Con la nebbia e la pioggia misurata il cielo resta nebbia e la parola è
+    quella della pioggia.
+  - **Cielo**: dalla copertura del modello, sotto 20% sereno, sotto 50% poco nuvoloso, sotto 85%
+    nuvoloso, poi coperto; senza copertura dai codici 0-3. Se cade qualcosa il cielo è almeno
+    nuvoloso. Senza il modello: coperto se cade qualcosa, altrimenti sereno, e la parola resta
+    vuota (la riga mostra solo la temperatura).
+  - **Numeri**: temperatura, umidità e vento prima da ARPAV, poi dal modello; velocità e
+    direzione del vento vengono sempre dalla stessa fonte. La pioggia in mm mostrata nella
+    scheda è solo quella misurata da ARPAV (`precipitazione15Min`, con `quandoPrecipitazione`),
+    mai la stima del modello. `dalModello` elenca i valori che di solito misura la stazione
+    (`temperatura`, `pioggia`, `vento`, `umidita`) e che in questa lettura vengono invece dal
+    modello: `pioggia` vuol dire che se cade qualcosa lo dice il modello. Vuoto senza il
+    modello, o quando la stazione ha tutto.
+    `quando` è l'ora del dato più recente tra le due fonti, confrontate con il fuso giusto (a
+    parità vince ARPAV): può essere l'ora del modello anche se la temperatura viene da ARPAV.
+  - **Memoria e rilettura**: la lettura resta in memoria 10 minuti; la riga sulla mappa
+    rilegge ogni 10 minuti e 15 secondi (`PASSO_METEO_MS`, oltre la memoria) e quando la
+    scheda del browser torna visibile. Una risposta più vecchia di una richiesta successiva si
+    scarta.
+  - **Se qualcosa non va**: basta una fonte. Una risposta che non si legge, o una lettura ARPAV
+    vecchia, conta come assente; `leggiMeteo` rifiuta solo se mancano tutte e due, e l'errore
+    non resta in memoria. La scheda dice in parole semplici quando ha risposto una sola fonte
+    (`METEO_SOLO_MODELLO`, `METEO_SOLO_STAZIONE`) e, quando la stazione risponde ma le manca
+    qualche misura recente, quali valori vengono dal modello (`avvisoDalModello` in
+    `src/ui/aiuti.ts`, da `dalModello`). Se mancano tutte e due la riga sparisce, la
+    mappa riceve `null` e non disegna meteo; la scheda scrive che il meteo non si legge e offre
+    «Riprova».
+  - **Attribuzione**: nella scheda, «Fonte: ARPAV, dati non validati», con il link alla pagina
+    ARPAV dei dati meteo; «Dati meteo: Open-Meteo.com», con il link a `https://open-meteo.com/`,
+    e la licenza CC BY 4.0, con il link al testo della licenza (`LICENZA_OPEN_METEO`), come
+    chiede Open-Meteo. Sulla mappa, accanto al credito OpenStreetMap, «Dati meteo:
+    Open-Meteo.com» con il link, finché la lettura in corso usa i dati del modello (vedi
+    «Interfaccia», credito della mappa).
+  - **Prove in sviluppo**: solo con `npm run dev`, `?meteo=<nome>` nell'indirizzo fa dare a
+    `leggiMeteo` una lettura finta, senza rete, con l'ora del momento. I nomi sono le chiavi di
+    `METEO_DI_PROVA`: `sereno`, `poco-nuvoloso`, `nuvoloso`, `coperto`, `nebbia`,
+    `pioggia-debole`, `pioggia`, `pioggia-forte`, `neve-debole`, `neve`, `neve-forte`,
+    `temporale`. Nel sito pubblicato non esiste.
 
 ## Luce della mappa e lampioni
 
@@ -326,6 +403,8 @@ soglie, con le fonti nel commento.
 - Solo in sviluppo (`npm run dev`): `?luce=notte` (o `pomeriggio`, `giorno`) nell'indirizzo
   blocca la mappa su quella luce, qualunque cosa dica il comando. Serve per prove e schermate;
   nel sito pubblicato non esiste.
+  Allo stesso modo `?meteo=pioggia` (o un altro nome, vedi «Dati live», «Meteo») mostra un meteo
+  finto; i due parametri si possono usare insieme (`?luce=notte&meteo=neve`).
 
 ## Architettura
 
@@ -342,11 +421,11 @@ stanno in `src/types.ts`.
 | Dati stazioni | `scripts/dati-stazioni.mjs` (+ `scripts/lib/stazioni.mjs`) → `public/data/stazioni-treni.json` | Tabella codice → nome delle stazioni dei treni. Fuori da `npm run dati`: si rilancia a mano |
 | Proiezione | `src/map/proiezione.ts` | Gradi ↔ metri locali ↔ schermo. Funzioni pure, con test |
 | Luce | `src/luce.ts` | Altezza del sole a Bassano e luce di un dato momento. Funzioni pure, con test |
-| Mappa | `src/map/*.ts` | Camera, disegno su canvas nelle tre luci, edifici dipinti (tetti in `tetti.ts`), lampioni, ordinamento, clic sugli oggetti |
+| Mappa | `src/map/*.ts` | Camera, disegno su canvas nelle tre luci, edifici dipinti (tetti in `tetti.ts`), lampioni, meteo (`meteo.ts`), ordinamento, clic sugli oggetti |
 | Storie | `content/luoghi/*.json` | Un file per luogo, tipo `Storia` |
 | Luoghi simbolo | `public/landmarks/*.svg` + `indice.json` | Illustrazioni isometriche |
-| Interfaccia | `src/ui/*.ts`, `src/stile.css` | Strati, luce della mappa, aria in breve, finestra-racconto, scheda avvisi, fonti |
-| Live | `src/live/*.ts` | Brenta, aria e giudizio a parole sull'aria, treni, avvisi |
+| Interfaccia | `src/ui/*.ts`, `src/stile.css` | Strati, luce della mappa, aria in breve, meteo in breve e scheda «Meteo adesso» (`meteoBreve.ts`), finestra-racconto, scheda avvisi, fonti |
+| Live | `src/live/*.ts` | Brenta, aria e giudizio a parole sull'aria, treni, avvisi, meteo (`meteo.ts`) |
 | Avvio | `index.html`, `src/main.ts` | Collega tutto |
 | Pubblicazione | `vercel.json`, `.github/workflows/*.yml` | Sito su Vercel, intestazioni di sicurezza, aggiornamento di aria e avvisi più volte al giorno, controllo a ogni push |
 
@@ -378,12 +457,19 @@ export interface Mappa {
   evidenzia(storia: string | null): void;
   impostaLuce(luce: Luce): void;  // all'avvio vale 'giorno'; con la luce già attiva non fa nulla
   mostraAvvisi(punti: Punto[]): void; // cartelli degli avvisi; una nuova chiamata sostituisce i vecchi
+  impostaMeteo(stato: StatoMeteo | null): void; // null toglie il meteo; con lo stesso stato non fa nulla
   distruggi(): void;
 }
 export function creaMappa(opzioni: OpzioniMappa): Mappa;
 ```
 
-Sul canvas resta scritto l'attributo `data-luce` con la luce in corso.
+Sul canvas resta scritto l'attributo `data-luce` con la luce in corso, e `data-meteo` con il
+meteo disegnato (`codiceMeteo` in `src/map/meteo.ts`): `"temporale"`, `"pioggia-N"` o
+`"neve-N"` (N è l'intensità, da 1 a 3) quando cade qualcosa, altrimenti il cielo (`"sereno"`,
+`"poco-nuvoloso"`, `"nuvoloso"`, `"coperto"`, `"nebbia"`). Senza meteo (`null`) e dopo
+`distruggi` l'attributo non c'è. `impostaMeteo` confronta lo stato campo per campo
+(`stessoMeteo`): con lo stesso stato non parte nessuna dissolvenza; con uno diverso la mappa
+passa al nuovo meteo con la stessa dissolvenza breve del cambio di luce.
 
 ### Interfaccia del modulo interfaccia (`src/ui/index.ts`)
 
@@ -397,13 +483,14 @@ export interface OpzioniUI {
   alloZoom?: (fattore: number) => void;  // bottoni «Avvicina» e «Allontana»
   allaChiusura: () => void;
   alCambioLuce?: (luce: Luce) => void;   // una volta all'avvio, dentro creaUI, poi solo quando la luce effettiva cambia
+  alCambioMeteo?: (stato: StatoMeteo | null) => void; // alla prima lettura, poi solo quando lo stato cambia; null se la lettura non riesce
   adesso?: () => Date;                   // per i test; predefinito () => new Date()
 }
 export interface UI {
   apriStoria(id: string): void;
   apriPunto(punto: Punto): void;
   chiudi(): void;
-  distruggi(): void;   // ferma il controllo dell'ora di «Adesso» e l'ascolto dei tasti sulla pagina
+  distruggi(): void;   // ferma il controllo dell'ora di «Adesso», la rilettura del meteo e l'ascolto dei tasti sulla pagina
 }
 export function creaUI(opzioni: OpzioniUI): UI;
 ```
@@ -412,18 +499,24 @@ export function creaUI(opzioni: OpzioniUI): UI;
 «Adesso» di notte a «Notte» non richiama `alCambioLuce`: la luce effettiva è la stessa.
 
 Dove stanno i comandi. Da 720 px di larghezza in su: in alto a sinistra testata, strati,
-«Luoghi» e «Fonti e licenze»; in basso a sinistra il riquadro Aria e, sotto, le quattro
-scelte della luce, larghi come la colonna di sinistra; lo zoom in basso a destra (accanto alla
+«Luoghi» e «Fonti e licenze»; in basso a sinistra il riquadro Aria, sotto la riga del meteo
+e sotto ancora le quattro scelte della luce, larghi come la colonna di sinistra; lo zoom in basso a destra (accanto alla
 finestra quando un racconto o una scheda è aperta) e, nel margine sotto lo zoom, il credito
-«© OpenStreetMap contributors». Su telefono: in basso a sinistra, dal basso
-verso l'alto, «Luoghi» e «Fonti e licenze», le scelte della luce, il riquadro Aria; lo zoom in
-basso a destra; il credito OpenStreetMap in alto a destra, sotto gli strati; con il foglio dal basso aperto, luce, Aria e zoom si nascondono. Le scelte della
+«© OpenStreetMap contributors». Tra 720 e 819 px di larghezza, con un racconto o una scheda
+aperta, lo zoom va sopra Aria, meteo e luce: la colonna in alto lascia libera anche la sua fila
+(44 px più 8) e, se non basta il posto, scorre. Su telefono: in basso a sinistra, dal basso
+verso l'alto, «Luoghi» e «Fonti e licenze», le scelte della luce, la riga del meteo, il
+riquadro Aria; lo zoom in basso a destra; il credito OpenStreetMap in alto a destra, sotto gli strati; con il foglio dal basso aperto, luce, meteo, Aria e zoom si nascondono. Su
+telefono coricato, o in una finestra stretta (sotto 720 px) e bassa (fino a 23em, circa 368 px
+con il testo normale), la riga del meteo si toglie: con la riga il gruppo in basso arriverebbe
+sopra gli strati. La scheda «Meteo adesso» resta nell'elenco «Luoghi» e la mappa disegna il
+meteo lo stesso. Le scelte della
 luce sono un gruppo di scelte esclusive (`role="radiogroup"`, «Luce della mappa»): Tab entra, le
 frecce cambiano scelta. Ogni scelta è alta almeno 44 px, come gli altri comandi sulla mappa; su
 telefono il gruppo prende tutta la larghezza che resta accanto allo zoom. Se la finestra è larga
-ma bassa (sotto 36em di altezza: la soglia cresce con il testo) Aria e luce si spostano accanto
-alla colonna di sinistra; sopra quella soglia la colonna in alto non si sovrappone ad Aria e
-luce e, se manca il posto, scorre.
+ma bassa (sotto 39em di altezza, circa 623 px con il testo normale: la soglia cresce con il
+testo) Aria, meteo e luce si spostano accanto alla colonna di sinistra; sopra quella soglia la
+colonna in alto non si sovrappone ad Aria, meteo e luce e, se manca il posto, scorre.
 
 Il credito della mappa (classe `.credito-mappa`, dentro `.controlli`; testo e indirizzo nelle
 costanti `TESTO_CREDITO_OSM` e `URL_CREDITO_OSM` di `src/ui/index.ts`) è una riga piccola con
@@ -431,6 +524,12 @@ il link a `https://www.openstreetmap.org/copyright`, che si apre in una nuova sc
 visibile in ogni luce, su fondo di carta chiara, finché si vede la mappa. Su telefono, con il
 foglio di un racconto aperto, il credito è coperto quasi del tutto dal foglio, insieme alla
 mappa, e torna in vista alla chiusura. Il credito con il link è anche in «Fonti e licenze».
+Accanto, dopo « · », c'è il credito di Open-Meteo, «Dati meteo: Open-Meteo.com»
+(`TESTO_CREDITO_METEO`), con il link a `https://open-meteo.com/`: lo crea la riga del meteo
+(`credito` di `creaMeteoBreve`, classe `.credito-meteo`) e si vede solo mentre la lettura in
+corso usa i dati del modello (`fonti` contiene `open-meteo`), anche quando la riga del meteo è
+nascosta; prima della prima lettura, con la sola stazione e quando la lettura non riesce non
+c'è. Su telefono va a capo, sotto il credito OpenStreetMap, senza il « · ».
 
 Il riquadro **Aria** legge `leggiAria()`. Per prima cosa scrive il giudizio a parole, con il
 tondo colorato: «Aria buona · ieri» (dopo due o tre giorni la data al posto di «ieri»; oltre i
@@ -439,9 +538,11 @@ misura (PM10 se c'è, altrimenti la prima misura valida). In fondo, piccolo, «D
 giudizio del sito»; quando c'è anche la data della fotografia la riga si accorcia in «Dati ARPAV
 · foto del 15 nov», per stare su una riga sola (di chi è il giudizio resta nel suggerimento e
 nel testo per i lettori di schermo). Con il giudizio il riquadro ha tre righe ed è alto circa
-66 px; con la luce il gruppo in basso è alto circa 126 px. Lo spazio riservato al gruppo è una
-sola variabile CSS, `--gruppo-basso` (8.5rem): la usano la colonna in alto, lo zoom quando va
-sopra il gruppo e l'aiuto dei tasti. Se i dati non bastano per il giudizio il riquadro resta
+66 px; con la riga del meteo e la luce il gruppo in basso è alto circa 178 px. Lo spazio
+riservato al gruppo è una sola variabile CSS, `--gruppo-basso` (11.75rem, 188 px con il testo
+normale): la usano la colonna in alto, lo zoom quando va sopra il gruppo e l'aiuto dei tasti. Lo
+spazio resta riservato anche quando la riga del meteo è nascosta, così nulla si sposta quando
+arriva. Se i dati non bastano per il giudizio il riquadro resta
 com'era: «Aria · ARPAV» e sotto il valore. La data della fotografia («foto del ...») compare se la fotografia ha
 più di 3 giorni oppure se la misura non ha una data propria. Una data di un altro anno porta
 anche l'anno. L'attribuzione per intero («Fonte: ARPAV,
@@ -454,6 +555,27 @@ del giorno segnata (riquadro e data, non solo colore), le avvertenze con i link 
 le ultime misure arrivate, senza etichetta. Se il file non arriva scrive «Aria: dato non
 disponibile». Al clic apre la scheda della stazione dell'aria (il punto di
 tipo `aria` degli strati), senza spostare la mappa e senza accendere lo strato.
+
+La riga **Meteo** (`creaMeteoBreve` in `src/ui/meteoBreve.ts`) sta tra il riquadro Aria e la
+luce, con la stessa carta, alta almeno 44 px: «METEO» piccolo e poi «4 °C · nebbia»
+(`testoMeteoBreve` in `src/ui/aiuti.ts`: temperatura all'intero, mai «-0 °C», e la parola di
+`descrizione`; senza temperatura solo la parola, senza parola solo la temperatura). Resta
+nascosta finché non arriva la prima lettura, e torna nascosta se una rilettura non riesce. È un
+bottone: al clic apre la scheda **Meteo adesso** (`creaSchedaMeteo`), che si apre anche dalla
+voce omonima del gruppo «Dati e servizi» dell'elenco «Luoghi» (la trova anche la ricerca, con
+parole come «nebbia», «neve», «tempo»). Come per gli avvisi, all'apertura l'interfaccia lancia
+`ba:punto` con `detail: { id: 'meteo-adesso' }`. Le fonti in breve (`NOTA_METEO`) stanno nel
+suggerimento al passaggio del mouse e nel testo per i lettori di schermo; il link a Open-Meteo
+sta nel credito della mappa, l'attribuzione per intero, con i link e la licenza, nella scheda.
+La scheda (`riquadroMeteo` in `src/ui/adesso.ts`) mostra: la parola del cielo, la temperatura,
+le righe «Pioggia o neve in 15 minuti, fino alle 09:50» (la neve contata come acqua;
+l'ora è la fine dei 15 minuti, `quandoPrecipitazione`; solo se ARPAV ha risposto e ha misurato
+più di 0 mm), «Vento» (km/h e da dove viene, `testoVento`) e «Umidità», l'ora del dato, gli
+avvisi (una fonte sola; i valori che vengono dal modello perché alla stazione manca una misura
+recente; senza il modello, la neve dedotta dalla temperatura), la nota su che cosa è misurato
+e che cosa è stimato, e i link alle due fonti e alla licenza CC BY 4.0. La riga manda alla
+mappa (`alCambioMeteo`) ogni stato nuovo, e `null` se la lettura non riesce; uno stato uguale
+al precedente non si rimanda.
 
 Treni e avvisi non cambiano questa interfaccia. Il riquadro «Prossimi treni» sta nella scheda
 del punto di tipo `stazione` (al massimo 8 treni, divisi in Partenze, transiti compresi, e
@@ -473,6 +595,29 @@ export function leggiAria(): Promise<DatiAria>;           // aria.json: la più 
 export function giudizioAria(dati: Pick<DatiAria, 'serie'> | null | undefined): GiudizioAria | null;
 export function leggiTreni(): Promise<LetturaTreni>;     // feed BusOne + tabella stazioni; in memoria 2 minuti; rifiuta se la rete fallisce o il feed è malformato
 export function leggiAvvisi(): Promise<DatiAvvisi>;       // avvisi.json: la più recente tra GitHub e la copia del sito
+export function leggiMeteo(): Promise<LetturaMeteo>;     // ARPAV + Open-Meteo insieme; in memoria 10 minuti; rifiuta solo se mancano tutte e due
+export const URL_METEO_ARPAV: string;
+export const URL_METEO_OPEN_METEO: string;
+export { METEO_DI_PROVA };                                // le letture finte di ?meteo= (solo in sviluppo)
+```
+
+Il meteo usa i tipi di `src/types.ts`: `StatoMeteo` (quello che serve alla mappa: `cielo`,
+`precipitazione`, `intensita` da 0 a 3, `temporale`, `ventoMs`, `ventoDa` in gradi da dove
+viene o null) e `LetturaMeteo` (lo stato più `temperatura`, `precipitazione15Min` misurata da
+ARPAV con la fine dei suoi 15 minuti `quandoPrecipitazione`, `umidita`, `descrizione`, `fonti`,
+`quando` e `dalModello`, i valori della stazione che questa volta vengono dal modello; i numeri
+sono null quando nessuna fonte li dà). `src/live/meteo.ts` contiene la parte pura, con test:
+
+```ts
+export function interpretaArpavMeteo(risposta: unknown, adesso: Date): LetturaArpavMeteo | null; // null se la lettura è vecchia; lancia se la forma è diversa
+export function interpretaOpenMeteo(risposta: unknown): LetturaOpenMeteo;                       // lancia se manca `current`, l'ora o il fuso
+export function combinaMeteo(arpav: LetturaArpavMeteo | null, om: LetturaOpenMeteo | null): LetturaMeteo; // lancia se mancano tutte e due
+export function intensitaDaMm(mm: number | null): Intensita;
+export function cieloDaNuvole(percento: number): Cielo;
+export function descrizioneMeteo(stato: StatoMeteo, cieloNoto = true): string;
+export const ETA_MASSIMA_ARPAV_MS: number;                // 90 minuti
+export const TEMPERATURA_NEVE_SENZA_MODELLO: number;      // 0,5 °C: senza il modello, con la stazione a questa temperatura o meno ciò che cade è neve
+export const METEO_DI_PROVA: Record<string, LetturaMeteo>;
 ```
 
 `src/live/treni.ts` contiene la parte pura, con test:
@@ -493,8 +638,10 @@ solo quando porta ancora con sé la fermata di Bassano e il suo orario: nel feed
 - `main.ts` scarica `data/base.json`, `data/strati.json` e `landmarks/indice.json` da
   `import.meta.env.BASE_URL` e importa le storie con `import.meta.glob`. Vite usa `base: './'`.
 - Scarica anche `data/lampioni.json`, ma senza pretenderlo: se manca o è rovinato la mappa parte
-  lo stesso. Passa `lampioni` a `creaMappa` e collega `alCambioLuce` a `mappa.impostaLuce`. La
-  mappa va creata prima dell'interfaccia, perché la prima chiamata arriva dentro `creaUI`.
+  lo stesso. Passa `lampioni` a `creaMappa` e collega `alCambioLuce` a `mappa.impostaLuce` e
+  `alCambioMeteo` a `mappa.impostaMeteo`. La mappa va creata prima dell'interfaccia, perché la
+  prima chiamata arriva dentro `creaUI`. La rilettura del meteo la tiene l'interfaccia:
+  `ui.distruggi()` la ferma.
 - Clic sulla mappa: `{storia}` apre il racconto, `{punto}` la scheda, `null` non fa nulla.
 - Fuori dall'interfaccia `UI`: a ogni `apriStoria` l'interfaccia lancia su `radice` l'evento
   `ba:storia` (`detail: { id }`); `main.ts` lo usa per chiamare `mappa.evidenzia(id)`, così il
@@ -741,6 +888,59 @@ La mappa ha qualche movimento, solo decorativo (logica pura in `src/map/animazio
   si risveglia solo quando serve (`prossimoMovimento`). Lontano da acqua, piazze, strade e
   binari non si ridisegna nulla.
 
+### Meteo sulla mappa
+
+La mappa disegna il meteo che riceve da `impostaMeteo` (vedi «Dati live», «Meteo»). La logica
+pura sta in `src/map/meteo.ts`, con test; i colori stanno nella tavolozza di ogni luce
+(`Palette.meteo`: `velo`, `nebbia`, `ombre`, `pioggia`, `neve`, ognuno con colore e
+trasparenza). Gocce, fiocchi e nuvole sono disegnati da noi: seguono i dati, ma non sono una
+misura, e «Fonti e licenze» lo dice.
+
+- **Che cosa cade** (`cheCosaCade`): una regola sola per velo, particelle e `data-meteo`. Il
+  temporale è pioggia forte (intensità 3), senza lampi; con la pioggia o la neve l'intensità è
+  almeno 1.
+- **Cielo coperto**: un velo solo su tutto lo schermo (un `fillRect`, fusione normale), dopo i
+  tasselli e prima di nomi e segnaposto, che restano netti. Vale con il cielo coperto e ogni
+  volta che cade qualcosa, più fitto con l'intensità (`forzaVelo`), mai oltre il 50% di
+  opacità.
+- **Nebbia**: un riempimento su tutto lo schermo più una sfumatura (un'immagine di 4 x 256
+  pixel preparata una volta e stirata sullo schermo), più fitta in alto, dove la città è più
+  lontana.
+- **Ombre delle nuvole**: solo con il cielo poco nuvoloso (circa 3 celle su 10) o nuvoloso
+  (circa 7 su 10). Stanno su una griglia grande del mondo (lato 520 unità isometriche, circa
+  650 m), con posizioni fisse per cella date da un numero calcolato (niente `Math.random`); ogni
+  nuvola è tre macchie morbide prese da una sola immagine. Si disegnano dopo la mano
+  d'acquerello e prima del banco di nuvole del bordo. Scivolano con il vento, da 2 a circa 9 m/s
+  sul terreno (`derivaOmbre`); senza la direzione del vento vanno verso est. Sfumano
+  allontanandosi e sotto zoom 0,08 non si vedono più (`ZOOM_OMBRE`).
+- **Pioggia e neve**: una tela a parte, creata la prima volta che cade qualcosa e messa subito
+  dopo il canvas della mappa: `aria-hidden`, `pointer-events: none`, stessa posizione e stessa
+  densità di pixel, con gli stili impostati dal codice (`elemento.style`, permesso dalla
+  Content-Security-Policy). Ha un ciclo `requestAnimationFrame` suo, a circa 30 fotogrammi al
+  secondo, e non fa mai ridisegnare la mappa. Gocce e fiocchi per milione di pixel: pioggia 420,
+  900, 1500, neve 380, 760, 1200 secondo l'intensità, al massimo 2400 gocce (`MASSIMO_GOCCE`) e
+  1600 fiocchi (`MASSIMO_FIOCCHI`). La pioggia si inclina con il vento, passato per la
+  proiezione isometrica (vento da nord o da ovest verso destra, da est o da sud verso sinistra),
+  fino a 25 gradi con 12 m/s; senza la direzione del vento cade dritta. I fiocchi hanno tre
+  misure (1,8, 2,8 e 4 px) e un filo d'ombra, perché si vedano anche sulla carta chiara. I
+  colori seguono la luce in corso. Ogni particella riparte dall'alto in una colonna nuova, presa
+  a caso in una fascia larga quanto lo schermo più un margine per lato (la goccia di traverso,
+  più 2 px; due raggi per il fiocco). Il vento e l'ondeggiare dei fiocchi la spostano di lato
+  dentro la fascia: chi esce da un lato rientra dall'altro mentre è tutta fuori vista. Così,
+  con o senza vento, sullo schermo restano quasi tutte.
+- **Quando si muove**: le ombre delle nuvole usano `StatoDisegno.tempo`, come le altre
+  animazioni. Con un'ombra in vista la mappa si ridisegna al più ogni 250 ms
+  (`INTERVALLO_OMBRE_MS`; se acqua o treni chiedono di più, vale il loro passo); senza ombre in
+  vista si ricontrolla ogni 2 secondi (`CONTROLLO_OMBRE_MS`), perché un'ombra può entrare. La
+  tela di pioggia e neve gira solo mentre cade qualcosa, la pagina si vede e chi guarda non ha
+  chiesto meno movimento. Con `prefers-reduced-motion` le ombre stanno ferme, il cambio di
+  meteo non ha dissolvenza e pioggia e neve diventano un'immagine ferma con circa il 40% delle
+  particelle (`QUOTA_FERMA`), rifatta dopo un cambio di luce o di misura. Con la pagina nascosta
+  la tela si svuota e si nasconde. La tela segue gli stessi ascolti della mappa
+  (`visibilitychange` e la preferenza sul movimento).
+- **Cambio di meteo**: la stessa dissolvenza breve del cambio di luce. Con `null` velo, nebbia,
+  ombre e particelle spariscono.
+
 ### Tasselli dipinti (prova)
 
 Facoltativi e spenti. Non basta che esista `public/tasselli/indice.json`: i tasselli si
@@ -815,7 +1015,7 @@ restano a 60 al secondo prima e dopo e il tempo di disegno nel codice non cambia
   `index.html` (vedi «Avvio»).
 - **Intestazioni di sicurezza** (`vercel.json`): `X-Content-Type-Options`, `Referrer-Policy`,
   `Permissions-Policy` e una Content-Security-Policy. Indirizzi esterni permessi:
-  `api.arpa.veneto.it`, `proxy.busone.app` e `raw.githubusercontent.com` per i dati; `commons.wikimedia.org` e
+  `api.arpa.veneto.it`, `api.open-meteo.com`, `proxy.busone.app` e `raw.githubusercontent.com` per i dati; `commons.wikimedia.org` e
   `*.wikimedia.org` per immagini e audio; `www.youtube-nocookie.com` per i video. Una fonte
   esterna nuova va aggiunta anche lì, altrimenti il browser la blocca. Il sito non si può
   incorporare in una cornice su altri siti (`frame-ancestors 'self'`). Gli stili vengono solo
@@ -858,7 +1058,11 @@ restano a 60 al secondo prima e dopo e il tempo di disegno nel codice non cambia
 Il dettaglio è nel file `NOTICE`. Il codice è sotto licenza MIT. Dati in `public/data/` e in
 `scripts/landmark/plan/` con le licenze delle fonti: OpenStreetMap ODbL 1.0 («© OpenStreetMap
 contributors»); ARPAV con attribuzione (CC BY 4.0 dichiarata per i file XML, non dichiarata in
-modo esplicito per l'idrometro); treni BusOne (busone.app) e Trenitalia, uso non commerciale di
+modo esplicito per l'idrometro; per la stazione meteo di Bassano, letta in diretta, la pagina
+dei meteogrammi indica CC BY 3.0, vedi «Punti aperti»); meteo
+Open-Meteo (modello ICON-D2 del servizio meteorologico tedesco DWD) con licenza CC BY 4.0, con il
+link a `https://open-meteo.com/` accanto ai dati (nel credito della mappa e nella scheda «Meteo
+adesso»), da un'API gratuita solo per usi non commerciali; treni BusOne (busone.app) e Trenitalia, uso non commerciale di
 privati ed enti non profit; avvisi CCISS e Vi.abilità con licenza non dichiarata, solo citazioni
 brevi con link. Testi dei racconti (`content/`), illustrazioni (`public/landmarks/`),
 documentazione e le due immagini del progetto (`public/anteprima.jpg`,
@@ -869,16 +1073,24 @@ autori, con la licenza di ciascun file.
 ## Punti aperti
 
 Il sito è pubblicato con tutte le fonti accese (treni BusOne, avvisi CCISS e Vi.abilità,
-Brenta e aria ARPAV), con attribuzione e link, ma senza conferme scritte delle fonti. Le
+Brenta e aria ARPAV), con attribuzione e link, ma senza conferme scritte delle fonti. Lo stesso
+vale per il meteo (stazione ARPAV di Bassano e Open-Meteo): mancano conferme scritte di
+tutte e due. Le
 domande della ricerca stanno in `open_questions` di `ricerca/ricerca-verificata-2026-11-14.json`,
 una fotografia degli appunti di ricerca che non viene aggiornata: alcune sono già
 risolte.
 
 Permessi e licenze:
 
-- ARPAV: manca una conferma scritta per l'uso continuo dell'API della Brenta e per la licenza
-  dei dati (idrometro e file JSON dell'aria). Il fuso orario delle date ARPAV non è dichiarato:
-  l'ora mostrata potrebbe sbagliare di un'ora.
+- ARPAV: manca una conferma scritta per l'uso continuo dell'API della Brenta e della stazione
+  meteo di Bassano e per la licenza dei dati (idrometro, stazione meteo e file JSON dell'aria).
+  La licenza non è scritta in modo coerente: la pagina dei meteogrammi indica CC BY 3.0, le
+  altre pagine open data CC BY 4.0. Il dubbio vale anche per la Brenta, che usa lo stesso
+  servizio (`meteo_meteogrammi_tabella`). Il fuso orario delle date ARPAV non è dichiarato: si assume
+  UTC+1, quindi l'ora mostrata, e con l'ora legale anche il controllo dei 90 minuti, potrebbero
+  sbagliare di un'ora.
+- Open-Meteo: manca una conferma scritta. L'API gratuita vale solo per usi non commerciali: se
+  il progetto cambiasse natura servirebbe il piano a pagamento o un accordo.
 - CCISS e Vi.abilità: nessuna delle due dichiara una licenza di riuso e manca una conferma
   scritta. Il sito riporta solo citazioni brevi con link.
 - BusOne: i termini d'uso e la licenza dei dati di Trenitalia vanno riletti alla fonte. Se un
@@ -888,6 +1100,21 @@ Permessi e licenze:
 - Testi dei racconti, illustrazioni e documentazione non hanno ancora una licenza aperta (vedi
   `NOTICE`, punto 3). Se se ne sceglie una va scritta in `NOTICE`, nel README, qui in
   «Licenze» e nella pagina «Fonti e licenze» (`src/ui/fonti.ts`).
+
+Meteo:
+
+- che `PREC` di ARPAV sia la pioggia di ogni passo da 5 minuti, e non un totale che cresce, non
+  è verificato: nei 2,4 giorni guardati il 10/12/2026 tutte le righe erano 0,0. Va ricontrollato
+  in un giorno di pioggia;
+- un pluviometro può segnare 0 mm mentre nevica: siccome la pioggia misurata da ARPAV decide se
+  cade qualcosa, una nevicata vera può non comparire sulla mappa;
+- la copertura nuvolosa e i codici del modello sono stati guardati su un solo campione;
+- `quando` è l'ora del dato più recente tra le due fonti: la scheda può dire «ore 10:30»
+  (modello) mentre la temperatura è quella misurata da ARPAV alle 10:10;
+- un cambio di vento sposta tutte le ombre delle nuvole in un colpo (lo spostamento è velocità
+  per tempo dell'orologio): lo nasconde solo la dissolvenza;
+- con il cielo poco nuvoloso o nuvoloso, finché un'ombra è in vista, la mappa intera si
+  ridisegna ogni 250 ms; il costo per fotogramma non è stato misurato.
 
 Aria: il giudizio a parole non è ancora stato confrontato con quello ufficiale di ARPAV. Va
 fatto in un giorno feriale, quando un giorno validato cade dentro le 48 ore di ozono (vedi
