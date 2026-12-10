@@ -189,6 +189,10 @@ describe('gioco: i testi della scheda', () => {
     expect(testoProssimo(dati, presi([...visibili, ...nascosti.slice(0, 10)]))).toBe('Per diventare «Bassanese doc» manca 1 timbro, in un luogo nascosto.');
     expect(testoProssimo(dati, presi([...visibili, ...nascosti]))).toBe('Hai timbrato tutti i luoghi.');
   });
+  it('ogni oggetto ha il suo disegno', () => {
+    const sorgente = readFileSync('src/ui/gioco.ts', 'utf8');
+    for (const o of dati.oggetti) expect(sorgente.includes(`${o.id.includes('-') ? `'${o.id}'` : o.id}: '`), o.id).toBe(true);
+  });
   it('dice quanto si è lontani', () => {
     expect(testoLontano(42)).toBe('Sei a circa 42 metri dal punto. Avvicinati e riprova.');
   });

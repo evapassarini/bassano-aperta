@@ -5,7 +5,7 @@ import {
   ASCOLTO_MASSIMO, ASCOLTO_MINIMO, CHIAVE_TIMBRI, conta, decidi, leggiTimbri, livello, oggettiRaccolti, prossimoLivello, scriviTimbri, timbra,
   type DatiGioco, type Esito, type Lettura, type LuogoGioco, type Timbri,
 } from '../gioco/regole';
-import { el, idUnico, linkEsterno } from './dom';
+import { el, idUnico, linkEsterno, svg } from './dom';
 
 export const NOME_GIOCO = 'Quanto sei bassanese?';
 export const SOTTO_GIOCO = 'Timbra i luoghi quando ci sei davanti';
@@ -44,7 +44,7 @@ export interface SchedaGioco {
 }
 
 export const TESTI_GIOCO = {
-  come: 'Vai in un luogo, apri questa pagina e tocca «Sono qui»: se sei abbastanza vicino prendi il timbro. I luoghi nascosti non sono sulla mappa: c’è solo un indizio.',
+  come: 'Vai in un luogo, apri questa pagina e tocca «Sono qui»: se sei abbastanza vicino prendi il timbro. Dei luoghi nascosti c’è solo un indizio: il nome lo scopri sul posto.',
   riservatezza:
     'I timbri restano su questo telefono: non c’è un account e non mandiamo niente a un server. La posizione si legge solo quando tocchi «Sono qui» e non viene salvata. I timbri valgono per questo indirizzo del sito.',
   cerco: 'Cerco la tua posizione…',
@@ -54,6 +54,31 @@ export const TESTI_GIOCO = {
   assente: 'Questo browser non dà la posizione: da qui non si può timbrare.',
   memoria: 'Luogo della memoria: dà il timbro, senza oggetti.',
 } as const;
+
+/** I disegni degli oggetti: tratti semplici in un riquadro di 24. */
+const DISEGNI_OGGETTI: Record<string, string> = {
+  'mezzo-e-mezzo': 'M7 4h10l-1.2 15a1.5 1.5 0 0 1-1.5 1.4H9.7a1.5 1.5 0 0 1-1.5-1.4zM7.5 10h9M14 4l3-2.5M11 13.5h2',
+  asparago: 'M12 21V9M12 9c-2-1.5-2-4.5 0-6.5c2 2 2 5 0 6.5zM12 13l-2-1.5M12 16l2-1.5M12 19l-2-1.5',
+  broccolo: 'M12 21v-7M9 14h6M7 13a3 3 0 0 1 .5-5.9A3.5 3.5 0 0 1 12 4.5a3.5 3.5 0 0 1 4.5 2.6A3 3 0 0 1 17 13z',
+  sgalmare: 'M3 16c0-3 2-5 5-5c2 0 3 1.5 6 1.5h4a3 3 0 0 1 3 3V17H3zM3 17v2.5h6V17M15 17v2.5h6V17',
+  ceramica: 'M9 3h6M10 3v3c-3 1.5-4.5 4-4.5 7c0 3.5 2 6.5 4 8h5c2-1.5 4-4.5 4-8c0-3-1.5-5.5-4.5-7V3M7 12.5h10',
+  'stampa-remondini': 'M5 4h14v16H5zM8 8h8v5H8zM8 16h8M8 18h5',
+  alambicco: 'M6 21h6M9 21v-3M5 18h8c1-2 1-5-1-7V8H6v3c-2 2-2 5-1 7zM6 8c0-2 1.5-3.5 3-3.5S12 6 12 8M12 6.5h5c2 0 3 1.5 3 3.5v8',
+  zattera: 'M3 16h18M3 19h18M5 16v3M10 16v3M15 16v3M19 16v3M12 16V5M12 6l6 4h-6',
+  pennello: 'M4 20c0-2.5 1.5-4 3.5-4L18 5.5a1.5 1.5 0 0 1 2 2L9.5 18c0 1.5-2 2-5.5 2zM7.5 16l2 2',
+  'cappello-alpino': 'M3 17c3 1.5 15 1.5 18 0c-1-1-2.5-1.5-4-1.5C16 11 14.5 8.5 12 8.5S8 11 7 15.5C5.5 15.5 4 16 3 17zM15 9.5L19 3',
+  stemma: 'M5 4h14v8c0 4-3 7-7 9c-4-2-7-5-7-9zM10 17v-7h4v7M10 10V8h1v1h2V8h1v2',
+};
+
+function disegnoOggetto(id: string): SVGElement | null {
+  const d = DISEGNI_OGGETTI[id];
+  if (!d) return null;
+  return svg(
+    'svg',
+    { class: 'gioco-oggetto-disegno', viewBox: '0 0 24 24', width: 36, height: 36, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' },
+    svg('path', { d }),
+  );
+}
 
 export function testoLontano(metri: number): string {
   return `Sei a circa ${metri} metri dal punto. Avvicinati e riprova.`;
@@ -132,7 +157,8 @@ export function creaSchedaGioco(opzioni: OpzioniGioco): SchedaGioco {
         timbri = timbra(timbri, luogo.id, giornoDi(adesso()));
         salva();
         const dopo = livello(dati, timbri);
-        messaggi.set(luogo.id, dopo.id !== prima.id ? `${TESTI_GIOCO.preso} Ora sei «${dopo.nome}».` : TESTI_GIOCO.preso);
+        // In un luogo della memoria si dice solo che il timbro è preso.
+        messaggi.set(luogo.id, dopo.id !== prima.id && !luogo.memoria ? `${TESTI_GIOCO.preso} Ora sei «${dopo.nome}».` : TESTI_GIOCO.preso);
       } else if (testo) messaggi.set(luogo.id, testo);
       disegna(luogo.id);
     };
@@ -157,7 +183,11 @@ export function creaSchedaGioco(opzioni: OpzioniGioco): SchedaGioco {
     // Il GPS può mandare una lettura sola: si rivaluta anche a tempo, non solo a ogni lettura.
     const primaSveglia = setTimeout(() => valuta(ASCOLTO_MINIMO), ASCOLTO_MINIMO);
     const sveglia = setTimeout(() => valuta(ASCOLTO_MASSIMO), ASCOLTO_MASSIMO);
-    ferma = () => chiudi(null);
+    // Se si tocca «Sono qui» su un altro luogo, questo smette di cercare e il suo messaggio sparisce.
+    ferma = () => {
+      messaggi.delete(luogo.id);
+      chiudi(null);
+    };
   }
 
   function voce(luogo: LuogoGioco, inAscolto: boolean): HTMLElement {
@@ -213,8 +243,13 @@ export function creaSchedaGioco(opzioni: OpzioniGioco): SchedaGioco {
         el(
           'li',
           { class: 'gioco-oggetto', 'data-oggetto': oggetto.id },
-          el('span', { class: 'gioco-oggetto-nome' }, quanti > 1 ? `${oggetto.nome} × ${quanti}` : oggetto.nome),
-          el('span', { class: 'gioco-oggetto-testo' }, oggetto.testo),
+          disegnoOggetto(oggetto.id),
+          el(
+            'div',
+            { class: 'gioco-oggetto-testi' },
+            el('span', { class: 'gioco-oggetto-nome' }, quanti > 1 ? `${oggetto.nome} × ${quanti}` : oggetto.nome),
+            el('span', { class: 'gioco-oggetto-testo' }, oggetto.testo),
+          ),
         ),
       );
     }

@@ -3183,8 +3183,8 @@ button.meteo-breve:hover {
 
 .gioco-oggetto {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  gap: 12px;
   padding: 10px 0;
   border-bottom: 1px solid var(--foglio-ombra);
 }
@@ -3202,4 +3202,17 @@ button.meteo-breve:hover {
 
 .gioco-riservatezza {
   margin-top: 20px;
+}
+
+.gioco-oggetto-disegno {
+  flex: none;
+  margin-top: 2px;
+  color: var(--cotto-scuro);
+}
+
+.gioco-oggetto-testi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
