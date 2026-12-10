@@ -1,5 +1,6 @@
 // Interfaccia sopra la mappa: testata, strati, elenco dei luoghi, luce della mappa, aria,
-// meteo, finestra-racconto, scheda dei punti, fonti e licenze. DOM a mano, nessun framework.
+// meteo, finestra-racconto, scheda dei punti, giro «Scopri Bassano», fonti e licenze. DOM a
+// mano, nessun framework.
 
 import type { DatiStrati, IdStrato, LonLat, Luce, Media, Punto, StatoMeteo, Storia } from '../types';
 import { metriInLonLat } from '../map/proiezione';
@@ -23,6 +24,8 @@ import { creaAriaBreve } from './ariaBreve';
 import { creaSchedaAvvisi } from './avvisi';
 import { el, icona, idUnico, linkEsterno, segnoStrato, soli } from './dom';
 import { creaFonti } from './fonti';
+import { NOME_GIRO, sottoGiro, tappaDopo, tappaPrima, tappaValida, tappeDelGiro } from './giro';
+import { creaFineGiro, creaInizioGiro, creaTappaGiro } from './giroSchede';
 import { creaSelettoreLuce } from './luce';
 import { creaMeteoBreve, creaSchedaMeteo } from './meteoBreve';
 import { creaRacconto, creditiMedia } from './racconto';
@@ -55,6 +58,11 @@ export interface OpzioniUI {
 export interface UI {
   apriStoria(id: string): void;
   apriPunto(punto: Punto): void;
+  /**
+   * Apre il giro «Scopri Bassano»: la schermata iniziale, oppure la tappa indicata (l'indice
+   * parte da zero). Se nessuna tappa si può mostrare non fa nulla.
+   */
+  apriGiro(tappa?: number): void;
   chiudi(): void;
   /**
    * Ferma ciò che l'interfaccia tiene acceso fuori da `radice`: il controllo dell'ora di
@@ -65,6 +73,8 @@ export interface UI {
 }
 
 const STRATI: IdStrato[] = ['cultura', 'ambiente', 'mobilita'];
+/** Le schermate del giro «Scopri Bassano»: è anche il valore di `data-giro` sulla finestra. */
+type SchermataGiro = 'inizio' | 'tappa' | 'fine';
 const ACCESI_ALL_AVVIO: Record<IdStrato, boolean> = { cultura: true, ambiente: false, mobilita: false };
 
 /** Il credito che resta sempre scritto sulla mappa, con il link alla pagina del copyright. */
@@ -245,10 +255,29 @@ export function creaUI(opzioni: OpzioniUI): UI {
     { type: 'button', class: 'bottone-tondo', 'aria-label': "Chiudi l'elenco dei luoghi" },
     icona('chiudi', 20),
   );
+  // Il giro «Scopri Bassano»: le tappe che si possono mostrare. Senza tappe la voce non c'è.
+  const tappe = tappeDelGiro(storie);
+  const voceGiro =
+    tappe.length > 0
+      ? el(
+          'button',
+          { type: 'button', class: 'elenco-giro' },
+          el(
+            'span',
+            { class: 'elenco-giro-testi' },
+            el('span', { class: 'elenco-giro-nome' }, NOME_GIRO),
+            el('span', { class: 'elenco-giro-sotto' }, sottoGiro(tappe.length)),
+          ),
+          icona('avanti', 18),
+        )
+      : null;
+  voceGiro?.addEventListener('click', () => apriGiro());
   const elenco = el(
     'nav',
     { class: 'elenco', id: idElenco, 'aria-label': 'Luoghi e temi', hidden: true },
     el('div', { class: 'elenco-testata' }, el('h2', null, 'Luoghi'), chiudiElencoBottone),
+    // In cima, prima della ricerca: resta in vista anche mentre si cerca.
+    voceGiro ? el('div', { class: 'elenco-in-cima' }, voceGiro) : null,
     el(
       'div',
       { class: 'cerca' },
@@ -458,10 +487,19 @@ export function creaUI(opzioni: OpzioniUI): UI {
   // =========================================================================
   const finestraChiudi = el('button', { type: 'button', class: 'bottone-tondo finestra-chiudi', 'aria-label': 'Chiudi' }, icona('chiudi', 20));
   const finestraCorpo = el('div', { class: 'finestra-corpo' });
+  // In testa alla barra c'è il posto del giro: «Tappa 3 di 10» su una tappa, «Torna al giro»
+  // sulle altre finestre aperte mentre il giro è in corso. Fuori dal giro resta vuoto.
+  const finestraGiro = el('div', { class: 'finestra-giro' });
   const finestra = el(
     'section',
     { class: 'finestra', role: 'dialog', 'aria-modal': 'false', hidden: true },
-    el('div', { class: 'finestra-barra' }, el('span', { class: 'finestra-maniglia', 'aria-hidden': 'true' }), finestraChiudi),
+    el(
+      'div',
+      { class: 'finestra-barra' },
+      finestraGiro,
+      el('span', { class: 'finestra-maniglia', 'aria-hidden': 'true' }),
+      finestraChiudi,
+    ),
     finestraCorpo,
   );
 
@@ -477,13 +515,32 @@ export function creaUI(opzioni: OpzioniUI): UI {
     finestraCorpo.replaceChildren();
   };
 
-  const mostraFinestra = (tipo: 'storia' | 'punto', contenuto: HTMLElement, titolo: HTMLElement, etichettaChiudi: string): void => {
+  /**
+   * Il giro «Scopri Bassano» in corso: la schermata aperta per ultima e la tappa a cui si è
+   * arrivati. null: nessun giro. Comincia con la schermata iniziale e finisce quando la finestra
+   * si chiude; aprire un racconto o una scheda non lo interrompe.
+   */
+  let giro: { schermata: SchermataGiro; tappa: number | null } | null = null;
+
+  /** `delGiro`: la finestra mostra una schermata del giro; `barra` è ciò che va in testa alla barra. */
+  const mostraFinestra = (
+    tipo: 'storia' | 'punto',
+    contenuto: HTMLElement,
+    titolo: HTMLElement,
+    etichettaChiudi: string,
+    delGiro?: { schermata: SchermataGiro; barra?: HTMLElement },
+  ): void => {
     if (!finestraAperta()) {
       const attivo = document.activeElement;
       ritorno = attivo instanceof HTMLElement && attivo !== document.body ? attivo : null;
     }
     svuotaFinestra();
     finestra.dataset.tipo = tipo;
+    // Le schermate del giro sono schede con qualche regola in più nel CSS: lo dice data-giro.
+    if (delGiro) finestra.dataset.giro = delGiro.schermata;
+    else delete finestra.dataset.giro;
+    // Da un racconto o da una scheda aperti durante il giro si torna al giro con un bottone.
+    finestraGiro.replaceChildren(...soli(delGiro ? delGiro.barra : giro ? bottoneTornaAlGiro() : null));
     finestra.setAttribute('aria-labelledby', titolo.id);
     finestraChiudi.setAttribute('aria-label', etichettaChiudi);
     finestraCorpo.append(contenuto);
@@ -531,6 +588,82 @@ export function creaUI(opzioni: OpzioniUI): UI {
     radice.dispatchEvent(new CustomEvent('ba:punto', { detail: { id: 'meteo-adesso' } }));
   }
 
+  // =========================================================================
+  // Giro «Scopri Bassano»: inizio, tappe, fine. Le schermate stanno nella finestra.
+  // =========================================================================
+  const CHIUDI_GIRO = `Chiudi il giro: ${NOME_GIRO}`;
+
+  /**
+   * Chi avvia può ascoltare questo evento: su una tappa accende il luogo sulla mappa, sulle
+   * altre schermate lo spegne, e alla chiusura (`aperto: false`) sa che il giro è finito.
+   */
+  const avvisaGiro = (tappa: number | null): void => {
+    const id = tappa === null ? null : tappe[tappa].storia.id;
+    radice.dispatchEvent(new CustomEvent('ba:giro', { detail: { aperto: giro !== null, tappa, id } }));
+  };
+
+  function mostraInizioGiro(): void {
+    if (tappe.length === 0) return;
+    chiudiElenco(false);
+    giro = { schermata: 'inizio', tappa: giro?.tappa ?? null };
+    const schermata = creaInizioGiro(tappe, giro.tappa, {
+      inizia: () => mostraTappaGiro(0),
+      allaTappa: (indice) => mostraTappaGiro(indice),
+    });
+    mostraFinestra('punto', schermata.nodo, schermata.titolo, CHIUDI_GIRO, { schermata: 'inizio' });
+    avvisaGiro(null);
+  }
+
+  function mostraTappaGiro(indice: number): void {
+    const tappa = tappe[indice];
+    if (!tappa) return;
+    chiudiElenco(false);
+    giro = { schermata: 'tappa', tappa: indice };
+    const prima = tappaPrima(indice);
+    const dopo = tappaDopo(indice, tappe.length);
+    const schermata = creaTappaGiro(tappa, indice, tappe.length, {
+      indietro: () => (prima === null ? mostraInizioGiro() : mostraTappaGiro(prima)),
+      avanti: () => (dopo === null ? mostraFineGiro() : mostraTappaGiro(dopo)),
+      racconto: () => apriStoria(tappa.storia.id),
+      tappe: () => mostraInizioGiro(),
+    });
+    mostraFinestra('punto', schermata.nodo, schermata.titolo, CHIUDI_GIRO, { schermata: 'tappa', barra: schermata.passo });
+    opzioni.alVaiA(tappa.dove);
+    avvisaGiro(indice);
+  }
+
+  function mostraFineGiro(): void {
+    if (tappe.length === 0) return;
+    chiudiElenco(false);
+    giro = { schermata: 'fine', tappa: giro?.tappa ?? null };
+    const schermata = creaFineGiro(tappe.length, storie.length > tappe.length, {
+      ricomincia: () => mostraTappaGiro(0),
+      chiudi: () => chiudi(),
+    });
+    mostraFinestra('punto', schermata.nodo, schermata.titolo, CHIUDI_GIRO, { schermata: 'fine' });
+    avvisaGiro(null);
+  }
+
+  /** «Torna al giro»: riapre la schermata del giro da cui si era usciti. */
+  function riprendiGiro(): void {
+    if (!giro) return;
+    if (giro.schermata === 'tappa' && giro.tappa !== null) mostraTappaGiro(giro.tappa);
+    else if (giro.schermata === 'fine') mostraFineGiro();
+    else mostraInizioGiro();
+  }
+
+  function bottoneTornaAlGiro(): HTMLElement {
+    const bottone = el('button', { type: 'button', class: 'giro-torna' }, icona('indietro', 16), 'Torna al giro');
+    bottone.addEventListener('click', riprendiGiro);
+    return bottone;
+  }
+
+  function apriGiro(tappa?: number): void {
+    const indice = tappaValida(tappa, tappe.length);
+    if (indice === null) mostraInizioGiro();
+    else mostraTappaGiro(indice);
+  }
+
   function chiudi(): void {
     if (!finestraAperta()) return;
     if (lente.open) lente.close();
@@ -538,10 +671,16 @@ export function creaUI(opzioni: OpzioniUI): UI {
     finestra.hidden = true;
     radice.classList.remove('ba-finestra-aperta');
     delete radice.dataset.finestra;
+    // Con la finestra si chiude anche il giro.
+    const eraInGiro = giro !== null;
+    giro = null;
+    delete finestra.dataset.giro;
+    finestraGiro.replaceChildren();
     const meta = ritorno;
     ritorno = null;
     if (meta && meta.isConnected && meta.getClientRects().length > 0) meta.focus({ preventScroll: true });
     else bottoneLuoghi.focus({ preventScroll: true });
+    if (eraInGiro) avvisaGiro(null);
     opzioni.allaChiusura();
   }
   finestraChiudi.addEventListener('click', chiudi);
@@ -593,5 +732,5 @@ export function creaUI(opzioni: OpzioniUI): UI {
     document.removeEventListener('pointerdown', fuoriDallaLuce);
   };
 
-  return { apriStoria, apriPunto, chiudi, distruggi };
+  return { apriStoria, apriPunto, apriGiro, chiudi, distruggi };
 }

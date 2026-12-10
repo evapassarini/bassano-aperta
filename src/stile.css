@@ -235,6 +235,18 @@ body {
   transform: translateY(1px);
 }
 
+/* L'azione principale di una schermata: nel giro, «Inizia», «Avanti», «Chiudi». */
+.bottone-pieno {
+  border-color: var(--inchiostro);
+  background: var(--inchiostro);
+  color: #fffaf0;
+}
+
+.bottone-pieno:hover {
+  border-color: var(--seppia);
+  background: var(--seppia);
+}
+
 .ba a.bottone-link {
   color: var(--inchiostro);
   text-decoration: none;
@@ -863,6 +875,55 @@ button.meteo-breve:hover {
   line-height: 1.2;
 }
 
+/* Il giro «Scopri Bassano»: una voce sola, in cima, prima della ricerca. */
+.elenco-in-cima {
+  padding: 2px 20px 10px;
+}
+
+.elenco-giro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 9px 10px 10px 14px;
+  border: 1px solid var(--bordo);
+  border-radius: 8px;
+  background: var(--foglio-ombra);
+  color: var(--seppia);
+  text-align: left;
+  transition: border-color 0.12s;
+}
+
+.elenco-giro:hover {
+  border-color: var(--bordo-forte);
+}
+
+.elenco-giro-testi {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.elenco-giro-nome {
+  color: var(--inchiostro);
+  font-family: var(--titoli);
+  font-weight: 600;
+  font-size: 1.125rem;
+  line-height: 1.2;
+}
+
+.elenco-giro-sotto {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.elenco-giro .icona {
+  flex: none;
+}
+
 .cerca {
   padding: 4px 20px 14px;
   border-bottom: 1px solid var(--bordo);
@@ -999,6 +1060,14 @@ button.meteo-breve:hover {
   justify-content: flex-end;
   flex: none;
   padding: 6px 6px 0;
+}
+
+/* In testa alla barra, a sinistra: «Tappa 3 di 10» o «Torna al giro». Vuoto, non occupa posto. */
+.finestra-giro {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-right: auto;
 }
 
 .finestra-maniglia {
@@ -1896,6 +1965,212 @@ button.meteo-breve:hover {
   margin-top: 18px;
 }
 
+/* --- Giro «Scopri Bassano»: inizio, tappa, fine ---
+   Sono schede (data-tipo="punto") con in più data-giro sulla finestra. In fondo c'è sempre la
+   riga dei bottoni: resta in vista anche quando il testo scorre. */
+
+/* I due bottoni nella barra della finestra: piccoli da vedere, alti 44 px da toccare.
+   6 px della barra, 6 di margine e 10 di spazio interno: il testo è in linea con la scheda. */
+.giro-passo,
+.giro-torna {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-left: 6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--seppia);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background-color 0.15s;
+}
+
+.giro-passo:hover,
+.giro-torna:hover {
+  background: var(--foglio-ombra);
+  color: var(--inchiostro);
+}
+
+/* Nel racconto il testo comincia più in dentro. */
+.finestra[data-tipo='storia'] .giro-torna {
+  margin-left: 12px;
+}
+
+.finestra[data-giro] .finestra-corpo {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+/* Su una tappa la finestra è alta sempre uguale: «Indietro» e «Avanti» restano dove sono
+   passando da una tappa all'altra. Se la pagina è bassa vale il limite della scheda. */
+.finestra[data-giro='tappa'] {
+  height: 34rem;
+}
+
+.giro {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  padding-top: 2px;
+}
+
+.giro-testa {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.giro-testa-testi {
+  flex: 1;
+  min-width: 0;
+}
+
+.giro-nome {
+  font-family: var(--titoli);
+  font-weight: 600;
+  font-size: 1.5rem;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.giro-sottotitolo {
+  margin-top: 6px;
+  color: var(--seppia);
+  font-family: var(--titoli);
+  font-style: italic;
+  font-size: 1rem;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+/* Lo stesso disegno del racconto, più piccolo, accanto al nome. Misure fisse: il posto è
+   riservato prima che il disegno arrivi. */
+.giro-disegno {
+  display: block;
+  flex: none;
+  width: 96px;
+  height: 80px;
+  object-fit: contain;
+  object-position: center top;
+}
+
+.giro-intro {
+  margin-top: 12px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.giro-intro + .giro-intro {
+  margin-top: 0.75em;
+}
+
+.giro-testo {
+  margin-top: 8px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.giro-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 18px;
+}
+
+.giro-sezione {
+  margin-top: 18px;
+  color: var(--seppia);
+  font-family: var(--titoli);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.0625rem;
+}
+
+.giro-lista {
+  margin: 4px -8px 14px;
+}
+
+.giro-voce {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  text-align: left;
+  transition: background-color 0.12s;
+}
+
+.giro-voce:hover {
+  background: var(--foglio-ombra);
+}
+
+.giro-numero {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--bordo-forte);
+  border-radius: 50%;
+  color: var(--seppia);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.giro-voce-nome {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* La tappa a cui si è arrivati: numero pieno e nome sottolineato, non solo un colore. */
+.giro-voce[aria-current='step'] .giro-numero {
+  border-color: var(--inchiostro);
+  background: var(--inchiostro);
+  color: #fffaf0;
+}
+
+.giro-voce[aria-current='step'] .giro-voce-nome {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+/* La riga dei bottoni in fondo: da bordo a bordo, sopra il testo che scorre. Con poco testo
+   il margine automatico la tiene comunque in fondo alla finestra. */
+.giro-piede {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 8px;
+  margin: auto -22px 0;
+  padding: 12px 22px 16px;
+  border-top: 1px solid var(--bordo);
+  background: var(--foglio);
+}
+
+.giro-piede .bottone {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Inizio e fine non hanno altro tra il testo e i bottoni: un po' di stacco. */
+.giro-fine .giro-testo {
+  margin-bottom: 18px;
+}
+
 /* --- Scheda «Meteo adesso» --- */
 
 .meteo-cielo {
@@ -2649,6 +2924,50 @@ button.meteo-breve:hover {
 
   .fonti-corpo {
     padding: 0 18px 28px;
+  }
+
+  /* Il giro «Scopri Bassano» lascia vedere la mappa: il foglio si ferma a poco più di metà
+     schermo e il testo, se è lungo, scorre sopra la riga dei bottoni. Inizio e tappe hanno la
+     stessa altezza, così il foglio non cambia misura passando da una tappa all'altra. */
+  .finestra[data-giro='inizio'],
+  .finestra[data-giro='tappa'] {
+    height: min(56dvh, 30rem);
+  }
+
+  .finestra[data-giro] .finestra-corpo {
+    padding-bottom: 0;
+  }
+
+  .giro-passo,
+  .giro-torna,
+  .finestra[data-tipo='storia'] .giro-torna {
+    margin-left: 2px;
+  }
+
+  .giro-nome {
+    font-size: 1.375rem;
+  }
+
+  .giro-testa {
+    gap: 12px;
+  }
+
+  .giro-disegno {
+    width: 76px;
+    height: 64px;
+  }
+
+  .giro-intro {
+    margin-top: 10px;
+  }
+
+  .giro-azioni {
+    margin: 14px 0 16px;
+  }
+
+  .giro-piede {
+    margin-inline: -18px;
+    padding: 10px 18px calc(12px + env(safe-area-inset-bottom, 0px));
   }
 }
 

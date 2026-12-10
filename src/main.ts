@@ -8,6 +8,7 @@ import { RIQUADRO } from './types';
 import type { DatiBase, DatiLampioni, DatiStrati, Landmark, LonLat, Punto, Storia } from './types';
 import { leggiAvvisi } from './live';
 import { puntiAvvisi } from './ui/aiuti';
+import { collegaIndirizzoGiro } from './ui/giro';
 import { creaUI } from './ui/index';
 
 const BASE = import.meta.env.BASE_URL;
@@ -185,12 +186,23 @@ async function avvia(): Promise<void> {
       },
     });
 
-    // Ogni volta che si apre una storia (dalla mappa o dall'elenco) il luogo si accende.
-    radice.addEventListener('ba:storia', (evento) => {
-      const id = (evento as CustomEvent<{ id?: string }>).detail?.id;
+    const accendiEvidenza = (id: unknown): void => {
       window.clearTimeout(timerEvidenza);
       evidenzaInUscita = false;
       mappa.evidenzia(typeof id === 'string' ? id : null);
+    };
+    // Ogni volta che si apre una storia (dalla mappa o dall'elenco) il luogo si accende.
+    radice.addEventListener('ba:storia', (evento) => {
+      accendiEvidenza((evento as CustomEvent<{ id?: string }>).detail?.id);
+    });
+    // Nel giro «Scopri Bassano» il luogo di ogni tappa si accende come per un racconto; sulla
+    // schermata iniziale e su quella finale l'alone si spegne. Alla chiusura (`aperto: false`)
+    // ci pensa `allaChiusura`, come per ogni finestra.
+    radice.addEventListener('ba:giro', (evento) => {
+      const dettaglio = (evento as CustomEvent<{ aperto?: boolean; id?: string | null }>).detail;
+      if (!dettaglio?.aperto) return;
+      if (typeof dettaglio.id === 'string') accendiEvidenza(dettaglio.id);
+      else spegniEvidenza();
     });
     // La scheda di un punto senza racconto prende il posto del racconto: l'alone si spegne.
     radice.addEventListener('ba:punto', spegniEvidenza);
@@ -208,6 +220,10 @@ async function avvia(): Promise<void> {
     mappa.mostraStrato('mobilita', false);
 
     avviso?.remove();
+
+    // L'indirizzo «#giro» apre il giro «Scopri Bassano». Si collega per ultimo: gli ascolti qui
+    // sopra ci sono già, e la mappa segue la prima schermata.
+    const scollegaGiro = collegaIndirizzoGiro(window, () => ui.apriGiro());
 
     // I cartelli degli avvisi sulla viabilità: arrivano dopo, senza far aspettare la mappa.
     // Si vedono con lo strato Mobilità, solo dove la città si vede (non sulle nuvole). Si
@@ -231,6 +247,7 @@ async function avvia(): Promise<void> {
     // In sviluppo, quando Vite ricarica questo modulo, mappa e interfaccia vecchie si fermano:
     // senza, resterebbero accesi i loro timer e i loro ascoltatori.
     import.meta.hot?.dispose(() => {
+      scollegaGiro();
       window.clearInterval(timerAvvisi);
       ui.distruggi();
       mappa.distruggi();
