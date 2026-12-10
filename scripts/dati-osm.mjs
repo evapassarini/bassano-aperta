@@ -59,6 +59,15 @@ const TOLLERANZA_EDIFICI = 0.4; // metri, Douglas-Peucker
 const TOLLERANZA_STRADE = 1.5;
 const TOLLERANZA_AREE = 1.5;
 const AREA_MINIMA_EDIFICIO = 12; // m²
+// Aree disegnate a mano, in metri locali (x verso est, y verso nord).
+const AREE_A_MANO = [
+  // la riva alberata tra via Pusterla e la Brenta
+  { t: 'bosco', anello: [[-248, 257], [-230, 254], [-229, 271], [-225, 364], [-229, 378], [-236, 491], [-241, 491], [-242, 471], [-251, 457], [-258, 382], [-255, 354], [-252, 335], [-250, 269]] },
+  // il pendio sotto il Castello, sopra via Pusterla
+  { t: 'bosco', anello: [[-210, 271], [-196, 269], [-184, 291], [-182, 326], [-186, 358], [-210, 358]] },
+  // il giardino a nord di Riva Margnan
+  { t: 'parco', anello: [[-214, 417], [-166, 417], [-166, 433], [-154, 435], [-154, 481], [-215, 483]] },
+];
 const AREA_MINIMA = { acqua: 15, parco: 60, bosco: 150, prato: 120, piazza: 40, coltivo: 400 };
 const RAGGIO_CENTRO = 400; // metri da Piazza Libertà: centro storico, edifici più alti
 const RAGGIO_PEDONALE = 800; // i vialetti (footway) si tengono solo entro questo raggio
@@ -488,6 +497,9 @@ function costruisciAree(elementi) {
   const canale = riempiCorsi(canali, acque, () => 2.5, 20);
   fiume.nuovi.forEach((anello, i) => grezze.push({ id: -1 - i, t: 'acqua', anello }));
   canale.nuovi.forEach((anello, i) => grezze.push({ id: -100000 - i, t: 'acqua', anello }));
+
+  // --- Aree aggiunte a mano, dove OpenStreetMap non ha il verde che c'è sul posto ---
+  AREE_A_MANO.forEach((m, i) => grezze.push({ id: -200000 - i, t: m.t, anello: m.anello }));
 
   // --- Ritaglio, semplificazione, verso antiorario ---
   const ORDINE = ['coltivo', 'prato', 'bosco', 'parco', 'acqua', 'piazza'];
