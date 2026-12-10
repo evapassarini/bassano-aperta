@@ -258,6 +258,14 @@ export function creaFonti(opzioni: OpzioniFonti): FinestraFonti {
     'I video restano su YouTube e appartengono a chi li ha pubblicati. Li incorporiamo dal dominio youtube-nocookie.com e solo dopo il tuo clic su «Carica il video da YouTube»: prima di quel clic YouTube non riceve nulla.',
   );
 
+  // --- Gioco -----------------------------------------------------------------
+  const gioco = voce(
+    'Il gioco «Quanto sei bassanese?»',
+    'Per timbrare un luogo il sito chiede al browser la tua posizione, e solo quando tocchi «Sono qui». La posizione serve a misurare la distanza dal luogo: resta sul tuo telefono, non viene salvata e non viene mandata a un server.',
+    'I timbri sono scritti nella memoria del browser, su questo telefono e per questo indirizzo del sito. Non c’è un account. Se cancelli i dati del sito dal browser, i timbri si perdono.',
+    'I punti del timbro sono calcolati dai dati di OpenStreetMap. Il «mezzo e mezzo» e gli altri oggetti sono solo disegni e testi.',
+  );
+
   // --- Codice e caratteri ---------------------------------------------------
   const codice = voce(
     'Il codice: licenza MIT',
@@ -290,7 +298,7 @@ export function creaFonti(opzioni: OpzioniFonti): FinestraFonti {
     'dialog',
     { class: 'fonti', 'aria-labelledby': idTitolo },
     el('div', { class: 'fonti-testata' }, el('h2', { id: idTitolo, tabindex: '-1' }, 'Fonti e licenze'), chiudi),
-    el('div', { class: 'fonti-corpo' }, osm, illustrazioni, arpav, meteo, treni, viabilita, commons, youtube, codice, testi),
+    el('div', { class: 'fonti-corpo' }, osm, illustrazioni, arpav, meteo, treni, viabilita, commons, youtube, gioco, codice, testi),
   );
 
   chiudi.addEventListener('click', () => nodo.close());

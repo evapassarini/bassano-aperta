@@ -3058,3 +3058,148 @@ button.meteo-breve:hover {
     padding-inline: 5px;
   }
 }
+
+/* --- Gioco «Quanto sei bassanese?» ---
+   Una scheda (data-tipo="punto"): livello in cima, poi i luoghi da timbrare e gli oggetti. */
+.elenco-gioco {
+  margin-top: 8px;
+}
+
+.gioco-livello {
+  margin-top: 14px;
+  padding: 12px 14px 13px;
+  border: 1px solid var(--bordo);
+  border-radius: 8px;
+  background: var(--foglio-ombra);
+}
+
+.gioco-livello-nome {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--inchiostro);
+  font-family: var(--titoli);
+  font-weight: 600;
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+
+.gioco-livello-etichetta {
+  color: var(--seppia);
+  font-family: var(--testi);
+  font-weight: 400;
+  font-size: 0.8125rem;
+}
+
+.gioco-conto,
+.gioco-prossimo {
+  margin-top: 6px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--seppia);
+}
+
+.gioco-sezione {
+  margin-top: 22px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--bordo);
+  font-family: var(--titoli);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 1rem;
+  color: var(--seppia);
+}
+
+.gioco-lista,
+.gioco-oggetti {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gioco-voce {
+  padding: 12px 0 10px;
+  border-bottom: 1px solid var(--foglio-ombra);
+}
+
+.gioco-voce-nome {
+  font-family: var(--testi);
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.3;
+  color: var(--inchiostro);
+}
+
+.gioco-voce[data-preso='no'] .gioco-voce-nome {
+  font-weight: 500;
+}
+
+.gioco-voce-testo {
+  margin-top: 4px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.gioco-voce-avviso,
+.gioco-voce-sotto {
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--seppia);
+}
+
+.gioco-voce-avviso {
+  font-weight: 600;
+}
+
+.gioco-voce-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.gioco-timbro {
+  padding: 3px 9px 4px;
+  border: 1.5px solid var(--cotto);
+  border-radius: 6px;
+  color: var(--cotto-scuro);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.gioco-voce-esito {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--brenta);
+}
+
+.gioco-voce-esito:not(:empty) {
+  margin-top: 6px;
+}
+
+.gioco-oggetto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--foglio-ombra);
+}
+
+.gioco-oggetto-nome {
+  font-weight: 600;
+  color: var(--inchiostro);
+}
+
+.gioco-oggetto-testo {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--seppia);
+}
+
+.gioco-riservatezza {
+  margin-top: 20px;
+}

@@ -1118,7 +1118,8 @@ restano a 60 al secondo prima e dopo e il tempo di disegno nel codice non cambia
   `https://bassano-aperta.vercel.app`, funziona ancora. Nel codice l'indirizzo sta in un punto solo, in
   `index.html` (vedi «Avvio»).
 - **Intestazioni di sicurezza** (`vercel.json`): `X-Content-Type-Options`, `Referrer-Policy`,
-  `Permissions-Policy` e una Content-Security-Policy. Indirizzi esterni permessi:
+  `Permissions-Policy` e una Content-Security-Policy. La posizione è permessa solo al sito stesso
+  (`geolocation=(self)`): la usa il gioco «Quanto sei bassanese?», al tocco su «Sono qui». Indirizzi esterni permessi:
   `api.arpa.veneto.it`, `api.open-meteo.com`, `proxy.busone.app` e `raw.githubusercontent.com` per i dati; `commons.wikimedia.org` e
   `*.wikimedia.org` per immagini e audio; `www.youtube-nocookie.com` per i video. Una fonte
   esterna nuova va aggiunta anche lì, altrimenti il browser la blocca. Il sito non si può

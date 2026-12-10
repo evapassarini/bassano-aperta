@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
+import { TESTI_GIOCO, testoLontano, testoProssimo } from '../src/ui/gioco';
 import {
   conta, decidi, distanzaMetri, giudica, leggiTimbri, livello, migliore, oggettiRaccolti, prossimoLivello, scarto,
   scriviTimbri, timbra, type DatiGioco, type Timbri,
@@ -174,5 +175,24 @@ describe('gioco: la memoria sul telefono', () => {
   it('un timbro già preso tiene la sua data', () => {
     const t = timbra({}, 'ponte-vecchio', '2026-01-01');
     expect(timbra(t, 'ponte-vecchio', giorno)).toBe(t);
+  });
+});
+
+describe('gioco: i testi della scheda', () => {
+  const visibili = dati.luoghi.filter((l) => l.tipo === 'racconto').map((l) => l.id);
+  const nascosti = dati.luoghi.filter((l) => l.tipo === 'nascosto').map((l) => l.id);
+  it('dice cosa manca, al singolare e al plurale', () => {
+    expect(testoProssimo(dati, {})).toBe('Per diventare «Turista» mancano 3 timbri.');
+    expect(testoProssimo(dati, presi(visibili.slice(0, 2)))).toBe('Per diventare «Turista» manca 1 timbro.');
+    expect(testoProssimo(dati, presi(visibili.slice(0, 8)))).toBe('Per diventare «Bassanese» mancano 6 timbri: almeno 3 in luoghi nascosti.');
+    expect(testoProssimo(dati, presi(visibili))).toBe('Per diventare «Bassanese» mancano 3 luoghi nascosti.');
+    expect(testoProssimo(dati, presi([...visibili, ...nascosti.slice(0, 10)]))).toBe('Per diventare «Bassanese doc» manca 1 timbro, in un luogo nascosto.');
+    expect(testoProssimo(dati, presi([...visibili, ...nascosti]))).toBe('Hai timbrato tutti i luoghi.');
+  });
+  it('dice quanto si è lontani', () => {
+    expect(testoLontano(42)).toBe('Sei a circa 42 metri dal punto. Avvicinati e riprova.');
+  });
+  it('non usa parole enfatiche né trattini lunghi', () => {
+    for (const t of Object.values(TESTI_GIOCO)) expect(t).not.toMatch(/—|davvero|!/);
   });
 });

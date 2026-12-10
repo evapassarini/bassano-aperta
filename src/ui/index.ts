@@ -26,6 +26,9 @@ import { el, icona, idUnico, linkEsterno, segnoStrato, soli } from './dom';
 import { creaFonti } from './fonti';
 import { NOME_GIRO, TAPPE_GIRO, sottoGiro, tappaDopo, tappaPrima, tappaValida, tappeDelGiro } from './giro';
 import { creaFineGiro, creaInizioGiro, creaTappaGiro } from './giroSchede';
+import { NOME_GIOCO, SOTTO_GIOCO, creaSchedaGioco } from './gioco';
+import type { MemoriaGioco, PosizioneGioco, SchedaGioco } from './gioco';
+import type { DatiGioco } from '../gioco/regole';
 import { creaSelettoreLuce } from './luce';
 import { creaMeteoBreve, creaSchedaMeteo } from './meteoBreve';
 import { creaRacconto, creditiMedia } from './racconto';
@@ -63,6 +66,11 @@ export interface OpzioniUI {
   alCambioMeteo?: (stato: StatoMeteo | null) => void;
   /** Che ora è. Serve ai test; predefinito: () => new Date(). */
   adesso?: () => Date;
+  /**
+   * Il gioco «Quanto sei bassanese?»: i dati, dove restano i timbri e chi dà la posizione.
+   * Senza `dati` la voce del gioco non c'è.
+   */
+  gioco?: { dati: DatiGioco; memoria?: MemoriaGioco | null; posizione?: PosizioneGioco | null };
 }
 
 export interface UI {
@@ -73,6 +81,8 @@ export interface UI {
    * parte da zero). Se nessuna tappa si può mostrare non fa nulla.
    */
   apriGiro(tappa?: number): void;
+  /** Apre il gioco «Quanto sei bassanese?». Senza i dati del gioco non fa nulla. */
+  apriGioco(): void;
   chiudi(): void;
   /**
    * Ferma ciò che l'interfaccia tiene acceso fuori da `radice`: il controllo dell'ora di
@@ -282,12 +292,27 @@ export function creaUI(opzioni: OpzioniUI): UI {
         )
       : null;
   voceGiro?.addEventListener('click', () => apriGiro());
+  // Il gioco «Quanto sei bassanese?»: una voce sotto il giro.
+  const voceGioco = opzioni.gioco
+    ? el(
+        'button',
+        { type: 'button', class: 'elenco-giro elenco-gioco' },
+        el(
+          'span',
+          { class: 'elenco-giro-testi' },
+          el('span', { class: 'elenco-giro-nome' }, NOME_GIOCO),
+          el('span', { class: 'elenco-giro-sotto' }, SOTTO_GIOCO),
+        ),
+        icona('avanti', 18),
+      )
+    : null;
+  voceGioco?.addEventListener('click', () => apriGioco());
   const elenco = el(
     'nav',
     { class: 'elenco', id: idElenco, 'aria-label': 'Luoghi e temi', hidden: true },
     el('div', { class: 'elenco-testata' }, el('h2', null, 'Luoghi'), chiudiElencoBottone),
     // In cima, prima della ricerca: resta in vista anche mentre si cerca.
-    voceGiro ? el('div', { class: 'elenco-in-cima' }, voceGiro) : null,
+    voceGiro || voceGioco ? el('div', { class: 'elenco-in-cima' }, ...soli(voceGiro, voceGioco)) : null,
     el(
       'div',
       { class: 'cerca' },
@@ -514,6 +539,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
   );
 
   let raccontoAperto: Racconto | null = null;
+  let giocoAperto: SchedaGioco | null = null;
   let ritorno: HTMLElement | null = null;
 
   const finestraAperta = (): boolean => !finestra.hidden;
@@ -521,6 +547,8 @@ export function creaUI(opzioni: OpzioniUI): UI {
   const svuotaFinestra = (): void => {
     raccontoAperto?.distruggi();
     raccontoAperto = null;
+    giocoAperto?.distruggi();
+    giocoAperto = null;
     for (const a of finestraCorpo.querySelectorAll('audio')) a.pause();
     finestraCorpo.replaceChildren();
   };
@@ -582,6 +610,16 @@ export function creaUI(opzioni: OpzioniUI): UI {
     mostraFinestra('punto', scheda.nodo, scheda.titolo, `Chiudi la scheda: ${punto.nome}`);
     // Chi avvia spegne l'evidenza del racconto che c'era prima: ora si guarda un altro punto.
     radice.dispatchEvent(new CustomEvent('ba:punto', { detail: { id: punto.id } }));
+  }
+
+  /** Il gioco «Quanto sei bassanese?»: una scheda, come quella di un punto. */
+  function apriGioco(): void {
+    if (!opzioni.gioco) return;
+    chiudiElenco(false);
+    const scheda = creaSchedaGioco({ ...opzioni.gioco, apriStoria, adesso: opzioni.adesso });
+    mostraFinestra('punto', scheda.nodo, scheda.titolo, `Chiudi il gioco: ${NOME_GIOCO}`);
+    giocoAperto = scheda;
+    radice.dispatchEvent(new CustomEvent('ba:punto', { detail: { id: 'gioco' } }));
   }
 
   /** Scheda degli avvisi sulla viabilità: si apre dall'elenco, come la scheda di un punto. */
@@ -775,5 +813,5 @@ export function creaUI(opzioni: OpzioniUI): UI {
     document.removeEventListener('pointerdown', fuoriDallaLuce);
   };
 
-  return { apriStoria, apriPunto, apriGiro, chiudi, distruggi };
+  return { apriStoria, apriPunto, apriGiro, apriGioco, chiudi, distruggi };
 }

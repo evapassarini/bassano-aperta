@@ -9,6 +9,8 @@ import type { DatiBase, DatiLampioni, DatiStrati, Landmark, LonLat, Punto, Stori
 import { leggiAvvisi } from './live';
 import { puntiAvvisi } from './ui/aiuti';
 import { collegaIndirizzoGiro, TAPPE_GIRO, tappeDelGiro } from './ui/giro';
+import datiGioco from '../content/gioco.json';
+import type { DatiGioco } from './gioco/regole';
 import { creaUI } from './ui/index';
 
 const BASE = import.meta.env.BASE_URL;
@@ -159,7 +161,16 @@ async function avvia(): Promise<void> {
       radice.dataset.alberiTutti = String(base.alberi.length / 2);
     }
 
+    // Il gioco «Quanto sei bassanese?»: i timbri restano in questo browser; la posizione si
+    // chiede solo al tocco su «Sono qui».
+    let memoriaGioco: Storage | null = null;
+    try {
+      memoriaGioco = window.localStorage;
+    } catch {
+      memoriaGioco = null;
+    }
     const ui = creaUI({
+      gioco: { dati: datiGioco as DatiGioco, memoria: memoriaGioco, posizione: navigator.geolocation ?? null },
       radice,
       storie,
       strati,
