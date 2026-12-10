@@ -1445,10 +1445,9 @@ describe('luce della mappa e aria in breve', () => {
       const [azioni] = radice.conClasse('controlli-azioni');
       const [bottone] = radice.conClasse('bottone-luce');
       const aperta = (): boolean => (radice.getAttribute('class') ?? '').split(' ').includes('ba-luce-aperta');
-      // Sta in fondo alle azioni, dopo «Luoghi» e «Fonti», e dice quali scelte comanda.
+      // Sta in fondo alle azioni, dopo «Luoghi» (qui senza racconti il bottone del giro non c'è).
       expect(azioni.figli.map((f) => (typeof f === 'string' ? f : f.getAttribute('class')))).toEqual([
         'bottone bottone-luoghi',
-        'bottone bottone-fonti',
         'bottone bottone-luce',
       ]);
       expect(gruppo.id).not.toBe('');
@@ -1507,11 +1506,17 @@ describe('luce della mappa e aria in breve', () => {
       expect(fuoco.attivo).toBeNull();
     });
 
-    it('il bottone delle fonti si chiama «Fonti e licenze» per intero; su telefono si vede solo «Fonti»', () => {
+    it('«Fonti e licenze» sta in fondo all’elenco dei luoghi, non in prima pagina', () => {
       const { radice } = monta();
-      const [fonti] = radice.conClasse('bottone-fonti');
+      const [fonti] = radice.conClasse('elenco-fonti');
       expect(fonti.textContent).toBe('Fonti e licenze');
-      expect(fonti.conClasse('bottone-fonti-resto')[0].textContent).toBe(' e licenze');
+      expect(radice.conClasse('elenco-piede')[0].conClasse('elenco-fonti')).toHaveLength(1);
+      expect(radice.conClasse('controlli-azioni')[0].conClasse('elenco-fonti')).toHaveLength(0);
+    });
+
+    it('senza tappe da mostrare il bottone del giro non c’è', () => {
+      const { radice } = monta();
+      expect(radice.conClasse('bottone-giro')).toHaveLength(0);
     });
 
     it('fermato, non ricontrolla più', () => {

@@ -140,6 +140,8 @@ export function creaUI(opzioni: OpzioniUI): UI {
       const acceso = interruttore.getAttribute('aria-checked') !== 'true';
       interruttore.setAttribute('aria-checked', String(acceso));
       opzioni.alCambioStrato(id, acceso);
+      // La qualità dell'aria in breve si vede solo con lo strato «Ambiente» acceso.
+      if (id === 'ambiente') ariaBreve.hidden = !acceso;
     });
     interruttori.set(id, interruttore);
     gruppoStrati.append(interruttore);
@@ -173,6 +175,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
     apri: puntoAria ? () => apriPunto(puntoAria) : undefined,
     adesso: opzioni.adesso,
   });
+  ariaBreve.hidden = !ACCESI_ALL_AVVIO.ambiente;
   const selettoreLuce = creaSelettoreLuce({
     adesso: opzioni.adesso,
     alCambio: (luce) => {
@@ -242,11 +245,8 @@ export function creaUI(opzioni: OpzioniUI): UI {
   );
   // Su telefono si legge solo «Fonti»: il resto del nome resta per chi ascolta. Il nome sta in
   // un solo pezzo, così tra le due parti c'è uno spazio normale e non lo stacco del bottone.
-  const bottoneFonti = el(
-    'button',
-    { type: 'button', class: 'bottone bottone-fonti' },
-    el('span', { class: 'bottone-fonti-nome' }, 'Fonti', el('span', { class: 'bottone-fonti-resto' }, ' e licenze')),
-  );
+  // «Fonti e licenze» sta in fondo all'elenco dei luoghi: in prima pagina il suo posto è del giro.
+  const bottoneFonti = el('button', { type: 'button', class: 'bottone elenco-fonti' }, 'Fonti e licenze');
 
   const idCerca = idUnico('cerca');
   const campo = el('input', {
@@ -282,6 +282,9 @@ export function creaUI(opzioni: OpzioniUI): UI {
         )
       : null;
   voceGiro?.addEventListener('click', () => apriGiro());
+  // Lo stesso giro si avvia anche dalla prima pagina, accanto a «Luoghi».
+  const bottoneGiro = tappe.length > 0 ? el('button', { type: 'button', class: 'bottone bottone-pieno bottone-giro' }, NOME_GIRO) : null;
+  bottoneGiro?.addEventListener('click', () => apriGiro());
   const elenco = el(
     'nav',
     { class: 'elenco', id: idElenco, 'aria-label': 'Luoghi e temi', hidden: true },
@@ -296,6 +299,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
     ),
     conteggio,
     risultati,
+    el('div', { class: 'elenco-piede' }, bottoneFonti),
   );
 
   const voceElenco = (s: Storia): HTMLElement => {
@@ -449,8 +453,11 @@ export function creaUI(opzioni: OpzioniUI): UI {
     segnalazioni: radice.dataset.segnalazioni,
     codice: radice.dataset.codice,
   });
-  bottoneFonti.addEventListener('click', () => fonti.apri());
-  fonti.nodo.addEventListener('close', () => bottoneFonti.focus({ preventScroll: true }));
+  bottoneFonti.addEventListener('click', () => {
+    chiudiElenco(false);
+    fonti.apri();
+  });
+  fonti.nodo.addEventListener('close', () => bottoneLuoghi.focus({ preventScroll: true }));
 
   // =========================================================================
   // Lente: un'immagine in grande
@@ -763,7 +770,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
     { class: 'controlli' },
     testata,
     gruppoStrati,
-    el('div', { class: 'controlli-azioni' }, bottoneLuoghi, bottoneFonti, bottoneLuce),
+    el('div', { class: 'controlli-azioni' }, ...soli(bottoneLuoghi, bottoneGiro, bottoneLuce)),
     creditoMappa,
   );
   radice.append(...soli(controlli, inBasso, gruppoZoom, aiutoTasti, elenco, finestra, fonti.nodo, lente));
