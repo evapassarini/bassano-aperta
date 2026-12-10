@@ -2,7 +2,7 @@
 // meteo, finestra-racconto, scheda dei punti, giro «Scopri Bassano», fonti e licenze. DOM a
 // mano, nessun framework.
 
-import type { AreaLibera, DatiStrati, IdStrato, LonLat, Luce, Media, Punto, StatoMeteo, Storia } from '../types';
+import type { AreaLibera, DatiStrati, IdStrato, Landmark, LonLat, Luce, Media, Punto, StatoMeteo, Storia } from '../types';
 import { metriInLonLat } from '../map/proiezione';
 import {
   NOME_AVVISI,
@@ -24,7 +24,7 @@ import { creaAriaBreve } from './ariaBreve';
 import { creaSchedaAvvisi } from './avvisi';
 import { el, icona, idUnico, linkEsterno, segnoStrato, soli } from './dom';
 import { creaFonti } from './fonti';
-import { NOME_GIRO, sottoGiro, tappaDopo, tappaPrima, tappaValida, tappeDelGiro } from './giro';
+import { NOME_GIRO, TAPPE_GIRO, sottoGiro, tappaDopo, tappaPrima, tappaValida, tappeDelGiro } from './giro';
 import { creaFineGiro, creaInizioGiro, creaTappaGiro } from './giroSchede';
 import { creaSelettoreLuce } from './luce';
 import { creaMeteoBreve, creaSchedaMeteo } from './meteoBreve';
@@ -36,6 +36,12 @@ export interface OpzioniUI {
   radice: HTMLElement;
   storie: Storia[];
   strati: DatiStrati;
+  /**
+   * I luoghi simbolo disegnati sulla mappa. Servono al giro «Scopri Bassano»: a ogni tappa la
+   * mappa va sul disegno del luogo, che è quello che si accende. Senza, va sulle coordinate del
+   * racconto.
+   */
+  landmark?: Landmark[];
   alCambioStrato: (id: IdStrato, visibile: boolean) => void;
   /**
    * Porta la mappa su un luogo. `libera`, quando c'è, è la parte di mappa che la finestra aperta
@@ -260,7 +266,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
     icona('chiudi', 20),
   );
   // Il giro «Scopri Bassano»: le tappe che si possono mostrare. Senza tappe la voce non c'è.
-  const tappe = tappeDelGiro(storie);
+  const tappe = tappeDelGiro(storie, TAPPE_GIRO, opzioni.landmark);
   const voceGiro =
     tappe.length > 0
       ? el(
@@ -606,17 +612,19 @@ export function creaUI(opzioni: OpzioniUI): UI {
     radice.dispatchEvent(new CustomEvent('ba:giro', { detail: { aperto: giro !== null, tappa, id } }));
   };
 
-  /** Sotto questa larghezza la fascia tra la colonna dei comandi e la finestra non si usa. */
-  const FASCIA_MINIMA = 240;
   /** Sotto questa altezza la fascia tra i comandi in alto e il foglio non si usa: si conta dall'alto della pagina. */
   const STRISCIA_MINIMA = 120;
 
   /**
-   * La parte di mappa che la finestra aperta lascia libera. Su telefono il foglio sale dal
-   * basso e resta la fascia sopra, sotto il nome e gli strati; su schermo largo la finestra sta
-   * a destra e resta ciò che c'è alla sua sinistra, dopo la colonna dei comandi se in mezzo c'è
-   * posto. Le misure sono quelle dell'impaginazione (offset...), che non risentono
-   * dell'animazione con cui la finestra entra. Senza misure (nei test) non c'è area.
+   * La parte di mappa che la finestra aperta lascia libera. Le misure sono quelle
+   * dell'impaginazione (offset...), che non risentono dell'animazione con cui la finestra
+   * entra. Senza misure (nei test) non c'è area.
+   *
+   * Su telefono il foglio sale dal basso: resta la fascia sopra, sotto il nome e gli strati.
+   * Su schermo largo la finestra sta a destra e i posti possibili sono due: la fascia tra la
+   * colonna dei comandi e la finestra, alta quanto la pagina, e il riquadro tra i comandi in
+   * alto e quelli in basso, largo fino alla finestra. Vale quello con il lato corto più lungo:
+   * la fascia su uno schermo largo, il riquadro su uno stretto e alto.
    */
   const areaLibera = (): AreaLibera | undefined => {
     const larga = radice.clientWidth;
@@ -624,14 +632,16 @@ export function creaUI(opzioni: OpzioniUI): UI {
     const larghezza = finestra.offsetWidth;
     const altezza = finestra.offsetHeight;
     if (!(larga > 0 && alta > 0 && larghezza > 0 && altezza > 0)) return undefined;
+    const sotto = controlli.offsetTop + controlli.offsetHeight;
     if (larghezza >= larga - 1) {
       const basso = Math.max(0, alta - altezza);
-      const sotto = controlli.offsetTop + controlli.offsetHeight;
       return { sinistra: 0, alto: basso - sotto >= STRISCIA_MINIMA ? sotto : 0, destra: larga, basso };
     }
     const destra = Math.max(0, finestra.offsetLeft);
-    const colonna = controlli.offsetLeft + controlli.offsetWidth;
-    return { sinistra: destra - colonna >= FASCIA_MINIMA ? colonna : 0, alto: 0, destra, basso: alta };
+    const fascia: AreaLibera = { sinistra: controlli.offsetLeft + controlli.offsetWidth, alto: 0, destra, basso: alta };
+    const riquadro: AreaLibera = { sinistra: 0, alto: sotto, destra, basso: inBasso.offsetTop };
+    const latoCorto = (a: AreaLibera): number => Math.min(a.destra - a.sinistra, a.basso - a.alto);
+    return latoCorto(riquadro) > latoCorto(fascia) ? riquadro : fascia;
   };
 
   function mostraInizioGiro(): void {

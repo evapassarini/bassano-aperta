@@ -5,7 +5,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { lonLatInMetri } from '../src/map/proiezione';
-import type { Storia } from '../src/types';
+import type { Landmark, Storia } from '../src/types';
 import {
   NOME_GIRO,
   TAPPE_GIRO,
@@ -45,6 +45,9 @@ const cartella = new URL('../content/luoghi/', import.meta.url);
 const VERE: Storia[] = readdirSync(cartella)
   .filter((nome) => nome.endsWith('.json'))
   .map((nome) => JSON.parse(readFileSync(new URL(nome, cartella), 'utf8')) as Storia);
+
+/** I luoghi simbolo veri, quelli disegnati sulla mappa. */
+const DISEGNI = JSON.parse(readFileSync(new URL('../public/landmarks/indice.json', import.meta.url), 'utf8')) as Landmark[];
 
 describe('tappe del giro', () => {
   it('sono dieci, nell’ordine di cammino, senza ripetizioni', () => {
@@ -121,6 +124,42 @@ describe('tappe del giro', () => {
     expect(tappe[0].dove).toEqual({ lon: 11.74, lat: 45.77 });
     expect(tappeDelGiro([], ['a'])).toEqual([]);
     expect(tappeDelGiro(storie, [])).toEqual([]);
+  });
+
+  it('la mappa va sul disegno del luogo, se il racconto ne ha uno; altrimenti sulle coordinate del racconto', () => {
+    const storie = [storia({ id: 'a', lat: 45.77, lon: 11.74 }), storia({ id: 'c', lat: 45.76, lon: 11.73 })];
+    const disegni = [
+      { storia: 'altro', lat: 45.1, lon: 11.1 },
+      { storia: 'a', lat: Number.NaN, lon: 11.7401 },
+      { storia: 'a', lat: 45.7702, lon: 11.7403 },
+      { storia: 'a', lat: 45.9, lon: 11.9 },
+      { lat: 45.2, lon: 11.2 },
+    ];
+    const tappe = tappeDelGiro(storie, ['a', 'c'], disegni);
+    // Il primo disegno del racconto con le coordinate a posto; il racconto senza disegno resta dov'è.
+    expect(tappe.map((t) => t.dove)).toEqual([
+      { lon: 11.7403, lat: 45.7702 },
+      { lon: 11.73, lat: 45.76 },
+    ]);
+    // Un disegno non rimette in gioco una tappa che non ha le coordinate.
+    expect(tappeDelGiro([storia({ id: 'a' })], ['a'], disegni)).toEqual([]);
+  });
+
+  it('con i disegni veri ogni tappa resta a due passi dal punto del suo racconto', () => {
+    const senza = tappeDelGiro(VERE);
+    const con = tappeDelGiro(VERE, TAPPE_GIRO, DISEGNI);
+    expect(con.map((t) => t.storia.id)).toEqual(senza.map((t) => t.storia.id));
+    let spostate = 0;
+    con.forEach((tappa, i) => {
+      const a = lonLatInMetri(tappa.dove);
+      const b = lonLatInMetri(senza[i].dove);
+      const metri = Math.hypot(a.x - b.x, a.y - b.y);
+      // Un disegno legato al racconto sbagliato porterebbe la mappa altrove.
+      expect(metri).toBeLessThan(100);
+      if (metri > 0) spostate += 1;
+    });
+    // La maggior parte delle tappe ha un disegno: Poli e il viale no.
+    expect(spostate).toBeGreaterThanOrEqual(6);
   });
 
   it('prima, dopo e indice valido', () => {

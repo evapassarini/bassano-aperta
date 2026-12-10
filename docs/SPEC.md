@@ -32,6 +32,10 @@ luoghi. Nasce attorno alla candidatura di Bassano a
    Aria e la luce, una riga breve dice temperatura e cielo («4 °C · nebbia»); al clic si apre
    la scheda **Meteo adesso**, con i dettagli e le fonti (stazione ARPAV di Bassano e
    Open-Meteo). Se il meteo non si legge la riga non compare e la mappa resta senza meteo.
+11. Dall'elenco «Luoghi» parte il giro **Scopri Bassano**: un percorso a piedi in dieci tappe
+   nel centro, per chi viene da fuori. A ogni tappa la mappa va sul luogo e la finestra mostra
+   l'inizio del suo racconto, con il rimando al racconto intero. Il giro si apre anche
+   dall'indirizzo `#giro`.
 
 Fuori dalla v1: bilancio del Comune (SIOPE), quartieri e servizi, traffico in tempo reale
 strada per strada (code, tempi di percorrenza, strade colorate sulla mappa), posizione dei treni
@@ -424,7 +428,7 @@ stanno in `src/types.ts`.
 | Mappa | `src/map/*.ts` | Camera, disegno su canvas nelle tre luci, edifici dipinti (tetti in `tetti.ts`), lampioni, meteo (`meteo.ts`), ordinamento, clic sugli oggetti |
 | Storie | `content/luoghi/*.json` | Un file per luogo, tipo `Storia` |
 | Luoghi simbolo | `public/landmarks/*.svg` + `indice.json` | Illustrazioni isometriche |
-| Interfaccia | `src/ui/*.ts`, `src/stile.css` | Strati, luce della mappa, aria in breve, meteo in breve e scheda «Meteo adesso» (`meteoBreve.ts`), finestra-racconto, scheda avvisi, fonti |
+| Interfaccia | `src/ui/*.ts`, `src/stile.css` | Strati, luce della mappa, aria in breve, meteo in breve e scheda «Meteo adesso» (`meteoBreve.ts`), finestra-racconto, giro «Scopri Bassano» (`giro.ts`, `giroSchede.ts`), scheda avvisi, fonti |
 | Live | `src/live/*.ts` | Brenta, aria e giudizio a parole sull'aria, treni, avvisi, meteo (`meteo.ts`) |
 | Avvio | `index.html`, `src/main.ts` | Collega tutto |
 | Pubblicazione | `vercel.json`, `.github/workflows/*.yml` | Sito su Vercel, intestazioni di sicurezza, aggiornamento di aria e avvisi più volte al giorno, controllo a ogni push |
@@ -452,7 +456,7 @@ export interface OpzioniMappa {
 }
 export interface Mappa {
   mostraStrato(id: IdStrato, visibile: boolean): void;
-  vaiA(lonlat: LonLat, zoom?: number): void;
+  vaiA(lonlat: LonLat, zoom?: number, libera?: AreaLibera): void;
   zooma(fattore: number): void;   // > 1 avvicina, < 1 allontana, attorno al centro
   evidenzia(storia: string | null): void;
   impostaLuce(luce: Luce): void;  // all'avvio vale 'giorno'; con la luce già attiva non fa nulla
@@ -462,6 +466,13 @@ export interface Mappa {
 }
 export function creaMappa(opzioni: OpzioniMappa): Mappa;
 ```
+
+`vaiA` senza zoom si avvicina quanto basta per riconoscere il luogo. Con `libera` (tipo
+`AreaLibera` in `src/types.ts`: i quattro bordi, in pixel, della parte di schermo che i
+pannelli non coprono) mette il luogo al centro di quella parte invece che al centro della
+vista; una fascia più stretta di 80 px non conta, e su quel lato resta il centro della vista.
+Il conto sta in due funzioni pure di `proiezione.ts`, `centroLibero` e `cameraConPuntoSotto`.
+La usa il giro «Scopri Bassano», che su telefono tiene aperto un foglio sopra la mappa.
 
 Sul canvas resta scritto l'attributo `data-luce` con la luce in corso, e `data-meteo` con il
 meteo disegnato (`codiceMeteo` in `src/map/meteo.ts`): `"temporale"`, `"pioggia-N"` o
@@ -478,8 +489,9 @@ export interface OpzioniUI {
   radice: HTMLElement;
   storie: Storia[];
   strati: DatiStrati;
+  landmark?: Landmark[];                 // i luoghi simbolo: il giro porta la mappa sul disegno di ogni tappa
   alCambioStrato: (id: IdStrato, visibile: boolean) => void;
-  alVaiA: (lonlat: LonLat) => void;
+  alVaiA: (lonlat: LonLat, libera?: AreaLibera) => void; // `libera` la passa solo il giro
   alloZoom?: (fattore: number) => void;  // bottoni «Avvicina» e «Allontana»
   allaChiusura: () => void;
   alCambioLuce?: (luce: Luce) => void;   // una volta all'avvio, dentro creaUI, poi solo quando la luce effettiva cambia
@@ -489,6 +501,7 @@ export interface OpzioniUI {
 export interface UI {
   apriStoria(id: string): void;
   apriPunto(punto: Punto): void;
+  apriGiro(tappa?: number): void; // il giro «Scopri Bassano»: la schermata iniziale, o la tappa con quell'indice (da zero)
   chiudi(): void;
   distruggi(): void;   // ferma il controllo dell'ora di «Adesso», la rilettura del meteo e l'ascolto dei tasti sulla pagina
 }
@@ -601,6 +614,52 @@ Arrivi). La scheda «Avvisi sulla viabilità» si apre dalla voce omonima del gr
 servizi» dell'elenco «Luoghi»: non è un punto della mappa, non sposta la mappa e non accende
 strati.
 
+Il giro **Scopri Bassano** (`src/ui/giro.ts` per tappe, testi e indirizzo; `src/ui/giroSchede.ts`
+per le schermate; lo stato del giro in `src/ui/index.ts`) è un percorso a piedi nel centro, per
+chi viene da fuori.
+
+- Le tappe sono l'elenco `TAPPE_GIRO`: ogni voce è l'`id` di un racconto. Oggi sono dieci, dal
+  Ponte Vecchio a Palazzo Sturm: tra gli ordini che partono dal ponte e finiscono a Palazzo
+  Sturm è il più corto in linea d'aria (lo controlla `tests/giro.test.ts`). `tappeDelGiro` tiene
+  le tappe che si possono mostrare: una tappa senza racconto o senza coordinate si salta, e i
+  numeri («Tappa 3 di 9», «in nove tappe») seguono quelle che restano. Senza tappe il giro non
+  c'è e `apriGiro` non fa nulla.
+- Il giro non ha testi suoi sui luoghi: di ogni tappa mostra nome, sottotitolo e `intro` del
+  racconto, così come sono scritti.
+- Si apre dalla voce «Scopri Bassano», in cima all'elenco «Luoghi» sopra la ricerca, e
+  dall'indirizzo `#giro` (anche dopo la posizione della mappa: `#@x,y,zoom/giro`). Sulla mappa
+  non c'è un bottone in più.
+- Sta nella finestra che c'è già, come una scheda (`data-tipo="punto"`), con in più l'attributo
+  `data-giro` sulla finestra: `inizio`, `tappa` o `fine`.
+  - Inizio: il titolo, due frasi, l'elenco numerato delle tappe (un `<ol>`; ogni voce porta
+    alla sua tappa) e il bottone «Inizia».
+  - Tappa: in testa alla barra della finestra il bottone «Tappa N di M», che riapre l'elenco
+    con la tappa in corso segnata (`aria-current="step"`); poi nome, sottotitolo, `intro`, il
+    disegno del luogo se il racconto ne ha uno, «Leggi tutto il racconto» e, in fondo,
+    «Indietro» e «Avanti». Dalla prima tappa «Indietro» torna all'inizio; sull'ultima «Avanti»
+    diventa «Fine del giro».
+  - Fine: una frase, «Ricomincia» (torna alla prima tappa) e «Chiudi».
+- A ogni tappa la mappa va sul luogo e lo accende. Va sul disegno del luogo, quando il racconto
+  ne ha uno tra i `landmark` delle opzioni (è lì che si accende l'alone), altrimenti sulle
+  coordinate del racconto. Con le coordinate l'interfaccia passa ad `alVaiA` la parte di mappa
+  che la finestra lascia libera, così il luogo si vede: su telefono la fascia tra gli strati e
+  il foglio; su schermo largo la fascia tra la colonna dei comandi e la finestra oppure, se è
+  più comodo (schermo stretto e alto), il riquadro tra i comandi in alto e quelli in basso. Le
+  schermate di inizio e di fine non spostano la mappa.
+- Il giro dura finché la finestra resta aperta. Lo chiudono il bottone di chiusura, il tasto Esc
+  e «Chiudi». Un racconto o una scheda aperti nel frattempo («Leggi tutto il racconto», un clic
+  sulla mappa, una voce dell'elenco) hanno in testa alla barra «Torna al giro», che riporta
+  alla schermata lasciata. Non si salva nulla: riaperto, il giro riparte dall'inizio.
+- A ogni cambio di schermata il fuoco va sul titolo. Il nome della tappa è descritto da
+  «Tappa N di M» (`aria-describedby`), così chi ascolta sente anche il numero.
+- Su telefono il giro usa il foglio corto, e la mappa resta in vista sopra: inizio e tappa sono
+  alti il 56% dello schermo (al massimo 30rem), sempre uguali, con i bottoni in fondo fermi e
+  il testo che scorre sopra. Su schermo largo la tappa è alta 34rem, così «Avanti» resta nello
+  stesso punto da una tappa all'altra. I bottoni sono alti almeno 44 px.
+- Nella tappa c'è un posto vuoto e nascosto, `.giro-posto-timbro`, accanto a «Leggi tutto il
+  racconto»: è per il bottone «Timbra» del gioco, che oggi non c'è. Il giro non usa la
+  posizione di chi guarda.
+
 ### Interfaccia del modulo live (`src/live/index.ts`)
 
 ```ts
@@ -667,6 +726,18 @@ solo quando porta ancora con sé la fermata di Bassano e il suo orario: nel feed
   (`detail: { id }`) e l'evidenza si spegne subito. Dopo `allaChiusura` l'evidenza resta accesa
   ancora qualche secondo, o fino al primo gesto sulla mappa, così si riconosce il luogo appena
   letto.
+- A ogni schermata del giro «Scopri Bassano» l'interfaccia lancia su `radice` l'evento
+  `ba:giro`, con `detail: { aperto, tappa, id }`: `tappa` è l'indice della tappa (da zero) e
+  `id` il suo racconto, tutti e due `null` sulle schermate di inizio e di fine. `main.ts`
+  accende il luogo della tappa con `mappa.evidenzia(id)` e spegne l'evidenza sulle altre
+  schermate. Quando il giro si chiude l'evento arriva con `aperto: false`, e poi `allaChiusura`
+  come per ogni finestra.
+- L'indirizzo del giro lo collega `main.ts` con `collegaIndirizzoGiro(window, () =>
+  ui.apriGiro())` (`src/ui/giro.ts`): guarda l'hash all'avvio e a ogni `hashchange`, apre il
+  giro se l'hash è `#giro` oppure una posizione seguita da `/giro`, e subito dopo toglie la
+  parola dall'indirizzo con `history.replaceState` (la posizione resta). Così la mappa, che non
+  tocca un hash che non è suo, torna a scriverci la posizione. Funziona anche nel sito
+  pubblicato.
 - Tutto ciò che si apre con un clic sulla mappa si apre anche dall'elenco «Luoghi»: i racconti,
   il gruppo «Dati e servizi» (aria, idrometro, webcam, stazione) e, cercando, ogni altro punto
   degli strati. Nello stesso gruppo c'è la voce «Avvisi sulla viabilità», che non ha un punto

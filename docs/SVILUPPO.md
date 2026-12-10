@@ -30,6 +30,9 @@ Per le prove e le schermate, solo con `npm run dev`, due parametri nell'indirizz
 Si possono usare insieme, per esempio `?luce=notte&meteo=neve` dopo l'indirizzo che indica Vite. Nel sito pubblicato
 i due parametri non fanno nulla.
 
+`#giro` in fondo all'indirizzo apre il giro «Scopri Bassano», anche nel sito pubblicato. Va dopo
+i parametri: `?luce=notte#giro`. Dopo una posizione si scrive `#@x,y,zoom/giro`.
+
 ## Come rigenerare i dati
 
 ```sh

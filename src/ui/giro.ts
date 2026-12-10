@@ -32,12 +32,28 @@ export interface TappaGiro {
   dove: LonLat;
 }
 
+/** Un disegno sulla mappa legato a un racconto: del luogo simbolo qui servono solo queste voci. */
+export interface DisegnoDelLuogo {
+  storia?: string;
+  lat: number;
+  lon: number;
+}
+
 /**
  * Le tappe che si possono davvero mostrare, nell'ordine di `ids`. Una tappa senza racconto o
  * senza coordinate si salta, e così una ripetuta: i numeri («Tappa 3 di 9») seguono quelle che
  * restano.
+ *
+ * La mappa va sul disegno del luogo, quando il racconto ne ha uno tra `disegni`: è lì che si
+ * accende l'alone, e le coordinate del racconto possono stare un po' più in là (il racconto
+ * della Torre Civica ha il suo punto tra le due piazze). Senza disegno valgono le coordinate
+ * del racconto.
  */
-export function tappeDelGiro(storie: readonly Storia[], ids: readonly string[] = TAPPE_GIRO): TappaGiro[] {
+export function tappeDelGiro(
+  storie: readonly Storia[],
+  ids: readonly string[] = TAPPE_GIRO,
+  disegni: readonly DisegnoDelLuogo[] = [],
+): TappaGiro[] {
   const tappe: TappaGiro[] = [];
   const viste = new Set<string>();
   for (const id of ids) {
@@ -47,7 +63,8 @@ export function tappeDelGiro(storie: readonly Storia[], ids: readonly string[] =
     if (!storia) continue;
     const { lat, lon } = storia;
     if (typeof lat !== 'number' || typeof lon !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
-    tappe.push({ storia, dove: { lon, lat } });
+    const disegno = disegni.find((d) => d.storia === id && Number.isFinite(d.lat) && Number.isFinite(d.lon));
+    tappe.push({ storia, dove: disegno ? { lon: disegno.lon, lat: disegno.lat } : { lon, lat } });
   }
   return tappe;
 }

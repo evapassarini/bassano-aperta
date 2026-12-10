@@ -21,6 +21,9 @@ mappa che si guarda volentieri, e a dire sempre da dove viene ogni informazione.
   nell'indirizzo, così la puoi condividere.
 - Aprire uno dei diciannove racconti (diciassette luoghi e due temi), con la linea del tempo, le
   fonti e, dove ci sono, immagini e video.
+- Fare il giro «Scopri Bassano»: dieci tappe a piedi nel centro, dal Ponte Vecchio a Palazzo
+  Sturm, pensate per chi viene da fuori. Si apre dall'elenco «Luoghi», oppure aggiungendo `#giro`
+  all'indirizzo del sito: [bassano.evapassarini.com/#giro](https://bassano.evapassarini.com/#giro).
 - Vedere il livello della Brenta in diretta e la qualità dell'aria a Bassano.
 - Guardare i prossimi treni alla stazione, con i ritardi dichiarati.
 - Accendere lo strato Mobilità e vedere sulla mappa i cartelli delle strade chiuse o con lavori,

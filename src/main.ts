@@ -163,6 +163,8 @@ async function avvia(): Promise<void> {
       radice,
       storie,
       strati,
+      // Al giro «Scopri Bassano» servono per portare la mappa sul disegno di ogni tappa.
+      landmark,
       alCambioStrato: (id, visibile) => mappa.mostraStrato(id, visibile),
       // Verso un racconto il cui punto cade sotto le nuvole (Monte Grappa) la mappa non vola:
       // si apre solo il racconto.

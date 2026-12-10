@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { luceAdesso } from '../src/luce';
-import type { Avviso, DatiAria, DatiAvvisi, DatiStrati, LetturaMeteo, LetturaTreni, Luce, Media, Punto, StatoMeteo, Storia, Treno } from '../src/types';
+import type { Avviso, DatiAria, DatiAvvisi, DatiStrati, Landmark, LetturaMeteo, LetturaTreni, Luce, Media, Punto, StatoMeteo, Storia, Treno } from '../src/types';
 import {
   avvisoDalModello,
   puntiAvvisi,
@@ -2608,7 +2608,7 @@ describe('giro «Scopri Bassano»', () => {
     vi.unstubAllGlobals();
   });
 
-  const monta = (storie: Storia[] = DEL_GIRO) => {
+  const monta = (storie: Storia[] = DEL_GIRO, landmark?: Landmark[]) => {
     const radice = new Finto('div');
     const alVaiA = vi.fn();
     const allaChiusura = vi.fn();
@@ -2616,6 +2616,7 @@ describe('giro «Scopri Bassano»', () => {
       radice: radice as unknown as HTMLElement,
       storie,
       strati: STRATI,
+      landmark,
       alCambioStrato: () => {},
       alVaiA,
       allaChiusura,
@@ -2898,6 +2899,25 @@ describe('giro «Scopri Bassano»', () => {
       expect(alVaiA.mock.calls).toEqual([[{ lon: 11.73111, lat: 45.76751 }, undefined]]);
     });
 
+    it('va sul disegno del luogo, quando il racconto ne ha uno sulla mappa', () => {
+      const disegno: Landmark = {
+        id: 'ponte-vecchio',
+        file: 'ponte-vecchio.svg',
+        nome: 'Ponte Vecchio',
+        storia: 'ponte-vecchio',
+        lat: 45.767517,
+        lon: 11.731115,
+        larghezzaMetri: 66.3,
+        ancora: [0.483, 0.6076],
+      };
+      const { ui, uno, alVaiA } = monta(DEL_GIRO, [disegno]);
+      ui.apriGiro(0);
+      expect(alVaiA.mock.calls[0][0]).toEqual({ lon: 11.731115, lat: 45.767517 });
+      // La tappa dopo non ha un disegno: valgono le coordinate del racconto.
+      uno('giro-avanti').click();
+      expect(alVaiA.mock.calls[1][0]).toEqual({ lon: 11.73221, lat: 45.76763 });
+    });
+
     it('su telefono è la fascia tra i comandi in alto e il foglio', () => {
       const { radice, ui, finestra, alVaiA } = monta();
       misura(radice, { clientWidth: 375, clientHeight: 812 });
@@ -2921,17 +2941,40 @@ describe('giro «Scopri Bassano»', () => {
       misura(radice, { clientWidth: 1280, clientHeight: 800 });
       misura(finestra, { offsetWidth: 372, offsetHeight: 544, offsetLeft: 892 });
       misura(radice.conClasse('controlli')[0], { offsetTop: 8, offsetHeight: 403, offsetLeft: 8, offsetWidth: 292 });
+      misura(radice.conClasse('in-basso')[0], { offsetTop: 625 });
       ui.apriGiro(1);
+      // La fascia è larga 592 px; il riquadro tra i comandi è alto solo 214.
       expect(alVaiA.mock.calls[0]).toEqual([{ lon: 11.73221, lat: 45.76763 }, { sinistra: 300, alto: 0, destra: 892, basso: 800 }]);
     });
 
-    it('se tra la colonna e la finestra c’è poco posto conta tutto ciò che sta a sinistra della finestra', () => {
+    it('su uno schermo stretto e alto è il riquadro tra i comandi in alto e quelli in basso', () => {
+      const { radice, ui, finestra, alVaiA } = monta();
+      misura(radice, { clientWidth: 768, clientHeight: 1024 });
+      misura(finestra, { offsetWidth: 372, offsetHeight: 544, offsetLeft: 380 });
+      misura(radice.conClasse('controlli')[0], { offsetTop: 8, offsetHeight: 403, offsetLeft: 8, offsetWidth: 292 });
+      misura(radice.conClasse('in-basso')[0], { offsetTop: 849 });
+      ui.apriGiro(1);
+      // Tra la colonna e la finestra restano 80 px: sotto i comandi c'è un riquadro di 380 per 438.
+      expect(alVaiA.mock.calls[0][1]).toEqual({ sinistra: 0, alto: 411, destra: 380, basso: 849 });
+    });
+
+    it('su uno schermo stretto e basso, dove i comandi riempiono la colonna, resta la fascia', () => {
+      const { radice, ui, finestra, alVaiA } = monta();
+      misura(radice, { clientWidth: 800, clientHeight: 600 });
+      misura(finestra, { offsetWidth: 372, offsetHeight: 544, offsetLeft: 412 });
+      misura(radice.conClasse('controlli')[0], { offsetTop: 8, offsetHeight: 403, offsetLeft: 8, offsetWidth: 292 });
+      misura(radice.conClasse('in-basso')[0], { offsetTop: 425 });
+      ui.apriGiro(1);
+      expect(alVaiA.mock.calls[0][1]).toEqual({ sinistra: 300, alto: 0, destra: 412, basso: 600 });
+    });
+
+    it('se dei comandi in basso manca la misura vale la fascia', () => {
       const { radice, ui, finestra, alVaiA } = monta();
       misura(radice, { clientWidth: 768, clientHeight: 1024 });
       misura(finestra, { offsetWidth: 372, offsetHeight: 544, offsetLeft: 380 });
       misura(radice.conClasse('controlli')[0], { offsetTop: 8, offsetHeight: 403, offsetLeft: 8, offsetWidth: 292 });
       ui.apriGiro(1);
-      expect(alVaiA.mock.calls[0][1]).toEqual({ sinistra: 0, alto: 0, destra: 380, basso: 1024 });
+      expect(alVaiA.mock.calls[0][1]).toEqual({ sinistra: 300, alto: 0, destra: 380, basso: 1024 });
     });
 
     it('i racconti aperti dall’elenco continuano a passare solo le coordinate', () => {
