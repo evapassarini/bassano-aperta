@@ -91,7 +91,14 @@ export function creaAriaBreve(opzioni: OpzioniAriaBreve = {}): HTMLElement {
         ' ',
         // Con la data della fotografia la riga andrebbe a capo: «giudizio del sito» resta nel
         // suggerimento al passaggio e nel testo per i lettori di schermo.
-        el('span', { class: 'aria-breve-testa' }, foto ? 'Dati ARPAV' : 'Dati ARPAV · giudizio del sito', foto),
+        // Su telefono si legge solo «Dati ARPAV»: «giudizio del sito» resta per chi ascolta.
+        el(
+          'span',
+          { class: 'aria-breve-testa' },
+          'Dati ARPAV',
+          foto ? null : el('span', { class: 'aria-breve-di-chi' }, ' · giudizio del sito'),
+          foto,
+        ),
       );
       const nota = `${NOTA_ARIA}. ${NOTA_ARIA_GIUDIZIO}`;
       perLettori.textContent = `. ${nota}${coda}`;

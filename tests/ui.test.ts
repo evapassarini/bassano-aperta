@@ -42,6 +42,7 @@ import {
   sottoPunto,
   statoTreno,
   tabelloneTreni,
+  partiMeteoBreve,
   testoMeteoBreve,
   testoPortata,
   testoVento,
@@ -1429,9 +1430,87 @@ describe('luce della mappa e aria in breve', () => {
       ora = SERA;
       vi.advanceTimersByTime(PASSO_LUCE_MS * 3);
       expect(alCambioLuce).toHaveBeenCalledTimes(1);
-      // Due ascolti di visibilitychange: la luce di «Adesso» e il meteo.
-      expect(messi.sort()).toEqual(['keydown', 'visibilitychange', 'visibilitychange']);
-      expect(tolti.sort()).toEqual(['keydown', 'visibilitychange', 'visibilitychange']);
+      // Due ascolti di visibilitychange: la luce di «Adesso» e il meteo. pointerdown: il tocco
+      // fuori dalle scelte della luce, su telefono.
+      expect(messi.sort()).toEqual(['keydown', 'pointerdown', 'visibilitychange', 'visibilitychange']);
+      expect(tolti.sort()).toEqual(['keydown', 'pointerdown', 'visibilitychange', 'visibilitychange']);
+    });
+
+    it('su telefono un bottone apre e richiude le quattro scelte', () => {
+      const pagina = new Map<string, (evento: unknown) => void>();
+      (document as unknown as Record<string, unknown>).addEventListener = (tipo: string, ascolto: (evento: unknown) => void) =>
+        void pagina.set(tipo, ascolto);
+      const { radice, gruppo, scelta } = monta();
+      const [azioni] = radice.conClasse('controlli-azioni');
+      const [bottone] = radice.conClasse('bottone-luce');
+      const aperta = (): boolean => (radice.getAttribute('class') ?? '').split(' ').includes('ba-luce-aperta');
+      // Sta in fondo alle azioni, dopo «Luoghi» e «Fonti», e dice quali scelte comanda.
+      expect(azioni.figli.map((f) => (typeof f === 'string' ? f : f.getAttribute('class')))).toEqual([
+        'bottone bottone-luoghi',
+        'bottone bottone-fonti',
+        'bottone bottone-luce',
+      ]);
+      expect(gruppo.id).not.toBe('');
+      expect(bottone.getAttribute('aria-controls')).toBe(gruppo.id);
+      expect(bottone.getAttribute('aria-label')).toBe('Luce della mappa');
+      expect(bottone.getAttribute('aria-expanded')).toBe('false');
+      expect(aperta()).toBe(false);
+      // Tre disegni, uno per luce: il CSS mostra quello della luce in corso.
+      expect(bottone.conTag('svg').map((d) => d.getAttribute('class'))).toEqual([
+        'icona icona-sole',
+        'icona icona-tramonto',
+        'icona icona-luna',
+      ]);
+
+      // Apre: lo dice alla radice (per il CSS) e porta il fuoco sulla scelta in corso.
+      bottone.click();
+      expect(bottone.getAttribute('aria-expanded')).toBe('true');
+      expect(aperta()).toBe(true);
+      expect(fuoco.attivo).toBe(scelta('adesso'));
+
+      // Una scelta fatta con il dito richiude e riporta il fuoco sul bottone. Nel browser il
+      // clic risale dalla scelta al gruppo; qui gli eventi non risalgono.
+      scelta('notte').click();
+      gruppo.click();
+      expect(bottone.getAttribute('aria-expanded')).toBe('false');
+      expect(aperta()).toBe(false);
+      expect(fuoco.attivo).toBe(bottone);
+
+      // Esc richiude e ferma il tasto: non arriva all'elenco né alla finestra.
+      bottone.click();
+      expect(fuoco.attivo).toBe(scelta('notte'));
+      const esc = { key: 'Escape', defaultPrevented: false, fermato: false, preventDefault: () => void (esc.fermato = true) };
+      pagina.get('keydown')?.(esc);
+      expect(esc.fermato).toBe(true);
+      expect(aperta()).toBe(false);
+      expect(fuoco.attivo).toBe(bottone);
+
+      // Un tocco sulle scelte le lascia aperte; un tocco altrove richiude senza spostare il fuoco.
+      bottone.click();
+      pagina.get('pointerdown')?.({ target: scelta('giorno') });
+      expect(aperta()).toBe(true);
+      fuoco.attivo = null;
+      pagina.get('pointerdown')?.({ target: radice });
+      expect(aperta()).toBe(false);
+      expect(bottone.getAttribute('aria-expanded')).toBe('false');
+      expect(fuoco.attivo).toBeNull();
+    });
+
+    it('con le scelte già in vista, sceglierne una non tocca il bottone né il fuoco', () => {
+      const { radice, gruppo, scelta, scelte } = monta();
+      const [bottone] = radice.conClasse('bottone-luce');
+      scelta('notte').click();
+      gruppo.click();
+      expect(scelte()).toEqual(['notte']);
+      expect(bottone.getAttribute('aria-expanded')).toBe('false');
+      expect(fuoco.attivo).toBeNull();
+    });
+
+    it('il bottone delle fonti si chiama «Fonti e licenze» per intero; su telefono si vede solo «Fonti»', () => {
+      const { radice } = monta();
+      const [fonti] = radice.conClasse('bottone-fonti');
+      expect(fonti.textContent).toBe('Fonti e licenze');
+      expect(fonti.conClasse('bottone-fonti-resto')[0].textContent).toBe(' e licenze');
     });
 
     it('fermato, non ricontrolla più', () => {
@@ -1572,6 +1651,8 @@ describe('luce della mappa e aria in breve', () => {
         expect(segno.textContent).toBe('');
         expect(riquadro.conClasse('aria-breve-riga')[0].textContent).toBe('PM10 14,7 µg/m³ · 14 nov');
         expect(riquadro.conClasse('aria-breve-testa')[0].textContent).toBe('Dati ARPAV · giudizio del sito');
+        // Su telefono si vede solo «Dati ARPAV»: il resto sta in un pezzo a parte.
+        expect(riquadro.conClasse('aria-breve-di-chi')[0].textContent).toBe(' · giudizio del sito');
         // Di chi è il giudizio lo sente anche chi ascolta e lo legge chi passa col mouse.
         expect(riquadro.getAttribute('title')).toContain('Fonte: ARPAV, dati non validati');
         expect(riquadro.getAttribute('title')).toContain('Giudizio calcolato da questo sito');
@@ -1813,6 +1894,10 @@ describe('meteo in breve', () => {
       expect(testoMeteoBreve({ temperatura: 7, descrizione: '' })).toBe('7 °C');
       expect(testoMeteoBreve({ temperatura: Number.NaN, descrizione: 'sereno' })).toBe('sereno');
       expect(testoMeteoBreve({ temperatura: null, descrizione: '' })).toBe('');
+      // Le stesse due parti, separate: su telefono stanno su due righe.
+      expect(partiMeteoBreve({ temperatura: 4.2, descrizione: ' nebbia ' })).toEqual({ gradi: '4 °C', parola: 'nebbia' });
+      expect(partiMeteoBreve({ temperatura: null, descrizione: 'pioggia debole' })).toEqual({ gradi: '', parola: 'pioggia debole' });
+      expect(partiMeteoBreve({ temperatura: 7, descrizione: '' })).toEqual({ gradi: '7 °C', parola: '' });
     });
 
     it('il vento: km/h e da dove viene, in parole', () => {
@@ -1873,6 +1958,12 @@ describe('meteo in breve', () => {
       const nodo = comeFinto(meteo.nodo);
       expect(nodo.conClasse('meteo-breve-testa')[0].textContent).toBe('Meteo');
       expect(nodo.conClasse('meteo-breve-testo')[0].textContent).toBe('4 °C · nebbia');
+      // Tre pezzi: su telefono i gradi e la parola stanno su due righe, senza il puntino.
+      expect(nodo.conClasse('meteo-breve-testo')[0].figli.map((f) => (typeof f === 'string' ? f : `${f.getAttribute('class')}=${f.textContent}`))).toEqual([
+        'meteo-breve-gradi=4 °C',
+        'meteo-breve-punto= · ',
+        'meteo-breve-parola=nebbia',
+      ]);
       expect(nodo.getAttribute('title')).toBe(NOTA_METEO);
       expect(NOTA_METEO).toBe('Fonti: ARPAV, stazione di Bassano del Grappa, dati non validati; Open-Meteo, modello meteo');
       expect(nodo.conClasse('solo-lettori')[0].textContent).toContain(NOTA_METEO);

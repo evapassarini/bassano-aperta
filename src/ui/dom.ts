@@ -46,6 +46,10 @@ const DISEGNI: Record<string, string> = {
   pari: 'M5 9h14M5 15h14',
   piu: 'M12 5v14M5 12h14',
   meno: 'M5 12h14',
+  // La luce della mappa, sul bottone che su telefono apre le quattro scelte.
+  sole: 'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4l1.4-1.4M18 6l1.4-1.4',
+  tramonto: 'M2.5 17h19M7 17a5 5 0 0 1 10 0M12 6v3M4.9 9.9l2.1 2.1M19.1 9.9l-2.1 2.1M7 20.5h10',
+  luna: 'M20 13.5A8 8 0 1 1 10.5 4a6.5 6.5 0 0 0 9.5 9.5z',
 };
 
 /** Icona al tratto, decorativa (nascosta ai lettori di schermo). */

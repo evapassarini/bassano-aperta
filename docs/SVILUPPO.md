@@ -193,7 +193,7 @@ nel commento in testa al generatore.
 - **Mappa di base e punti**: © OpenStreetMap contributors, licenza ODbL 1.0, scaricati con
   Overpass API. Il credito «© OpenStreetMap contributors», con il link alla pagina del
   copyright, è sempre scritto sulla mappa: su schermo largo in basso a destra sotto lo zoom, su
-  telefono in alto a destra sotto gli strati.
+  telefono in alto a destra, accanto al nome del sito.
 - **Alberi**: una parte viene da OpenStreetMap, una parte è aggiunta dal codice dentro boschi e
   parchi a scopo illustrativo; «Fonti e licenze» lo dice. I due numeri compariranno quando
   `base.json` avrà il campo `alberiVeri`.

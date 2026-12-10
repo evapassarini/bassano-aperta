@@ -31,6 +31,8 @@ export interface SelettoreLuce {
   scelta(): SceltaLuce;
   /** La luce che la mappa sta mostrando. */
   luce(): Luce;
+  /** Porta il fuoco sulla scelta in corso: serve a chi apre le scelte dal bottone, su telefono. */
+  fuoco(): void;
   /** Ferma il controllo periodico. */
   distruggi(): void;
 }
@@ -155,6 +157,7 @@ export function creaSelettoreLuce(opzioni: OpzioniSelettoreLuce): SelettoreLuce 
     nodo: gruppo,
     scelta: () => scelta,
     luce: () => luce,
+    fuoco: () => bottoni.get(scelta)?.focus({ preventScroll: true }),
     distruggi: () => {
       clearInterval(timer);
       if (ascoltaPagina) document.removeEventListener('visibilitychange', alRitorno);

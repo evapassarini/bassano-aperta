@@ -1022,12 +1022,23 @@ export function formattaTemperatura(gradi: number): string {
  * solo la temperatura; stringa vuota se mancano tutte e due.
  */
 export function testoMeteoBreve(lettura: { temperatura: number | null; descrizione: string }): string {
+  const { gradi, parola } = partiMeteoBreve(lettura);
+  return [gradi, parola].filter(Boolean).join(' · ');
+}
+
+/**
+ * Le due parti della riga breve, separate: i gradi ("4 °C") e la parola ("nebbia"). Su telefono
+ * stanno su due righe. Una parte che manca è una stringa vuota.
+ */
+export function partiMeteoBreve(lettura: { temperatura: number | null; descrizione: string }): {
+  gradi: string;
+  parola: string;
+} {
   const gradi =
     typeof lettura.temperatura === 'number' && Number.isFinite(lettura.temperatura)
       ? formattaTemperatura(lettura.temperatura)
       : '';
-  const parola = lettura.descrizione.trim();
-  return [gradi, parola].filter(Boolean).join(' · ');
+  return { gradi, parola: lettura.descrizione.trim() };
 }
 
 const DIREZIONI_VENTO = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest'] as const;

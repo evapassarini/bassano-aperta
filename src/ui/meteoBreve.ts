@@ -7,7 +7,7 @@
 import type { StatoMeteo } from '../types';
 import { leggiMeteo } from '../live';
 import { PAGINA_OPEN_METEO, riquadroMeteo } from './adesso';
-import { NOME_METEO, testoMeteoBreve } from './aiuti';
+import { NOME_METEO, partiMeteoBreve } from './aiuti';
 import { el, idUnico, linkEsterno } from './dom';
 import type { Scheda } from './scheda';
 
@@ -85,9 +85,15 @@ export function creaMeteoBreve(opzioni: OpzioniMeteoBreve = {}): MeteoBreve {
     leggiMeteo().then(
       (lettura) => {
         if (fermo || questo !== giro) return;
-        const riga = testoMeteoBreve(lettura);
-        testo.textContent = riga;
-        nodo.hidden = riga === '';
+        // Gradi e parola in due pezzi: su schermo largo stanno su una riga ("4 °C · nebbia"),
+        // su telefono su due, senza il puntino (lo decide il CSS).
+        const { gradi, parola } = partiMeteoBreve(lettura);
+        const pezzi: HTMLElement[] = [];
+        if (gradi) pezzi.push(el('span', { class: 'meteo-breve-gradi' }, gradi));
+        if (gradi && parola) pezzi.push(el('span', { class: 'meteo-breve-punto' }, ' · '));
+        if (parola) pezzi.push(el('span', { class: 'meteo-breve-parola' }, parola));
+        testo.replaceChildren(...pezzi);
+        nodo.hidden = pezzi.length === 0;
         // A ogni lettura, anche con lo stato di prima: le fonti possono essere cambiate.
         credito.hidden = !lettura.fonti.includes('open-meteo');
         avvisa(lettura.stato);

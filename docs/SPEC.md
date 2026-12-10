@@ -19,8 +19,8 @@ luoghi. Nasce attorno alla candidatura di Bassano a
    dagli enti per le strade attorno a Bassano, come fotografia con data e ora.
 7. Una pagina **Fonti e licenze** elenca ogni fonte, con la sua licenza e i suoi limiti, e porta al codice e alle
    segnalazioni. Sulla mappa è sempre scritto il credito «© OpenStreetMap contributors», e accanto,
-   finché si vedono i dati del modello meteo, «Dati meteo: Open-Meteo.com». Su telefono il
-   foglio di un racconto aperto li copre insieme alla mappa.
+   finché si vedono i dati del modello meteo, «Dati meteo: Open-Meteo.com». Su telefono
+   stanno in alto a destra, accanto al nome del sito.
 8. La mappa si guarda in tre luci: **giorno**, **pomeriggio**, **notte**. Un comando in basso a
    sinistra offre quattro scelte: Adesso, Giorno, Pomeriggio, Notte. Di notte la mappa diventa
    scura e si accendono i lampioni lungo le strade.
@@ -504,16 +504,34 @@ e sotto ancora le quattro scelte della luce, larghi come la colonna di sinistra;
 finestra quando un racconto o una scheda è aperta) e, nel margine sotto lo zoom, il credito
 «© OpenStreetMap contributors». Tra 720 e 819 px di larghezza, con un racconto o una scheda
 aperta, lo zoom va sopra Aria, meteo e luce: la colonna in alto lascia libera anche la sua fila
-(44 px più 8) e, se non basta il posto, scorre. Su telefono: in basso a sinistra, dal basso
-verso l'alto, «Luoghi» e «Fonti e licenze», le scelte della luce, la riga del meteo, il
-riquadro Aria; lo zoom in basso a destra; il credito OpenStreetMap in alto a destra, sotto gli strati; con il foglio dal basso aperto, luce, meteo, Aria e zoom si nascondono. Su
-telefono coricato, o in una finestra stretta (sotto 720 px) e bassa (fino a 23em, circa 368 px
-con il testo normale), la riga del meteo si toglie: con la riga il gruppo in basso arriverebbe
-sopra gli strati. La scheda «Meteo adesso» resta nell'elenco «Luoghi» e la mappa disegna il
-meteo lo stesso. Le scelte della
+(44 px più 8) e, se non basta il posto, scorre.
+
+Su telefono (sotto 720 px di larghezza) i comandi sono piccoli e la mappa resta libera:
+
+- In alto, su una riga, il nome «Bassano Aperta» a sinistra e il credito a destra; sotto, i tre
+  strati affiancati. La riga sulla candidatura non si vede: resta per i lettori di schermo e si
+  legge in «Fonti e licenze».
+- In basso due righe alte 44 px. Sotto: a sinistra «Luoghi», «Fonti» (per chi ascolta il nome
+  resta «Fonti e licenze») e il bottone della luce; a destra lo zoom, con il meno e il più
+  affiancati. Sopra: due etichette affiancate, Aria e meteo, che aprono le loro schede. Se non
+  stanno su una riga, il meteo va a capo.
+- L'etichetta dell'aria mostra il giudizio e sotto «Dati ARPAV». Il numero e «giudizio del
+  sito» restano nella scheda, nel suggerimento al passaggio e nel testo per i lettori di
+  schermo. Senza giudizio mostra «Aria · ARPAV» e il numero.
+- L'etichetta del meteo mostra i gradi e sotto la parola (`partiMeteoBreve`).
+- Le quattro scelte della luce stanno chiuse. Le apre il bottone della luce (`.bottone-luce`,
+  con `aria-expanded` e `aria-controls` sul gruppo), in una riga tra le etichette e le azioni.
+  Il disegno del bottone è un sole, un sole basso o una luna, secondo la luce in corso. Aperte,
+  la radice ha la classe `ba-luce-aperta` e il fuoco va sulla scelta in corso. Le richiudono
+  una scelta fatta con il dito o con Invio, il tasto Esc e un tocco altrove.
+- Con il foglio dal basso aperto, etichette e zoom si nascondono.
+- Sotto 320 px di larghezza il credito torna sotto gli strati, a destra, e «Luoghi» e «Fonti»
+  si stringono.
+
+Le scelte della
 luce sono un gruppo di scelte esclusive (`role="radiogroup"`, «Luce della mappa»): Tab entra, le
 frecce cambiano scelta. Ogni scelta è alta almeno 44 px, come gli altri comandi sulla mappa; su
-telefono il gruppo prende tutta la larghezza che resta accanto allo zoom. Se la finestra è larga
+telefono, aperte, prendono tutta la larghezza. Se la finestra è larga
 ma bassa (sotto 39em di altezza, circa 623 px con il testo normale: la soglia cresce con il
 testo) Aria, meteo e luce si spostano accanto alla colonna di sinistra; sopra quella soglia la
 colonna in alto non si sovrappone ad Aria, meteo e luce e, se manca il posto, scorre.
@@ -521,9 +539,9 @@ colonna in alto non si sovrappone ad Aria, meteo e luce e, se manca il posto, sc
 Il credito della mappa (classe `.credito-mappa`, dentro `.controlli`; testo e indirizzo nelle
 costanti `TESTO_CREDITO_OSM` e `URL_CREDITO_OSM` di `src/ui/index.ts`) è una riga piccola con
 il link a `https://www.openstreetmap.org/copyright`, che si apre in una nuova scheda. È
-visibile in ogni luce, su fondo di carta chiara, finché si vede la mappa. Su telefono, con il
-foglio di un racconto aperto, il credito è coperto quasi del tutto dal foglio, insieme alla
-mappa, e torna in vista alla chiusura. Il credito con il link è anche in «Fonti e licenze».
+visibile in ogni luce, su fondo di carta chiara, finché si vede la mappa. Su telefono sta in
+alto a destra, accanto al nome, e resta in vista anche con il foglio di un racconto aperto. Il
+credito con il link è anche in «Fonti e licenze».
 Accanto, dopo « · », c'è il credito di Open-Meteo, «Dati meteo: Open-Meteo.com»
 (`TESTO_CREDITO_METEO`), con il link a `https://open-meteo.com/`: lo crea la riga del meteo
 (`credito` di `creaMeteoBreve`, classe `.credito-meteo`) e si vede solo mentre la lettura in
@@ -1175,7 +1193,5 @@ Pubblicazione e funzionamento:
 - l'anteprima per i social va rifatta se l'aspetto della mappa cambia.
 
 Prove non ancora fatte: un telefono vero, un lettore di schermo, Safari e Firefox,
-`prefers-reduced-motion` attivo. Su telefono, con il foglio di un racconto aperto, il credito
-OpenStreetMap è quasi tutto coperto dal foglio, come la mappa, e torna in vista alla chiusura:
-provato sul sito costruito a 375x812, non su un telefono vero. Il credito con il link resta in
-«Fonti e licenze».
+`prefers-reduced-motion` attivo. La vista da telefono è provata nel browser a misura di
+telefono (320x568, 360x800, 375x812, 430x932 e, coricato, 667x375), non su un telefono vero.

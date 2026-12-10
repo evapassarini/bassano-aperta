@@ -168,6 +168,48 @@ export function creaUI(opzioni: OpzioniUI): UI {
   });
   const inBasso = el('div', { class: 'in-basso' }, ariaBreve, meteoBreve.nodo, selettoreLuce.nodo);
 
+  // Su telefono le quattro scelte della luce stanno chiuse: le apre questo bottone, in basso
+  // accanto a «Luoghi» e «Fonti». Su schermo largo il bottone non c'è e le scelte restano in
+  // vista (lo decide il CSS). Il disegno segue la luce in corso: sole, sole basso, luna.
+  const idLuce = idUnico('luce');
+  selettoreLuce.nodo.setAttribute('id', idLuce);
+  const bottoneLuce = el(
+    'button',
+    {
+      type: 'button',
+      class: 'bottone bottone-luce',
+      'aria-expanded': 'false',
+      'aria-controls': idLuce,
+      'aria-label': 'Luce della mappa',
+      title: 'Luce della mappa',
+    },
+    icona('sole', 20),
+    icona('tramonto', 20),
+    icona('luna', 20),
+  );
+  let luceAperta = false;
+  const mostraLuce = (aperta: boolean, conFuoco: boolean): void => {
+    if (aperta === luceAperta) return;
+    luceAperta = aperta;
+    bottoneLuce.setAttribute('aria-expanded', String(aperta));
+    if (aperta) radice.classList.add('ba-luce-aperta');
+    else radice.classList.remove('ba-luce-aperta');
+    if (!conFuoco) return;
+    if (aperta) selettoreLuce.fuoco();
+    else bottoneLuce.focus({ preventScroll: true });
+  };
+  bottoneLuce.addEventListener('click', () => mostraLuce(!luceAperta, true));
+  // Una scelta fatta con il dito o con Invio richiude; con le frecce si resta tra le scelte.
+  selettoreLuce.nodo.addEventListener('click', () => mostraLuce(false, true));
+  // Un tocco altrove richiude, senza spostare il fuoco.
+  const fuoriDallaLuce = (e: Event): void => {
+    if (!luceAperta) return;
+    const dove = e.target as Node | null;
+    if (dove && (bottoneLuce.contains(dove) || selettoreLuce.nodo.contains(dove))) return;
+    mostraLuce(false, false);
+  };
+  document.addEventListener('pointerdown', fuoriDallaLuce);
+
   // =========================================================================
   // Elenco dei luoghi
   // =========================================================================
@@ -178,7 +220,13 @@ export function creaUI(opzioni: OpzioniUI): UI {
     icona('elenco', 18),
     'Luoghi',
   );
-  const bottoneFonti = el('button', { type: 'button', class: 'bottone bottone-fonti' }, 'Fonti e licenze');
+  // Su telefono si legge solo «Fonti»: il resto del nome resta per chi ascolta. Il nome sta in
+  // un solo pezzo, così tra le due parti c'è uno spazio normale e non lo stacco del bottone.
+  const bottoneFonti = el(
+    'button',
+    { type: 'button', class: 'bottone bottone-fonti' },
+    el('span', { class: 'bottone-fonti-nome' }, 'Fonti', el('span', { class: 'bottone-fonti-resto' }, ' e licenze')),
+  );
 
   const idCerca = idUnico('cerca');
   const campo = el('input', {
@@ -503,7 +551,10 @@ export function creaUI(opzioni: OpzioniUI): UI {
   const alTasto = (e: KeyboardEvent): void => {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
     if (lente.open || fonti.nodo.open) return;
-    if (elencoAperto()) {
+    if (luceAperta) {
+      e.preventDefault();
+      mostraLuce(false, true);
+    } else if (elencoAperto()) {
       e.preventDefault();
       chiudiElenco(true);
     } else if (finestraAperta()) {
@@ -530,7 +581,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
     { class: 'controlli' },
     testata,
     gruppoStrati,
-    el('div', { class: 'controlli-azioni' }, bottoneLuoghi, bottoneFonti),
+    el('div', { class: 'controlli-azioni' }, bottoneLuoghi, bottoneFonti, bottoneLuce),
     creditoMappa,
   );
   radice.append(...soli(controlli, inBasso, gruppoZoom, aiutoTasti, elenco, finestra, fonti.nodo, lente));
@@ -539,6 +590,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
     selettoreLuce.distruggi();
     meteoBreve.distruggi();
     document.removeEventListener('keydown', alTasto);
+    document.removeEventListener('pointerdown', fuoriDallaLuce);
   };
 
   return { apriStoria, apriPunto, chiudi, distruggi };

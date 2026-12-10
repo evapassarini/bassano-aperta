@@ -444,6 +444,11 @@ body {
   box-shadow: var(--ombra-foglio);
 }
 
+/* Il bottone della luce serve solo su telefono, dove le quattro scelte stanno chiuse. */
+.controlli-azioni .bottone-luce {
+  display: none;
+}
+
 /* ---------------------------------------------------------------------------
    Credito della mappa: sempre in vista, piccolo, su carta chiara in ogni luce. Con il meteo
    del modello in vista ha accanto anche il credito di Open-Meteo.
@@ -2271,29 +2276,55 @@ button.meteo-breve:hover {
 @media (max-width: 719px) {
   :root {
     --margine: 8px;
+    /* Su telefono il gruppo in basso è una riga di etichette alta 44 px, due righe se vanno a
+       capo: 94 px, più 6 di stacco. */
+    --gruppo-basso: 6.25rem;
   }
 
+  /* In alto la mappa resta libera: il nome a sinistra, il credito a destra, sotto gli strati.
+     I vuoti tra un pezzo e l'altro lasciano passare il dito fino alla mappa. */
   .controlli {
     right: var(--margine);
-    width: auto;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'testata credito'
+      'strati strati';
+    align-items: center;
     gap: 6px;
+    width: auto;
+    pointer-events: none;
+  }
+
+  .controlli > * {
+    pointer-events: auto;
   }
 
   .testata {
-    padding: 8px 12px 9px;
+    grid-area: testata;
+    padding: 6px 12px 7px;
   }
 
   .testata-nome {
-    font-size: 1.125rem;
+    font-size: 1.0625rem;
   }
 
+  /* La riga sulla candidatura non si vede: resta per chi ascolta, e si legge in «Fonti e licenze». */
   .testata-riga {
-    margin-top: 1px;
-    font-size: 0.75rem;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
   }
 
   /* Tre interruttori affiancati: segno e nome. Lo stato si legge dal fondo pieno. */
   .strati {
+    grid-area: strati;
     flex-direction: row;
     gap: 4px;
   }
@@ -2330,19 +2361,61 @@ button.meteo-breve:hover {
     color: inherit;
   }
 
-  /* Le azioni scendono in basso, a portata di pollice. */
+  /* Le azioni scendono in basso, a portata di pollice: «Luoghi», «Fonti» e la luce. */
   .controlli-azioni {
     position: fixed;
     left: var(--margine);
     bottom: calc(var(--margine) + env(safe-area-inset-bottom, 0px));
+    gap: 6px;
   }
 
-  /* Il credito della mappa segue gli strati, in alto a destra: in basso non c'è posto. Il
-     credito del meteo va a capo, sotto quello della mappa: su una riga sola, con il telefono
-     coricato, arriverebbe sopra il riquadro Aria. */
+  .controlli-azioni .bottone {
+    flex: none;
+  }
+
+  .bottone-fonti-resto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Il bottone della luce: un quadrato con il disegno della luce in corso. Aperto è pieno. */
+  .controlli-azioni .bottone-luce {
+    display: inline-flex;
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+  }
+
+  .bottone-luce .icona {
+    display: none;
+  }
+
+  .ba[data-luce='giorno'] .bottone-luce .icona-sole,
+  .ba[data-luce='pomeriggio'] .bottone-luce .icona-tramonto,
+  .ba[data-luce='notte'] .bottone-luce .icona-luna {
+    display: block;
+  }
+
+  .bottone-luce[aria-expanded='true'],
+  .bottone-luce[aria-expanded='true']:hover {
+    border-color: var(--seppia);
+    background: var(--seppia);
+    color: #fffaf0;
+  }
+
+  /* Il credito sta in alto a destra, accanto al nome: in basso non c'è posto. Quello del meteo
+     va a capo, sotto quello della mappa. */
   .credito-mappa {
+    grid-area: credito;
+    justify-self: end;
     position: static;
-    align-self: flex-end;
     border-radius: 4px;
     text-align: right;
   }
@@ -2355,31 +2428,123 @@ button.meteo-breve:hover {
     display: none;
   }
 
-  /* Sopra le azioni, sempre a sinistra: l'aria, e sotto la luce. A destra resta il posto per lo zoom. */
+  /* Sopra le azioni: aria e meteo, due etichette affiancate. Se non ci stanno, il meteo va a
+     capo. Il vuoto accanto alle etichette lascia passare il dito fino alla mappa. */
   .in-basso {
     position: fixed;
+    right: var(--margine);
     bottom: calc(var(--margine) + 44px + 6px + env(safe-area-inset-bottom, 0px));
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: stretch;
     gap: 6px;
-    /* Tutta la larghezza che resta accanto allo zoom: le quattro scelte della luce si allargano. */
-    width: calc(100% - var(--margine) * 2 - 44px - 8px);
-    max-width: 360px;
+    width: auto;
+    pointer-events: none;
+  }
+
+  .in-basso > * {
+    pointer-events: auto;
   }
 
   .aria-breve,
   .meteo-breve {
-    padding-inline: 10px;
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    padding: 3px 10px 4px;
+  }
+
+  /* L'etichetta dell'aria: il giudizio e sotto la fonte. Il numero si legge nella scheda.
+     Senza giudizio restano la fonte e il numero. */
+  .aria-breve {
+    font-size: 0.75rem;
+    line-height: 1.25;
+  }
+
+  .aria-breve-giudizio,
+  .aria-breve-riga,
+  .aria-breve-testa {
+    white-space: nowrap;
+  }
+
+  .aria-breve-giudizio {
+    font-size: 0.875rem;
+    line-height: 1.25;
+  }
+
+  .aria-breve-giudizio .aria-breve-quando {
+    font-size: 0.75rem;
+  }
+
+  .aria-breve-giudizio ~ .aria-breve-riga {
+    display: none;
+  }
+
+  .aria-breve-testa {
+    font-size: 0.625rem;
+  }
+
+  .aria-breve-di-chi,
+  .meteo-breve-testa {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* L'etichetta del meteo: i gradi e sotto la parola. «Meteo» resta per chi ascolta. */
+  .meteo-breve {
+    align-items: center;
+  }
+
+  .meteo-breve-testo {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+  }
+
+  .meteo-breve-gradi {
+    font-weight: 700;
+  }
+
+  .meteo-breve-punto {
+    display: none;
+  }
+
+  .meteo-breve-parola {
+    font-weight: 500;
+    font-size: 0.75rem;
+  }
+
+  /* Le quattro scelte della luce stanno chiuse. Il bottone della luce le apre in una riga
+     tutta loro, tra le etichette e le azioni. */
+  .luce {
+    display: none;
+    flex: 1 1 100%;
+  }
+
+  .ba-luce-aperta .luce {
+    display: flex;
   }
 
   .luce-scelta {
     padding: 0 5px;
   }
 
-  /* Lo zoom sta a destra, sopra il pollice dell'altra mano. */
+  /* Lo zoom sta in basso a destra, sulla riga delle azioni: i due bottoni affiancati, il meno
+     a sinistra e il più a destra. */
   .zoom,
   .ba[data-finestra] .zoom {
     position: fixed;
     right: var(--margine);
     bottom: calc(var(--margine) + env(safe-area-inset-bottom, 0px));
+    flex-direction: row-reverse;
   }
 
   /* Con il foglio aperto la mappa è quasi tutta coperta: aria, luce e zoom tornano alla chiusura. */
@@ -2421,9 +2586,9 @@ button.meteo-breve:hover {
     animation-name: sale;
   }
 
-  /* Il foglio del racconto arriva fin sotto la testata; gli strati tornano alla chiusura. */
+  /* Il foglio del racconto arriva fin sotto il nome; gli strati tornano alla chiusura. */
   .finestra {
-    height: calc(100dvh - 92px);
+    height: calc(100dvh - 50px);
   }
 
   .ba[data-finestra='storia'] .strati {
@@ -2487,18 +2652,6 @@ button.meteo-breve:hover {
   }
 }
 
-/* Telefono coricato, o finestra stretta e bassa: aria, meteo e luce non stanno sotto gli strati.
-   La riga del meteo si toglie: la scheda «Meteo adesso» resta nell'elenco «Luoghi», sotto «Dati
-   e servizi», e la mappa disegna il meteo lo stesso. La soglia: il gruppo con la riga è alto
-   circa 174 px e sta sopra le azioni (58 px dal fondo), gli strati finiscono a circa 125 px
-   dall'alto; sotto circa 360 px di altezza si toccherebbero. 23em sono 368 px con il testo
-   normale, e la soglia cresce con il testo, come il gruppo. */
-@media (max-width: 719px) and (max-height: 23em) {
-  .meteo-breve {
-    display: none;
-  }
-}
-
 /* ---------------------------------------------------------------------------
    Meno movimento: niente scorrimenti, solo dissolvenze brevi
 --------------------------------------------------------------------------- */
@@ -2539,10 +2692,50 @@ button.meteo-breve:hover {
   }
 }
 
-/* Schermi molto stretti: le quattro scelte della luce si stringono, ma restano alte 44 px. */
+/* Schermi molto stretti: le quattro scelte della luce si stringono, ma restano alte 44 px.
+   Nome e credito si fanno un poco più piccoli per stare sulla stessa riga, e «Luoghi» perde il
+   disegno per lasciare posto alla luce e allo zoom. */
 @media (max-width: 359px) {
   .luce-scelta {
     padding: 0 3px;
     font-size: 0.75rem;
+  }
+
+  .testata-nome {
+    font-size: 1rem;
+  }
+
+  .credito-mappa {
+    font-size: 0.625rem;
+  }
+
+  .bottone-luoghi .icona {
+    display: none;
+  }
+}
+
+/* Sotto 320 px (pochi telefoni, per esempio piegati): nome e credito non stanno sulla stessa
+   riga, e il credito torna sotto gli strati. «Luoghi» e «Fonti» si stringono, così la luce e
+   lo zoom non si toccano. */
+@media (max-width: 319px) {
+  .controlli {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'testata'
+      'strati'
+      'credito';
+  }
+
+  .testata {
+    justify-self: start;
+  }
+
+  .controlli-azioni {
+    gap: 4px;
+  }
+
+  .controlli-azioni .bottone-luoghi,
+  .controlli-azioni .bottone-fonti {
+    padding-inline: 5px;
   }
 }
