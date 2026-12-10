@@ -666,7 +666,7 @@ chi viene da fuori.
 - A ogni cambio di schermata il fuoco va sul titolo. Il nome della tappa è descritto da
   «Tappa N di M» (`aria-describedby`), così chi ascolta sente anche il numero.
 - Su telefono il giro usa il foglio corto, e la mappa resta in vista sopra: inizio e tappa sono
-  alti il 56% dello schermo (al massimo 30rem), sempre uguali, con i bottoni in fondo fermi e
+  alti il 57% dello schermo (al massimo 30.5rem), sempre uguali, con i bottoni in fondo fermi e
   il testo che scorre sopra. Su schermo largo la tappa è alta 34rem, così «Avanti» resta nello
   stesso punto da una tappa all'altra. I bottoni sono alti almeno 44 px.
 - Nella tappa c'è un posto vuoto e nascosto, `.giro-posto-timbro`, accanto a «Leggi tutto il

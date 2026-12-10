@@ -2931,7 +2931,7 @@ button.meteo-breve:hover {
      stessa altezza, così il foglio non cambia misura passando da una tappa all'altra. */
   .finestra[data-giro='inizio'],
   .finestra[data-giro='tappa'] {
-    height: min(56dvh, 30rem);
+    height: min(57dvh, 30.5rem);
   }
 
   .finestra[data-giro] .finestra-corpo {
@@ -2962,7 +2962,7 @@ button.meteo-breve:hover {
   }
 
   .giro-azioni {
-    margin: 14px 0 16px;
+    margin: 12px 0;
   }
 
   .giro-piede {
