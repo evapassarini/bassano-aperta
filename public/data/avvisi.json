@@ -1,5 +1,5 @@
 {
-  "generato": "2026-12-09T15:00:50.695Z",
+  "generato": "2026-12-10T03:09:20.155Z",
   "fonti": [
     {
       "nome": "CCISS Viaggiare Informati",
@@ -13,6 +13,23 @@
     }
   ],
   "avvisi": [
+    {
+      "tipo": "evento",
+      "strada": "SS47 della Valsugana",
+      "testo": "Mezzi spargisale in azione tra Incrocio Cittadella - SS53 Postumia e 2,3 km prima di Incrocio Bassano Del Grappa",
+      "quando": "2026-12-09T18:09:00.000Z",
+      "fonte": "CCISS Viaggiare Informati",
+      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
+      "attivo": true,
+      "inizio": {
+        "lon": 11.78148,
+        "lat": 45.65747
+      },
+      "fine": {
+        "lon": 11.7762,
+        "lat": 45.74975
+      }
+    },
     {
       "tipo": "evento",
       "strada": "SS47 della Valsugana",
