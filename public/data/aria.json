@@ -1,5 +1,5 @@
 {
-  "generato": "2026-12-10T22:51:58.842Z",
+  "generato": "2026-12-11T15:12:39.795Z",
   "stazione": "Bassano (ARPAV, codice 500000106)",
   "fonte": {
     "nome": "ARPAV, qualità dell'aria: dati in diretta, non validati",
@@ -9,87 +9,19 @@
   "misure": [
     {
       "inquinante": "Ozono (media oraria)",
-      "valore": 5.4,
+      "valore": 44.2,
       "unita": "µg/m³",
-      "quando": "2026-12-10T22:00:00"
+      "quando": "2026-12-11T15:00:00"
     },
     {
       "inquinante": "PM10 (media giornaliera)",
-      "valore": 33.3,
+      "valore": 42.2,
       "unita": "µg/m³",
-      "quando": "2026-12-09"
+      "quando": "2026-12-10"
     }
   ],
   "serie": {
     "ozonoOrario": [
-      {
-        "quando": "2026-12-08T23:00:00",
-        "valore": 4.6
-      },
-      {
-        "quando": "2026-12-09T00:00:00",
-        "valore": 2.6
-      },
-      {
-        "quando": "2026-12-09T01:00:00",
-        "valore": 5.4
-      },
-      {
-        "quando": "2026-12-09T02:00:00",
-        "valore": 14.2
-      },
-      {
-        "quando": "2026-12-09T03:00:00",
-        "valore": 22.6
-      },
-      {
-        "quando": "2026-12-09T04:00:00",
-        "valore": 22.6
-      },
-      {
-        "quando": "2026-12-09T05:00:00",
-        "valore": 19.8
-      },
-      {
-        "quando": "2026-12-09T06:00:00",
-        "valore": 19
-      },
-      {
-        "quando": "2026-12-09T07:00:00",
-        "valore": 14.8
-      },
-      {
-        "quando": "2026-12-09T08:00:00",
-        "valore": 10.4
-      },
-      {
-        "quando": "2026-12-09T09:00:00",
-        "valore": 11.4
-      },
-      {
-        "quando": "2026-12-09T10:00:00",
-        "valore": 15.2
-      },
-      {
-        "quando": "2026-12-09T11:00:00",
-        "valore": 31
-      },
-      {
-        "quando": "2026-12-09T12:00:00",
-        "valore": 27
-      },
-      {
-        "quando": "2026-12-09T13:00:00",
-        "valore": 38
-      },
-      {
-        "quando": "2026-12-09T14:00:00",
-        "valore": 36.8
-      },
-      {
-        "quando": "2026-12-09T15:00:00",
-        "valore": 30.8
-      },
       {
         "quando": "2026-12-09T16:00:00",
         "valore": 22.6
@@ -213,13 +145,77 @@
       {
         "quando": "2026-12-10T22:00:00",
         "valore": 5.4
+      },
+      {
+        "quando": "2026-12-10T23:00:00",
+        "valore": 5.2
+      },
+      {
+        "quando": "2026-12-11T00:00:00",
+        "valore": 13.4
+      },
+      {
+        "quando": "2026-12-11T01:00:00",
+        "valore": 22.8
+      },
+      {
+        "quando": "2026-12-11T02:00:00",
+        "valore": 29.2
+      },
+      {
+        "quando": "2026-12-11T03:00:00",
+        "valore": 31
+      },
+      {
+        "quando": "2026-12-11T04:00:00",
+        "valore": 30.8
+      },
+      {
+        "quando": "2026-12-11T05:00:00",
+        "valore": 33.2
+      },
+      {
+        "quando": "2026-12-11T06:00:00",
+        "valore": 31.8
+      },
+      {
+        "quando": "2026-12-11T07:00:00",
+        "valore": 27
+      },
+      {
+        "quando": "2026-12-11T08:00:00",
+        "valore": 18.4
+      },
+      {
+        "quando": "2026-12-11T09:00:00",
+        "valore": 25.6
+      },
+      {
+        "quando": "2026-12-11T10:00:00",
+        "valore": 28.8
+      },
+      {
+        "quando": "2026-12-11T11:00:00",
+        "valore": 33.2
+      },
+      {
+        "quando": "2026-12-11T12:00:00",
+        "valore": 37.4
+      },
+      {
+        "quando": "2026-12-11T13:00:00",
+        "valore": 48.8
+      },
+      {
+        "quando": "2026-12-11T14:00:00",
+        "valore": 47
+      },
+      {
+        "quando": "2026-12-11T15:00:00",
+        "valore": 44.2
       }
     ],
     "pm10Giornaliero": [
-      {
-        "quando": "2026-12-03",
-        "valore": 12.3
-      },
       {
         "quando": "2026-12-04",
         "valore": 12.5
@@ -243,6 +239,10 @@
       {
         "quando": "2026-12-09",
         "valore": 33.29999
+      },
+      {
+        "quando": "2026-12-10",
+        "valore": 42.20001
       }
     ]
   }

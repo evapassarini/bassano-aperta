@@ -1,5 +1,5 @@
 {
-  "generato": "2026-12-10T22:51:58.990Z",
+  "generato": "2026-12-11T15:12:39.920Z",
   "fonti": [
     {
       "nome": "CCISS Viaggiare Informati",
@@ -13,23 +13,6 @@
     }
   ],
   "avvisi": [
-    {
-      "tipo": "evento",
-      "strada": "SS47 della Valsugana",
-      "testo": "Mezzi spargisale in azione tra Incrocio Cittadella - SS53 Postumia e Incrocio Martincelli",
-      "quando": "2026-12-10T18:47:00.000Z",
-      "fonte": "CCISS Viaggiare Informati",
-      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
-      "attivo": true,
-      "inizio": {
-        "lon": 11.78148,
-        "lat": 45.65747
-      },
-      "fine": {
-        "lon": 11.68169,
-        "lat": 45.97353
-      }
-    },
     {
       "tipo": "evento",
       "strada": "SP71 (VI) Rameston",
