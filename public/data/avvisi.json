@@ -1,5 +1,5 @@
 {
-  "generato": "2026-12-12T09:39:14.442Z",
+  "generato": "2026-12-14T14:13:28.026Z",
   "fonti": [
     {
       "nome": "CCISS Viaggiare Informati",
@@ -13,6 +13,14 @@
     }
   ],
   "avvisi": [
+    {
+      "tipo": "ordinanza",
+      "strada": "S.P. 71 Rameston",
+      "testo": "Km 11+040 al km 11+300 Comune di Marostica. Periodo: dal 14/12/2026 al 18/12/2026, dalle ore 08:30 alle ore 16:30. Senso unico alternato lungo la S.P. 71 Rameston dal km 11+040 al km 11+300 circa, fuori dal centro abitato in Comune di Marostica, per l’esecuzione di lavorazioni…",
+      "quando": "2026-12-14",
+      "fonte": "Vi.abilità (Provincia di Vicenza)",
+      "url": "https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/sp-71-rameston-km-11plus040-al-km-11plus300-comune-di-marostica/"
+    },
     {
       "tipo": "evento",
       "strada": "SS47 della Valsugana",
