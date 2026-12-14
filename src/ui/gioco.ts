@@ -2,10 +2,10 @@
 // oggetti raccolti. Le regole stanno in src/gioco/regole.ts; qui c'è solo la pagina.
 
 import {
-  ASCOLTO_MASSIMO, ASCOLTO_MINIMO, CHIAVE_TIMBRI, conta, decidi, leggiTimbri, livello, oggettiRaccolti, prossimoLivello, scriviTimbri, timbra,
+  ASCOLTO_MASSIMO, ASCOLTO_MINIMO, CHIAVE_AVVISI, CHIAVE_TIMBRI, conta, decidi, leggiTimbri, livello, luogoVicino, oggettiRaccolti, prossimoLivello, scriviTimbri, timbra,
   type DatiGioco, type Lettura, type LuogoGioco, type Timbri,
 } from '../gioco/regole';
-import { el, idUnico, linkEsterno, svg } from './dom';
+import { el, icona, idUnico, linkEsterno, svg } from './dom';
 
 export const NOME_GIOCO = 'Quanto sei bassanese?';
 export const SOTTO_GIOCO = 'Timbra i luoghi quando ci sei davanti';
@@ -34,6 +34,10 @@ export interface OpzioniGioco {
   apriStoria: (id: string) => void;
   /** Che ora è. Serve ai test. */
   adesso?: () => Date;
+  /** Il browser ha dato la posizione: da qui possono partire gli avvisi di vicinanza. */
+  alPermesso?: () => void;
+  /** Gli avvisi di vicinanza: `null` se non sono mai stati accesi. */
+  avvisi?: { stato(): boolean | null; imposta(accesi: boolean): void };
 }
 
 export interface SchedaGioco {
@@ -47,7 +51,11 @@ export const TESTI_GIOCO = {
   invito: 'Sei qui davanti? Tocca «Timbra»: il telefono controlla la posizione.',
   come: 'Vai in un luogo, apri questa pagina e tocca «Timbra»: se sei abbastanza vicino prendi il timbro. Dei luoghi nascosti c’è solo un indizio: il nome lo scopri sul posto.',
   riservatezza:
-    'I timbri restano su questo telefono: non c’è un account e non mandiamo niente a un server. La posizione si legge solo quando tocchi «Timbra» e non viene salvata. I timbri valgono per questo indirizzo del sito.',
+    'I timbri restano su questo telefono: non c’è un account e non mandiamo niente a un server. La posizione si legge quando tocchi «Timbra» e, da quel momento, mentre tieni aperto il sito, per avvisarti quando sei vicino a un luogo. Non viene salvata. I timbri valgono per questo indirizzo del sito.',
+  avvisiSpegni: 'Spegni gli avvisi «Sei vicino a…»',
+  avvisiAccendi: 'Accendi gli avvisi «Sei vicino a…»',
+  vicinoNascosto: 'Sei vicino a un luogo nascosto.',
+  vicinoTimbra: 'Timbra il posto',
   cerco: 'Cerco la tua posizione…',
   preso: 'Timbro preso.',
   impreciso: 'Qui il GPS non è abbastanza preciso. Spostati all’aperto e riprova.',
@@ -135,7 +143,7 @@ function cercaPosizione(
   luogo: LuogoGioco,
   posizione: PosizioneGioco,
   adesso: () => Date,
-  fine: (preso: boolean, testo: string | null) => void,
+  fine: (preso: boolean, testo: string | null, letta: boolean) => void,
 ): () => void {
   const inizio = adesso().getTime();
   const letture: Lettura[] = [];
@@ -149,7 +157,7 @@ function cercaPosizione(
     return true;
   };
   const chiudi = (preso: boolean, testo: string | null): void => {
-    if (spegni()) fine(preso, testo);
+    if (spegni()) fine(preso, testo, letture.length > 0);
   };
   const valuta = (passati: number): void => {
     const esito = decidi(dati.luoghi, luogo.id, letture, passati);
@@ -182,11 +190,13 @@ export interface OpzioniTimbro {
   posizione?: PosizioneGioco | null;
   /** Apre la scheda con tutti i timbri, il livello e gli oggetti. */
   apriGioco: () => void;
+  /** Il browser ha dato la posizione: da qui possono partire gli avvisi di vicinanza. */
+  alPermesso?: () => void;
   adesso?: () => Date;
 }
 
 /** Il riquadro «Timbra» di un luogo: sta dentro il suo racconto e dentro la sua tappa del giro. */
-export function creaTimbro(opzioni: OpzioniTimbro): { nodo: HTMLElement; distruggi(): void } {
+export function creaTimbro(opzioni: OpzioniTimbro): { nodo: HTMLElement; aggiorna(): void; distruggi(): void } {
   const { dati, luogo } = opzioni;
   const adesso = opzioni.adesso ?? (() => new Date());
   const nodo = el('div', { class: 'timbro', 'data-luogo': luogo.id });
@@ -226,8 +236,9 @@ export function creaTimbro(opzioni: OpzioniTimbro): { nodo: HTMLElement; distrug
       return;
     }
     messaggio = TESTI_GIOCO.cerco;
-    ferma = cercaPosizione(dati, luogo, opzioni.posizione, adesso, (preso, testo) => {
+    ferma = cercaPosizione(dati, luogo, opzioni.posizione, adesso, (preso, testo, letta) => {
       ferma = null;
+      if (letta) opzioni.alPermesso?.();
       if (preso) {
         const prima = leggiMemoria(opzioni.memoria);
         const dopo = timbra(prima, luogo.id, giornoDi(adesso()));
@@ -240,7 +251,7 @@ export function creaTimbro(opzioni: OpzioniTimbro): { nodo: HTMLElement; distrug
   }
 
   disegna();
-  return { nodo, distruggi: () => ferma?.() };
+  return { nodo, aggiorna: disegna, distruggi: () => ferma?.() };
 }
 
 export function creaSchedaGioco(opzioni: OpzioniGioco): SchedaGioco {
@@ -267,8 +278,9 @@ export function creaSchedaGioco(opzioni: OpzioniGioco): SchedaGioco {
     }
     messaggi.set(luogo.id, TESTI_GIOCO.cerco);
     disegna(luogo.id, true);
-    const smetti = cercaPosizione(dati, luogo, opzioni.posizione, adesso, (preso, testo) => {
+    const smetti = cercaPosizione(dati, luogo, opzioni.posizione, adesso, (preso, testo, letta) => {
       ferma = null;
+      if (letta) opzioni.alPermesso?.();
       if (preso) {
         const prima = livello(dati, timbri);
         timbri = timbra(timbri, luogo.id, giornoDi(adesso()));
@@ -326,6 +338,19 @@ export function creaSchedaGioco(opzioni: OpzioniGioco): SchedaGioco {
     return [el('h3', { class: 'gioco-sezione', id }, titoloLista), ul];
   }
 
+  /** Accende e spegne gli avvisi di vicinanza. C'è solo dopo che la posizione è stata data una volta. */
+  function interruttoreAvvisi(): HTMLElement | null {
+    const avvisi = opzioni.avvisi;
+    if (!avvisi || avvisi.stato() === null) return null;
+    const accesi = avvisi.stato() === true;
+    const bottone = el('button', { type: 'button', class: 'bottone gioco-avvisi', 'aria-pressed': String(accesi) }, accesi ? TESTI_GIOCO.avvisiSpegni : TESTI_GIOCO.avvisiAccendi);
+    bottone.addEventListener('click', () => {
+      avvisi.imposta(!accesi);
+      disegna();
+    });
+    return el('p', { class: 'gioco-voce-azioni' }, bottone);
+  }
+
   /** Ridisegna tutto. `fuoco`: il luogo su cui si stava lavorando, che deve restare in vista. */
   function disegna(fuoco?: string, inAscolto = false): void {
     const c = conta(dati, timbri);
@@ -363,10 +388,148 @@ export function creaSchedaGioco(opzioni: OpzioniGioco): SchedaGioco {
       el('h3', { class: 'gioco-sezione' }, 'I tuoi oggetti'),
       oggetti.length > 0 ? listaOggetti : el('p', { class: 'scheda-sotto' }, 'Ancora nessuno: il primo arriva con il primo timbro.'),
       el('p', { class: 'scheda-sotto gioco-riservatezza' }, TESTI_GIOCO.riservatezza),
+      interruttoreAvvisi() ?? '',
     );
     if (fuoco) corpo.querySelector<HTMLElement>(`[data-luogo="${fuoco}"]`)?.scrollIntoView?.({ block: 'nearest' });
   }
 
   disegna();
   return { nodo, titolo, distruggi: () => ferma?.() };
+}
+
+export function testoVicino(luogo: LuogoGioco): string {
+  return luogo.tipo === 'nascosto' ? TESTI_GIOCO.vicinoNascosto : `Sei vicino a ${luogo.nome}.`;
+}
+
+export interface OpzioniVicino {
+  dati: DatiGioco;
+  memoria?: MemoriaGioco | null;
+  posizione?: PosizioneGioco | null;
+  adesso?: () => Date;
+  /** Chiamata dopo un timbro preso dall'avviso. */
+  alTimbro?: () => void;
+}
+
+export interface Vicino {
+  nodo: HTMLElement;
+  /** `null`: mai accesi. */
+  stato(): boolean | null;
+  imposta(accesi: boolean): void;
+  /** Accende gli avvisi se non sono mai stati né accesi né spenti. */
+  permesso(): void;
+  distruggi(): void;
+}
+
+/**
+ * L'avviso «Sei vicino a…»: mentre il sito è aperto e in vista segue la posizione e, dentro il
+ * cerchio di un luogo non ancora timbrato, propone il timbro. Parte solo dopo che la persona ha
+ * dato la posizione toccando «Timbra» almeno una volta.
+ */
+export function creaVicino(opzioni: OpzioniVicino): Vicino {
+  const { dati } = opzioni;
+  const adesso = opzioni.adesso ?? (() => new Date());
+  const nodo = el('div', { class: 'vicino', role: 'status', hidden: true });
+  /** I luoghi per cui l'avviso è stato chiuso: in questa visita non si ripropongono. */
+  const chiusi = new Set<string>();
+  let guardia: number | null = null;
+  let mostrato: string | null = null;
+  let sveglia: ReturnType<typeof setTimeout> | undefined;
+
+  const stato = (): boolean | null => {
+    try {
+      const v = opzioni.memoria?.getItem(CHIAVE_AVVISI);
+      return v === 'si' ? true : v === 'no' ? false : null;
+    } catch {
+      return null;
+    }
+  };
+
+  function nascondi(): void {
+    clearTimeout(sveglia);
+    mostrato = null;
+    nodo.hidden = true;
+    nodo.replaceChildren();
+  }
+
+  function mostra(luogo: LuogoGioco): void {
+    if (mostrato === luogo.id) return;
+    clearTimeout(sveglia);
+    mostrato = luogo.id;
+    const timbraOra = el('button', { type: 'button', class: 'bottone bottone-pieno vicino-timbra' }, TESTI_GIOCO.vicinoTimbra);
+    timbraOra.addEventListener('click', () => {
+      const prima = leggiMemoria(opzioni.memoria);
+      const dopo = timbra(prima, luogo.id, giornoDi(adesso()));
+      salvaTimbri(opzioni.memoria, dopo);
+      const testo = testoPreso(dati, luogo, livello(dati, prima), dopo);
+      nodo.replaceChildren(el('p', { class: 'vicino-testo' }, luogo.tipo === 'nascosto' ? `${luogo.nome}. ${testo}` : testo));
+      opzioni.alTimbro?.();
+      sveglia = setTimeout(nascondi, 6000);
+    });
+    const chiudi = el('button', { type: 'button', class: 'bottone vicino-chiudi', 'aria-label': 'Chiudi l’avviso' }, icona('chiudi', 16));
+    chiudi.addEventListener('click', () => {
+      chiusi.add(luogo.id);
+      nascondi();
+    });
+    nodo.replaceChildren(el('p', { class: 'vicino-testo' }, testoVicino(luogo)), timbraOra, chiudi);
+    nodo.hidden = false;
+  }
+
+  function ferma(): void {
+    if (guardia !== null) opzioni.posizione?.clearWatch(guardia);
+    guardia = null;
+  }
+
+  function avvia(): void {
+    if (guardia !== null || !opzioni.posizione || stato() !== true) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    guardia = opzioni.posizione.watchPosition(
+      (p) => {
+        const lettura: Lettura = { lat: p.coords.latitude, lon: p.coords.longitude, precisione: p.coords.accuracy };
+        const luogo = luogoVicino(dati.luoghi, leggiMemoria(opzioni.memoria), lettura);
+        if (luogo && !chiusi.has(luogo.id)) mostra(luogo);
+        // Ci si è allontanati prima di timbrare: l'avviso non serve più.
+        else if (!luogo && mostrato && !sveglia) nascondi();
+      },
+      // Permesso tolto: si smette, senza disturbare.
+      (errore) => {
+        if (errore.code === 1) ferma();
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 },
+    );
+  }
+
+  // A sito nascosto (altra scheda, telefono bloccato) la posizione non si segue.
+  const visibilita = (): void => {
+    if (document.visibilityState === 'hidden') ferma();
+    else avvia();
+  };
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', visibilita);
+
+  function imposta(accesi: boolean): void {
+    try {
+      opzioni.memoria?.setItem(CHIAVE_AVVISI, accesi ? 'si' : 'no');
+    } catch {
+      // Senza memoria gli avvisi non si possono accendere.
+    }
+    if (accesi) avvia();
+    else {
+      ferma();
+      nascondi();
+    }
+  }
+
+  avvia();
+  return {
+    nodo,
+    stato,
+    imposta,
+    permesso: () => {
+      if (stato() === null) imposta(true);
+    },
+    distruggi: () => {
+      ferma();
+      clearTimeout(sveglia);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', visibilita);
+    },
+  };
 }

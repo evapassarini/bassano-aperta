@@ -26,7 +26,7 @@ import { el, icona, idUnico, linkEsterno, segnoStrato, soli } from './dom';
 import { creaFonti } from './fonti';
 import { NOME_GIRO, TAPPE_GIRO, sottoGiro, tappaDopo, tappaPrima, tappaValida, tappeDelGiro } from './giro';
 import { creaFineGiro, creaInizioGiro, creaTappaGiro } from './giroSchede';
-import { NOME_GIOCO, creaSchedaGioco, creaTimbro } from './gioco';
+import { NOME_GIOCO, creaSchedaGioco, creaTimbro, creaVicino } from './gioco';
 import type { MemoriaGioco, PosizioneGioco } from './gioco';
 import type { DatiGioco } from '../gioco/regole';
 import { creaSelettoreLuce } from './luce';
@@ -532,7 +532,11 @@ export function creaUI(opzioni: OpzioniUI): UI {
 
   let raccontoAperto: Racconto | null = null;
   let giocoAperto: { distruggi(): void } | null = null;
-  let timbroAperto: { distruggi(): void } | null = null;
+  let timbroAperto: { aggiorna(): void; distruggi(): void } | null = null;
+  // L'avviso «Sei vicino a…» del gioco: segue la posizione solo dopo il primo «Timbra».
+  const vicino = opzioni.gioco
+    ? creaVicino({ ...opzioni.gioco, adesso: opzioni.adesso, alTimbro: () => timbroAperto?.aggiorna() })
+    : null;
   let ritorno: HTMLElement | null = null;
 
   const finestraAperta = (): boolean => !finestra.hidden;
@@ -613,7 +617,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
   function timbroDi(id: string): HTMLElement | null {
     const luogo = opzioni.gioco?.dati.luoghi.find((l) => l.id === id);
     if (!opzioni.gioco || !luogo) return null;
-    const timbro = creaTimbro({ ...opzioni.gioco, luogo, apriGioco, adesso: opzioni.adesso });
+    const timbro = creaTimbro({ ...opzioni.gioco, luogo, apriGioco, adesso: opzioni.adesso, alPermesso: () => vicino?.permesso() });
     timbroAperto?.distruggi();
     timbroAperto = timbro;
     return timbro.nodo;
@@ -623,7 +627,13 @@ export function creaUI(opzioni: OpzioniUI): UI {
   function apriGioco(): void {
     if (!opzioni.gioco) return;
     chiudiElenco(false);
-    const scheda = creaSchedaGioco({ ...opzioni.gioco, apriStoria, adesso: opzioni.adesso });
+    const scheda = creaSchedaGioco({
+      ...opzioni.gioco,
+      apriStoria,
+      adesso: opzioni.adesso,
+      alPermesso: () => vicino?.permesso(),
+      avvisi: vicino ?? undefined,
+    });
     mostraFinestra('punto', scheda.nodo, scheda.titolo, `Chiudi il gioco: ${NOME_GIOCO}`);
     giocoAperto = scheda;
     radice.dispatchEvent(new CustomEvent('ba:punto', { detail: { id: 'gioco' } }));
@@ -816,7 +826,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
     el('div', { class: 'controlli-azioni' }, ...soli(bottoneLuoghi, bottoneGiro, bottoneLuce)),
     creditoMappa,
   );
-  radice.append(...soli(controlli, inBasso, gruppoZoom, aiutoTasti, elenco, finestra, fonti.nodo, lente));
+  radice.append(...soli(controlli, inBasso, gruppoZoom, aiutoTasti, elenco, finestra, fonti.nodo, lente, vicino?.nodo));
 
   const distruggi = (): void => {
     selettoreLuce.distruggi();
