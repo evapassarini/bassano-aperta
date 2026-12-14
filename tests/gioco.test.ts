@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { TESTI_GIOCO, testoLontano, testoProssimo } from '../src/ui/gioco';
+import { TESTI_GIOCO, testoLontano, testoProssimo, testoVicino } from '../src/ui/gioco';
 import {
-  conta, decidi, distanzaMetri, giudica, leggiTimbri, livello, migliore, oggettiRaccolti, prossimoLivello, scarto,
+  conta, decidi, distanzaMetri, giudica, leggiTimbri, livello, luogoVicino, migliore, oggettiRaccolti, prossimoLivello, scarto,
   scriviTimbri, timbra, type DatiGioco, type Timbri,
 } from '../src/gioco/regole';
 
@@ -198,5 +198,29 @@ describe('gioco: i testi della scheda', () => {
   });
   it('non usa parole enfatiche né trattini lunghi', () => {
     for (const t of Object.values(TESTI_GIOCO)) expect(t).not.toMatch(/—|davvero|!/);
+  });
+});
+
+describe('avviso di vicinanza', () => {
+  const ponte = dati.luoghi.find((l) => l.id === 'ponte-vecchio')!;
+  const qui = { lat: ponte.punti[0].lat, lon: ponte.punti[0].lon };
+
+  it('dentro il cerchio di un luogo non timbrato propone quel luogo', () => {
+    expect(luogoVicino(dati.luoghi, {}, { ...qui, precisione: 8 })?.id).toBe('ponte-vecchio');
+  });
+
+  it('un luogo già timbrato non si ripropone', () => {
+    expect(luogoVicino(dati.luoghi, { 'ponte-vecchio': '2026-12-10' }, { ...qui, precisione: 8 })?.id).not.toBe('ponte-vecchio');
+  });
+
+  it('con una lettura poco precisa o lontano dai luoghi non dice niente', () => {
+    expect(luogoVicino(dati.luoghi, {}, { ...qui, precisione: 30 })).toBeNull();
+    expect(luogoVicino(dati.luoghi, {}, { lat: 45.7, lon: 11.6, precisione: 8 })).toBeNull();
+  });
+
+  it('di un luogo nascosto non dice il nome', () => {
+    const nascosto = dati.luoghi.find((l) => l.tipo === 'nascosto')!;
+    expect(testoVicino(nascosto)).not.toContain(nascosto.nome);
+    expect(testoVicino(ponte)).toBe(`Sei vicino a ${ponte.nome}.`);
   });
 });

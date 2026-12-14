@@ -248,3 +248,19 @@ export function scriviTimbri(timbri: Timbri): string {
 export function timbra(timbri: Timbri, id: string, giorno: string): Timbri {
   return timbri[id] ? timbri : { ...timbri, [id]: giorno };
 }
+
+/** Dove si ricorda che gli avvisi di vicinanza sono accesi: 'si' oppure 'no'. */
+export const CHIAVE_AVVISI = 'ba:gioco:avvisi:1';
+
+/**
+ * Il luogo non ancora timbrato in cui ci si trova, con la stessa regola del timbro. Vale solo
+ * una lettura buona: l'avviso non deve comparire per sbaglio.
+ */
+export function luogoVicino(luoghi: readonly LuogoGioco[], timbri: Timbri, lettura: Lettura): LuogoGioco | null {
+  if (!(lettura.precisione >= 0) || lettura.precisione > PRECISIONE_BUONA) return null;
+  for (const l of luoghi) {
+    if (timbri[l.id]) continue;
+    if (giudica(luoghi, l.id, lettura).esito === 'si') return l;
+  }
+  return null;
+}
