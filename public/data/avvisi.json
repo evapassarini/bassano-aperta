@@ -1,5 +1,5 @@
 {
-  "generato": "2026-12-16T08:37:51.637Z",
+  "generato": "2026-12-16T21:07:03.884Z",
   "fonti": [
     {
       "nome": "CCISS Viaggiare Informati",
@@ -13,6 +13,48 @@
     }
   ],
   "avvisi": [
+    {
+      "tipo": "evento",
+      "strada": "SS47 della Valsugana",
+      "testo": "Mezzi spargisale in azione tra Incrocio Cittadella - SS53 Postumia e Incrocio Martincelli",
+      "quando": "2026-12-16T20:07:00.000Z",
+      "fonte": "CCISS Viaggiare Informati",
+      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
+      "attivo": true,
+      "inizio": {
+        "lon": 11.78148,
+        "lat": 45.65747
+      },
+      "fine": {
+        "lon": 11.68169,
+        "lat": 45.97353
+      }
+    },
+    {
+      "tipo": "evento",
+      "strada": "SP72 (VI) Fratellanza",
+      "testo": "Senso unico alternato causa lavori dalle 07:00 del 16 alle 08:30 del 25 dicembre 2026 tra Incrocio Pradipaldo e Incrocio Bressani-Fodati-Pozza",
+      "quando": "2026-12-16T15:47:00.000Z",
+      "fonte": "CCISS Viaggiare Informati",
+      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
+      "attivo": true,
+      "inizio": {
+        "lon": 11.65998,
+        "lat": 45.78321
+      },
+      "fine": {
+        "lon": 11.65407,
+        "lat": 45.79097
+      }
+    },
+    {
+      "tipo": "ordinanza",
+      "strada": "S.P. 72 Fratellanza",
+      "testo": "Al km 8+650 circa, in comune di marostica (1)",
+      "quando": "2026-12-15",
+      "fonte": "Vi.abilità (Provincia di Vicenza)",
+      "url": "https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/sp-72-fratellanza-al-km-8plus650-circa-in-comune-di-marostica-1/"
+    },
     {
       "tipo": "evento",
       "strada": "SS248 Schiavonesca-Marosticana",
@@ -113,23 +155,6 @@
       "quando": "2026-11-30",
       "fonte": "Vi.abilità (Provincia di Vicenza)",
       "url": "https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/sp-sp-72-fratellanza-al-km-8plus650-circa-all-esterno-dei-centri-abitati-in-comune-di-in-comune-di-marostica/"
-    },
-    {
-      "tipo": "evento",
-      "strada": "SP72 (VI) Fratellanza",
-      "testo": "Senso unico alternato causa lavori dalle 00:00 del 27 novembre alle 23:59 del 18 dicembre 2026 tra Incrocio Pradipaldo e Incrocio Bressani-Fodati-Pozza",
-      "quando": "2026-11-27T12:15:00.000Z",
-      "fonte": "CCISS Viaggiare Informati",
-      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
-      "attivo": true,
-      "inizio": {
-        "lon": 11.65998,
-        "lat": 45.78321
-      },
-      "fine": {
-        "lon": 11.65407,
-        "lat": 45.79097
-      }
     },
     {
       "tipo": "evento",
