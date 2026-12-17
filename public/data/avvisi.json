@@ -1,5 +1,5 @@
 {
-  "generato": "2026-12-17T13:11:23.546Z",
+  "generato": "2026-12-17T22:08:22.725Z",
   "fonti": [
     {
       "nome": "CCISS Viaggiare Informati",
@@ -37,23 +37,6 @@
       "quando": "2026-12-15",
       "fonte": "Vi.abilità (Provincia di Vicenza)",
       "url": "https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/sp-72-fratellanza-al-km-8plus650-circa-in-comune-di-marostica-1/"
-    },
-    {
-      "tipo": "evento",
-      "strada": "SS248 Schiavonesca-Marosticana",
-      "testo": "Senso unico alternato causa lavori dalle 08:30 del 15 alle 16:30 del 17 dicembre 2026 tra Incrocio Sandrigo e Incrocio Ancignano",
-      "quando": "2026-12-14T18:28:00.000Z",
-      "fonte": "CCISS Viaggiare Informati",
-      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
-      "attivo": true,
-      "inizio": {
-        "lon": 11.59804,
-        "lat": 45.66353
-      },
-      "fine": {
-        "lon": 11.6333,
-        "lat": 45.66255
-      }
     },
     {
       "tipo": "ordinanza",
