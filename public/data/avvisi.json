@@ -1,5 +1,5 @@
 {
-  "generato": "2026-12-18T12:51:37.973Z",
+  "generato": "2026-12-18T22:01:53.760Z",
   "fonti": [
     {
       "nome": "CCISS Viaggiare Informati",
@@ -48,57 +48,6 @@
     },
     {
       "tipo": "evento",
-      "strada": "SS47 della Valsugana",
-      "testo": "Riduzione di carreggiata causa lavori dalle 06:00 del 14 alle 18:00 del 18 dicembre 2026 tra Incrocio Solagna e Incrocio Carpane",
-      "quando": "2026-12-11T17:25:00.000Z",
-      "fonte": "CCISS Viaggiare Informati",
-      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
-      "attivo": true,
-      "inizio": {
-        "lon": 11.71809,
-        "lat": 45.80629
-      },
-      "fine": {
-        "lon": 11.6606,
-        "lat": 45.85975
-      }
-    },
-    {
-      "tipo": "evento",
-      "strada": "SS47 della Valsugana",
-      "testo": "Riduzione di carreggiata causa lavori dalle 06:00 del 14 alle 18:00 del 18 dicembre 2026 tra Incrocio Solagna e Incrocio Solagna",
-      "quando": "2026-12-11T16:47:00.000Z",
-      "fonte": "CCISS Viaggiare Informati",
-      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
-      "attivo": true,
-      "inizio": {
-        "lon": 11.71809,
-        "lat": 45.80629
-      },
-      "fine": {
-        "lon": 11.71809,
-        "lat": 45.80629
-      }
-    },
-    {
-      "tipo": "evento",
-      "strada": "SP71 (VI) Rameston",
-      "testo": "Senso unico alternato causa lavori dalle 08:30 del 14 alle 16:30 del 18 dicembre 2026 tra Incrocio SP95 - Xausa e Incrocio Vallonara",
-      "quando": "2026-12-10T10:14:00.000Z",
-      "fonte": "CCISS Viaggiare Informati",
-      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
-      "attivo": true,
-      "inizio": {
-        "lon": 11.59861,
-        "lat": 45.78468
-      },
-      "fine": {
-        "lon": 11.64527,
-        "lat": 45.76197
-      }
-    },
-    {
-      "tipo": "evento",
       "strada": "SS245 Castellana",
       "testo": "Senso unico alternato causa lavori dalle 07:00 del 9 alle 23:59 del 24 dicembre 2026 tra Incrocio Castello Di Godego e Incrocio Castione",
       "quando": "2026-12-04T10:47:00.000Z",
@@ -121,40 +70,6 @@
       "quando": "2026-11-30",
       "fonte": "Vi.abilità (Provincia di Vicenza)",
       "url": "https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/sp-sp-72-fratellanza-al-km-8plus650-circa-all-esterno-dei-centri-abitati-in-comune-di-in-comune-di-marostica/"
-    },
-    {
-      "tipo": "evento",
-      "strada": "SS245 Castellana",
-      "testo": "Senso unico alternato causa lavori dalle 07:00 del 23 novembre 2026 alle 17:00 del 18 dicembre 2026 tra Incrocio Rossano Veneto e Incrocio Rosa - SS47 Della Valsugana",
-      "quando": "2026-11-19T05:22:00.000Z",
-      "fonte": "CCISS Viaggiare Informati",
-      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
-      "attivo": true,
-      "inizio": {
-        "lon": 11.8,
-        "lat": 45.7089
-      },
-      "fine": {
-        "lon": 11.76279,
-        "lat": 45.72439
-      }
-    },
-    {
-      "tipo": "evento",
-      "strada": "SP70 Via Don Girolamo Carli",
-      "testo": "Senso unico alternato causa lavori dalle 08:30 del 23 novembre 2026 alle 16:30 del 18 dicembre 2026 tra Via Collalto e Via Mazzarina",
-      "quando": "2026-11-16T10:46:00.000Z",
-      "fonte": "CCISS Viaggiare Informati",
-      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
-      "attivo": true,
-      "inizio": {
-        "lon": 11.61476,
-        "lat": 45.74497
-      },
-      "fine": {
-        "lon": 11.61107,
-        "lat": 45.7427
-      }
     },
     {
       "tipo": "ordinanza",
