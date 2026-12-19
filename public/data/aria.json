@@ -1,5 +1,5 @@
 {
-  "generato": "2026-12-18T22:01:53.630Z",
+  "generato": "2026-12-19T05:17:19.552Z",
   "stazione": "Bassano (ARPAV, codice 500000106)",
   "fonte": {
     "nome": "ARPAV, qualità dell'aria: dati in diretta, non validati",
@@ -9,9 +9,9 @@
   "misure": [
     {
       "inquinante": "Ozono (media oraria)",
-      "valore": 33.4,
+      "valore": 40,
       "unita": "µg/m³",
-      "quando": "2026-12-18T22:00:00"
+      "quando": "2026-12-19T05:00:00"
     },
     {
       "inquinante": "PM10 (media giornaliera)",
@@ -22,34 +22,6 @@
   ],
   "serie": {
     "ozonoOrario": [
-      {
-        "quando": "2026-12-16T22:00:00",
-        "valore": 3.8
-      },
-      {
-        "quando": "2026-12-16T23:00:00",
-        "valore": 6
-      },
-      {
-        "quando": "2026-12-17T00:00:00",
-        "valore": 8.8
-      },
-      {
-        "quando": "2026-12-17T01:00:00",
-        "valore": 11.8
-      },
-      {
-        "quando": "2026-12-17T02:00:00",
-        "valore": 13.4
-      },
-      {
-        "quando": "2026-12-17T03:00:00",
-        "valore": 17.4
-      },
-      {
-        "quando": "2026-12-17T04:00:00",
-        "valore": 20.4
-      },
       {
         "quando": "2026-12-17T05:00:00",
         "valore": 23.4
@@ -217,13 +189,37 @@
       {
         "quando": "2026-12-18T22:00:00",
         "valore": 33.4
+      },
+      {
+        "quando": "2026-12-18T23:00:00",
+        "valore": 31.8
+      },
+      {
+        "quando": "2026-12-19T00:00:00",
+        "valore": 32.8
+      },
+      {
+        "quando": "2026-12-19T01:00:00",
+        "valore": 34
+      },
+      {
+        "quando": "2026-12-19T02:00:00",
+        "valore": 33.6
+      },
+      {
+        "quando": "2026-12-19T03:00:00",
+        "valore": 33.8
+      },
+      {
+        "quando": "2026-12-19T04:00:00",
+        "valore": 38.6
+      },
+      {
+        "quando": "2026-12-19T05:00:00",
+        "valore": 40
       }
     ],
     "pm10Giornaliero": [
-      {
-        "quando": "2026-12-11",
-        "valore": 44.09999
-      },
       {
         "quando": "2026-12-12",
         "valore": 20

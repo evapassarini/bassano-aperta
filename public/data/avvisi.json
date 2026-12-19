@@ -1,5 +1,5 @@
 {
-  "generato": "2026-12-18T22:01:53.760Z",
+  "generato": "2026-12-19T05:17:19.712Z",
   "fonti": [
     {
       "nome": "CCISS Viaggiare Informati",
@@ -39,14 +39,6 @@
       "url": "https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/sp-72-fratellanza-al-km-8plus650-circa-in-comune-di-marostica-1/"
     },
     {
-      "tipo": "ordinanza",
-      "strada": "S.P. 71 Rameston",
-      "testo": "Km 11+040 al km 11+300 Comune di Marostica. Periodo: dal 14/12/2026 al 18/12/2026, dalle ore 08:30 alle ore 16:30. Senso unico alternato lungo la S.P. 71 Rameston dal km 11+040 al km 11+300 circa, fuori dal centro abitato in Comune di Marostica, per l’esecuzione di lavorazioni…",
-      "quando": "2026-12-14",
-      "fonte": "Vi.abilità (Provincia di Vicenza)",
-      "url": "https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/sp-71-rameston-km-11plus040-al-km-11plus300-comune-di-marostica/"
-    },
-    {
       "tipo": "evento",
       "strada": "SS245 Castellana",
       "testo": "Senso unico alternato causa lavori dalle 07:00 del 9 alle 23:59 del 24 dicembre 2026 tra Incrocio Castello Di Godego e Incrocio Castione",
@@ -62,22 +54,6 @@
         "lon": 11.8285,
         "lat": 45.69716
       }
-    },
-    {
-      "tipo": "ordinanza",
-      "strada": "S.P. 72 Fratellanza",
-      "testo": "Al km 8+650 circa all’esterno dei centri abitati in comune di Marostica. Periodo: dalla data dell'ordinanza al 18/12/2026 dalle ore 0:00 alle ore 24 (h 24) compresi sabato e domenica. Intevento: Consolidamento e messa in sicurezza di scarpate stradali, muri di sostegno e cordoli.",
-      "quando": "2026-11-30",
-      "fonte": "Vi.abilità (Provincia di Vicenza)",
-      "url": "https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/sp-sp-72-fratellanza-al-km-8plus650-circa-all-esterno-dei-centri-abitati-in-comune-di-in-comune-di-marostica/"
-    },
-    {
-      "tipo": "ordinanza",
-      "strada": "S.P. 75 Volon",
-      "testo": "Dal km 3+775 al km 4+266 all’esterno dei centri abitati in comune di Mussolente. Periodo: dal 16/11/2026 al 18/12/2026, dalle ore 8:30 alle ore 16:30. Senso unico alternato. Per posa linea elettrica MT in attraversamento e parallelismo.",
-      "quando": "2026-11-11",
-      "fonte": "Vi.abilità (Provincia di Vicenza)",
-      "url": "https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/sp-75-volon-dal-km-3plus775-al-km-4plus266-all-esterno-dei-centri-abitati-in-comune-di-mussolente/"
     },
     {
       "tipo": "evento",
