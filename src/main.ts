@@ -13,12 +13,23 @@ import { collegaIndirizzoGiro, TAPPE_GIRO, tappeDelGiro } from './ui/giro';
 import datiGioco from '../content/gioco.json';
 import type { DatiGioco } from './gioco/regole';
 import { creaUI } from './ui/index';
+import { inNatale } from './map/natale';
 
 const BASE = import.meta.env.BASE_URL;
 
 /** Le storie entrano nel pacchetto: un file per luogo in content/luoghi/. */
 const moduliStorie = import.meta.glob<Storia>('../content/luoghi/*.json', { eager: true, import: 'default' });
 const storie: Storia[] = Object.values(moduliStorie);
+
+/** Le casette di Natale: dal 1° dicembre al 6 gennaio. In sviluppo ?natale=si o ?natale=no le forza. */
+function conNatale(): boolean {
+  if (import.meta.env?.DEV) {
+    const voluto = new URLSearchParams(globalThis.location?.search ?? '').get('natale');
+    if (voluto === 'si') return true;
+    if (voluto === 'no') return false;
+  }
+  return inNatale(new Date());
+}
 
 async function scarica<T>(percorso: string, cosa: string): Promise<T> {
   let risposta: Response;
@@ -142,6 +153,7 @@ async function avvia(): Promise<void> {
       strati,
       landmark,
       lampioni: datiLampioni?.p,
+      natale: conNatale(),
       alClic: (bersaglio, dove) => {
         // Con «A 15 minuti a piedi» aperto, ogni tocco sceglie da dove partire.
         if (ui.toccoQuindici(dove)) return;

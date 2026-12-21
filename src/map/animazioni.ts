@@ -401,7 +401,7 @@ export function spostamentoFiloni(ms: number, scala: number, periodo: number): {
 // --- figurine nelle piazze ---------------------------------------------------------
 
 /** Un numero tra 0 e 1 che dipende solo dai due interi: sempre lo stesso a ogni avvio. */
-function caso(a: number, b: number): number {
+export function caso(a: number, b: number): number {
   let h = Math.imul(a ^ 0x9e3779b1, 0x85ebca6b) ^ Math.imul(b ^ 0xc2b2ae35, 0x27d4eb2f);
   h ^= h >>> 15;
   h = Math.imul(h, 0x2c1b3c6d);
@@ -409,7 +409,7 @@ function caso(a: number, b: number): number {
   return (h >>> 0) / 4294967296;
 }
 
-function dentro(x: number, y: number, p: ArrayLike<number>): boolean {
+export function dentro(x: number, y: number, p: ArrayLike<number>): boolean {
   let d = false;
   for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
     const xi = p[i];
@@ -421,7 +421,7 @@ function dentro(x: number, y: number, p: ArrayLike<number>): boolean {
   return d;
 }
 
-function distanzaDalBordo(x: number, y: number, p: ArrayLike<number>): number {
+export function distanzaDalBordo(x: number, y: number, p: ArrayLike<number>): number {
   let m = Infinity;
   for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
     m = Math.min(m, distanzaDaSegmento(x, y, p[j], p[j + 1], p[i], p[i + 1]).d);

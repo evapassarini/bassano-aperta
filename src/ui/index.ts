@@ -88,7 +88,7 @@ export interface UI {
   /** Apre il gioco «Quanto sei bassanese?». Senza i dati del gioco non fa nulla. */
   apriGioco(): void;
   /** Apre «A 15 minuti a piedi». */
-  apriQuindici(): void;
+  apriQuindici(citta?: boolean): void;
   /** Con la scheda «A 15 minuti a piedi» aperta, un tocco sulla mappa sceglie la partenza: true se l'ha preso. */
   toccoQuindici(m: Metri): boolean;
   chiudi(): void;
@@ -318,6 +318,15 @@ export function creaUI(opzioni: OpzioniUI): UI {
   // Lo stesso giro si avvia anche dalla prima pagina, accanto a «Luoghi».
   const bottoneGiro = tappe.length > 0 ? el('button', { type: 'button', class: 'bottone bottone-pieno bottone-giro' }, NOME_GIRO) : null;
   bottoneGiro?.addEventListener('click', () => apriGiro());
+  // «Bassano in 15 minuti» si apre anche dalla prima pagina: la città intera, a quartieri.
+  const bottoneQuindici = opzioni.quindici
+    ? el(
+        'button',
+        { type: 'button', class: 'bottone bottone-quindici' },
+        'Bassano in 15 minuti',
+      )
+    : null;
+  bottoneQuindici?.addEventListener('click', () => apriQuindici(true));
   const elenco = el(
     'nav',
     { class: 'elenco', id: idElenco, 'aria-label': 'Luoghi e temi', hidden: true },
@@ -651,7 +660,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
   }
 
   /** «A 15 minuti a piedi»: una scheda; i tocchi sulla mappa scelgono da dove partire. */
-  function apriQuindici(): void {
+  function apriQuindici(citta = false): void {
     const q = opzioni.quindici;
     if (!q) return;
     chiudiElenco(false);
@@ -661,6 +670,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
     // Su telefono il foglio resta basso: sopra si vede la mappa da toccare.
     finestra.dataset.quindici = 'si';
     radice.dispatchEvent(new CustomEvent('ba:punto', { detail: { id: 'quindici' } }));
+    if (citta) scheda.vediCitta();
   }
 
   /** Il gioco «Quanto sei bassanese?»: timbri, livello, luoghi nascosti e oggetti. Si apre dal riquadro «Timbra». */
@@ -863,7 +873,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
     { class: 'controlli' },
     testata,
     gruppoStrati,
-    el('div', { class: 'controlli-azioni' }, ...soli(bottoneLuoghi, bottoneGiro, bottoneLuce)),
+    el('div', { class: 'controlli-azioni' }, ...soli(bottoneLuoghi, bottoneGiro, bottoneQuindici, bottoneLuce)),
     creditoMappa,
   );
   radice.append(...soli(controlli, inBasso, gruppoZoom, aiutoTasti, elenco, finestra, fonti.nodo, lente, vicino?.nodo));

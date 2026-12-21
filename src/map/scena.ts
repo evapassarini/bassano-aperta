@@ -17,6 +17,7 @@ import type {
 } from '../types';
 import { corsie, genteAllaFontana, macchine, passeggiate, passeggiateNelleVie, treni } from './animazioni';
 import type { AllaFontana, Corsia, Fontana, Macchina, Passeggiata, Treno } from './animazioni';
+import { attraversaMercatino, preparaNatale, type Natale } from './natale';
 import { ISO_X, ISO_Y, ISO_Z, lonLatInMetri, profondita } from './proiezione';
 import type { Rettangolo, Vista } from './proiezione';
 import { TIMPANO, TIMPANO_DESTRO, TIMPANO_SINISTRO, tettoInMetri } from './tetti';
@@ -757,6 +758,8 @@ export interface Scena {
   macchine: Macchina[];
   /** Le passeggiate decorative nelle piazze del centro (metri locali). */
   passeggiate: Passeggiata[];
+  /** Nel periodo di Natale: le casette dei mercatini e l'albero; altrimenti null. */
+  natale: Natale | null;
 }
 
 /** Rango di un lampione: la parte frazionaria di (numero + 1) per la sezione aurea. */
@@ -791,6 +794,7 @@ export function costruisciScena(
   strati: DatiStrati,
   landmark: Landmark[],
   lampioniInMetri?: ArrayLike<number>,
+  conNatale = false,
 ): Scena {
   const luoghi = landmark.map(preparaLandmark);
 
@@ -972,6 +976,7 @@ export function costruisciScena(
     vasche.some((v) => v.x === p.x && v.y === p.y) ? { ...p, x: p.x + 11, y: p.y + 11 } : p,
   );
   const tratti = corsie(base.strade ?? [], base.edifici ?? [], vasche);
+  const natale = conNatale ? preparaNatale(base.aree ?? [], base.edifici ?? [], vasche, base.strade ?? []) : null;
   const punti = preparaPunti(puntiDisegnati, luoghi);
 
   return {
@@ -1004,7 +1009,8 @@ export function costruisciScena(
         }),
       ),
       ...passeggiateNelleVie(base.strade ?? [], base.edifici ?? []),
-    ],
+    ].filter((p) => !natale || !attraversaMercatino(natale, p.ax, p.ay, p.bx, p.by)),
+    natale,
     fontane: vasche,
     allaFontana: genteAllaFontana(vasche, base.edifici ?? []),
   };

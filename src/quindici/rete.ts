@@ -398,9 +398,12 @@ export interface Citta {
   /** Vero quando gli esagoni si toccano e ogni quartiere è un blocco unico. */
   blocchi?: boolean;
   /** `bordi`: i lati (0–5) senza un esagono accanto, dove il blocco ha il suo fianco. */
-  esagoni: { x: number; y: number; colore: string; tipi: number; etichetta?: string; bordi?: number[] }[];
+  esagoni: { x: number; y: number; colore: string; tipi: number; etichetta?: string; bordi?: number[]; gruppo?: number }[];
+  /** Il quartiere scelto (indice in DatiQuartieri.nomi): resta alzato, gli altri si abbassano. */
+  scelto?: number | null;
+  /** Segmenti [x0, y0, x1, y1] e, a blocchi, i due quartieri che separano. */
   confini: number[][];
-  nomi: { nome: string; x: number; y: number; etichetta?: string; colore?: string }[];
+  nomi: { nome: string; x: number; y: number; etichetta?: string; colore?: string; gruppo?: number }[];
 }
 
 /** Gli esagoni pronti da disegnare: colori, confini fra quartieri e un nome per quartiere. */
@@ -536,11 +539,11 @@ export function blocchiQuartieri(tutti: readonly Esagono[], quartieri: DatiQuart
       else if (vicino.quartiere !== e.quartiere && vicino.quartiere > e.quartiere) {
         const a0 = (Math.PI / 3) * k;
         const a1 = (Math.PI / 3) * (k + 1);
-        confini.push([e.x + lato * Math.cos(a0), e.y + lato * Math.sin(a0), e.x + lato * Math.cos(a1), e.y + lato * Math.sin(a1)]);
+        confini.push([e.x + lato * Math.cos(a0), e.y + lato * Math.sin(a0), e.x + lato * Math.cos(a1), e.y + lato * Math.sin(a1), e.quartiere, vicino.quartiere]);
       }
     }
     const media = mediaDi.get(quartieri.nomi[e.quartiere]) ?? 0;
-    return { x: e.x, y: e.y, tipi: e.tipi, colore: coloreEsagono(media), bordi };
+    return { x: e.x, y: e.y, tipi: e.tipi, colore: coloreEsagono(media), bordi, gruppo: e.quartiere };
   });
   const nomi: Citta['nomi'] = [];
   for (const r of classifica) {
@@ -549,7 +552,7 @@ export function blocchiQuartieri(tutti: readonly Esagono[], quartieri: DatiQuart
     const cx = suoi.reduce((t, e) => t + e.x, 0) / suoi.length;
     const cy = suoi.reduce((t, e) => t + e.y, 0) / suoi.length;
     const dove = suoi.reduce((a, b) => (Math.hypot(a.x - cx, a.y - cy) <= Math.hypot(b.x - cx, b.y - cy) ? a : b));
-    nomi.push({ nome: r.nome, x: dove.x, y: dove.y, etichetta: r.media.toFixed(1).replace('.', ','), colore: coloreEsagono(r.media) });
+    nomi.push({ nome: r.nome, x: dove.x, y: dove.y, etichetta: r.media.toFixed(1).replace('.', ','), colore: coloreEsagono(r.media), gruppo: q });
   }
   return { lato, blocchi: true, esagoni: esagoniBlocchi, confini, nomi };
 }
