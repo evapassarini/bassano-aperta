@@ -4,7 +4,7 @@ import './stile.css';
 import { creaMappa } from './map/index';
 import { segnalinoInVista } from './map/nuvole';
 import { lonLatInMetri, metriInLonLat, riquadroInMetri } from './map/proiezione';
-import type { DatiServizi } from './quindici/rete';
+import type { DatiQuartieri, DatiServizi } from './quindici/rete';
 import { RIQUADRO } from './types';
 import type { DatiBase, DatiLampioni, DatiStrati, Landmark, LonLat, Punto, Storia } from './types';
 import { leggiAvvisi } from './live';
@@ -180,7 +180,8 @@ async function avvia(): Promise<void> {
         inMetri: (lon, lat) => lonLatInMetri({ lon, lat }),
         alCambio: (area) => mappa.mostraQuindici(area),
         // Abbastanza lontano da vedere tutta l’area dei 15 minuti, circa un chilometro intorno.
-        alVaiA: (m, libera) => mappa.vaiA(metriInLonLat(m), 0.3, libera),
+        alVaiA: (m, libera, zoom) => mappa.vaiA(metriInLonLat(m), zoom ?? 0.3, libera),
+        caricaQuartieri: () => scarica<DatiQuartieri>('data/quartieri.json', 'i quartieri'),
       },
       radice,
       storie,

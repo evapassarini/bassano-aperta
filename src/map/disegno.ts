@@ -111,7 +111,8 @@ export interface StatoDisegno {
 
 /** Quello che «A 15 minuti a piedi» disegna sulla mappa, in metri locali. */
 export interface AreaQuindici {
-  partenza: Metri;
+  /** Da dove si parte; null nella vista «Tutta la città». */
+  partenza: Metri | null;
   /**
    * Le strade per fasce di tempo, dalla più vicina: entro 5, entro 10, entro 15 minuti. Ogni
    * fascia contiene anche le precedenti. Linee piatte [x0, y0, x1, y1, ...].
@@ -119,7 +120,22 @@ export interface AreaQuindici {
   fasce: number[][][];
   /** I servizi raggiungibili, con il loro colore; `vicino` per il più vicino del suo tipo. */
   servizi: (Metri & { colore: string; vicino?: boolean })[];
+  /** La vista «Tutta la città»: tasselli esagonali colorati e i quartieri. */
+  citta?: TasselliCitta | null;
 }
+
+/** Gli esagoni di «Tutta la città», già pronti da disegnare (in metri locali). */
+export interface TasselliCitta {
+  lato: number;
+  esagoni: { x: number; y: number; colore: string; tipi: number }[];
+  /** I confini fra quartieri, sui bordi degli esagoni: segmenti [x0, y0, x1, y1]. */
+  confini: number[][];
+  /** Un nome per quartiere, al centro dei suoi esagoni. */
+  nomi: { nome: string; x: number; y: number }[];
+}
+
+/** Lo spessore dei tasselli, in metri: abbastanza da sembrare pezzi di un gioco da tavolo. */
+const SPESSORE_TASSELLO = 14;
 
 /** Le strade a 15 minuti: un verde acqua, più scuro vicino alla partenza. */
 const COLORI_QUINDICI = ['#16614f', '#2f8f78', '#7cc2ae'] as const;
@@ -1199,13 +1215,16 @@ export class Disegnatore {
 
     inPixel();
     // Le strade a 15 minuti stanno sotto segnaposto e nomi; partenza e servizi sopra.
+    this.tasselliCitta(ctx, s);
     this.stradeQuindici(ctx, s);
     // Il filo del giro sta sotto segnaposto e nomi, i tondi con i numeri sopra.
     const tappe = this.tappeGiro(s);
     this.filoGiro(ctx, tappe);
-    this.segnaposto(ctx, s, sprite);
+    // Sul tabellone della città i segnaposto e i nomi dei luoghi coprirebbero i quartieri.
+    if (!s.quindici?.citta) this.segnaposto(ctx, s, sprite);
     this.tondiGiro(ctx, s, tappe);
     this.puntiQuindici(ctx, s);
+    this.nomiQuartieri(ctx, s);
   }
 
   // --- 15 minuti a piedi -----------------------------------------------------------
@@ -1308,6 +1327,10 @@ export class Disegnatore {
         ctx.stroke();
       }
     }
+    if (!q.partenza) {
+      ctx.restore();
+      return;
+    }
     // La partenza: un anello largo e chiaro, poi un tondo pieno con il bordo bianco.
     const p = metriInSchermo(q.partenza.x, q.partenza.y, 0, s.camera, s.vista);
     ctx.beginPath();
@@ -1327,6 +1350,119 @@ export class Disegnatore {
     ctx.arc(p.px, p.py, 3, 0, Math.PI * 2);
     ctx.fillStyle = this.P.etichettaAlone;
     ctx.fill();
+    ctx.restore();
+  }
+
+  /** Un colore più scuro dello stesso tono, per i fianchi dei tasselli. */
+  private static scurisci(hex: string, quanto: number): string {
+    const n = parseInt(hex.slice(1), 16);
+    const f = (c: number): number => Math.round(c * (1 - quanto));
+    return `rgb(${f((n >> 16) & 255)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`;
+  }
+
+  /**
+   * «Tutta la città»: la mappa si sbiadisce e sopra si posano tasselli esagonali in rilievo,
+   * colorati da quanti servizi si raggiungono a piedi. Dal fondo verso chi guarda, così quelli
+   * davanti coprono quelli dietro; fra un tassello e l'altro resta una fessura dove si vede la città.
+   */
+  private tasselliCitta(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    const c = s.quindici?.citta;
+    if (!c || c.esagoni.length === 0) return;
+    ctx.save();
+    ctx.fillStyle = this.P.carta;
+    ctx.globalAlpha = 0.45;
+    ctx.fillRect(0, 0, s.vista.larghezza, s.vista.altezza);
+    ctx.globalAlpha = 1;
+    const h = SPESSORE_TASSELLO;
+    const r = c.lato * 0.93;
+    const vertici: Metri[] = [];
+    for (let i = 0; i < 6; i++) vertici.push({ x: Math.cos((Math.PI / 3) * i), y: Math.sin((Math.PI / 3) * i) });
+    const pronti = c.esagoni
+      .map((e) => ({ e, centro: metriInSchermo(e.x, e.y, h, s.camera, s.vista) }))
+      .filter(({ centro }) => centro.px > -200 && centro.px < s.vista.larghezza + 200 && centro.py > -200 && centro.py < s.vista.altezza + 200)
+      .sort((a, b) => a.centro.py - b.centro.py);
+    const mostraNumeri = s.camera.zoom >= 0.55;
+    for (const { e, centro } of pronti) {
+      const sopra = vertici.map((v) => metriInSchermo(e.x + v.x * r, e.y + v.y * r, h, s.camera, s.vista));
+      const sotto = vertici.map((v) => metriInSchermo(e.x + v.x * r, e.y + v.y * r, 0, s.camera, s.vista));
+      // I fianchi che guardano verso chi osserva: quelli il cui bordo sta sotto il centro.
+      ctx.fillStyle = Disegnatore.scurisci(e.colore, 0.32);
+      for (let i = 0; i < 6; i++) {
+        const j = (i + 1) % 6;
+        if ((sopra[i].py + sopra[j].py) / 2 <= centro.py) continue;
+        ctx.beginPath();
+        ctx.moveTo(sopra[i].px, sopra[i].py);
+        ctx.lineTo(sopra[j].px, sopra[j].py);
+        ctx.lineTo(sotto[j].px, sotto[j].py);
+        ctx.lineTo(sotto[i].px, sotto[i].py);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Il piano: il colore pieno, un filo chiaro sul bordo come una tessera di cartone.
+      ctx.beginPath();
+      sopra.forEach((p, i) => (i === 0 ? ctx.moveTo(p.px, p.py) : ctx.lineTo(p.px, p.py)));
+      ctx.closePath();
+      ctx.fillStyle = e.colore;
+      ctx.globalAlpha = 0.9;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(255, 250, 238, 0.55)';
+      ctx.stroke();
+      // Da vicino, un gettone con il numero di servizi raggiungibili.
+      if (mostraNumeri) {
+        const raggio = Math.min(13, Math.max(8, s.camera.zoom * 11));
+        ctx.beginPath();
+        ctx.arc(centro.px, centro.py, raggio, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 250, 238, 0.92)';
+        ctx.fill();
+        ctx.fillStyle = Disegnatore.scurisci(e.colore, 0.45);
+        ctx.font = `700 ${Math.round(raggio * 1.15)}px ${CARATTERE}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(e.tipi), centro.px, centro.py + 0.5);
+      }
+    }
+    // I confini fra quartieri: una riga scura sopra i tasselli.
+    if (c.confini.length > 0) {
+      const confini = new Path2D();
+      for (const [x0, y0, x1, y1] of c.confini) {
+        const a = metriInSchermo(x0, y0, h, s.camera, s.vista);
+        const b = metriInSchermo(x1, y1, h, s.camera, s.vista);
+        confini.moveTo(a.px, a.py);
+        confini.lineTo(b.px, b.py);
+      }
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = 'rgba(255, 250, 238, 0.85)';
+      ctx.stroke(confini);
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = '#3b2a1e';
+      ctx.stroke(confini);
+    }
+    ctx.restore();
+  }
+
+  /** I nomi dei quartieri, sopra tutto, con un alone chiaro. */
+  private nomiQuartieri(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    const c = s.quindici?.citta;
+    if (!c || c.nomi.length === 0) return;
+    ctx.save();
+    const misura = Math.round(Math.min(17, Math.max(11, 10 + s.camera.zoom * 6)));
+    ctx.font = `700 ${misura}px ${CARATTERE}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    for (const n of c.nomi) {
+      const p = metriInSchermo(n.x, n.y, SPESSORE_TASSELLO, s.camera, s.vista);
+      if (p.px < -100 || p.px > s.vista.larghezza + 100 || p.py < -20 || p.py > s.vista.altezza + 20) continue;
+      const testo = n.nome.toUpperCase();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(255, 250, 238, 0.95)';
+      ctx.strokeText(testo, p.px, p.py - 18);
+      ctx.fillStyle = '#3b2a1e';
+      ctx.fillText(testo, p.px, p.py - 18);
+    }
     ctx.restore();
   }
 

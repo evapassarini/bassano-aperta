@@ -2,6 +2,8 @@
 // (strade e sentieri di OpenStreetMap, preparati da scripts/dati-servizi.mjs) e si trova, per
 // ogni tipo di servizio, il più vicino e quanti minuti servono. Solo funzioni pure: la pagina
 // sta in src/ui/quindici.ts, il disegno sulla mappa in src/map/disegno.ts.
+import type { Metri } from '../types';
+
 
 export type IdServizio =
   | 'farmacia'
@@ -281,4 +283,166 @@ export function riepilogo(vicini: readonly Vicino[]): string {
   if (entro === vicini.length) return `In ${MINUTI} minuti arrivi a tutti i ${vicini.length} tipi di servizio.`;
   if (entro === 0) return `In ${MINUTI} minuti non arrivi a nessuno dei ${vicini.length} tipi di servizio.`;
   return `In ${MINUTI} minuti arrivi a ${entro} tipi di servizio su ${vicini.length}.`;
+}
+
+// --- Tutta la città: gli esagoni ----------------------------------------------------
+
+/** Lato degli esagoni, in metri: ognuno copre poco meno di un decimo di chilometro quadrato. */
+export const LATO_ESAGONO = 170;
+
+export interface Esagono {
+  /** Centro, in metri locali. */
+  x: number;
+  y: number;
+  /** Quanti tipi di servizio si raggiungono a piedi in 15 minuti dal centro (0–10). */
+  tipi: number;
+  /** I tipi che mancano. */
+  mancanti: IdServizio[];
+  /** Indice in `nomi` del quartiere, o -1. */
+  quartiere: number;
+}
+
+/** I quartieri: i nomi e dei punti campione [indice del nome, x, y] in metri locali. */
+export interface DatiQuartieri {
+  nomi: string[];
+  campioni: [number, number, number][];
+}
+
+/** I sei vertici di un esagono con i lati in alto e in basso piatti, in metri locali. */
+export function verticiEsagono(x: number, y: number, lato = LATO_ESAGONO): Metri[] {
+  const v: Metri[] = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI / 3) * i;
+    v.push({ x: x + lato * Math.cos(a), y: y + lato * Math.sin(a) });
+  }
+  return v;
+}
+
+/** Il quartiere del campione più vicino, se è entro `massimo` metri; altrimenti -1. */
+export function quartiereVicino(q: DatiQuartieri | null, x: number, y: number, massimo = 450): number {
+  if (!q) return -1;
+  let migliore = -1;
+  let d2 = massimo * massimo;
+  for (const [i, cx, cy] of q.campioni) {
+    const d = (cx - x) ** 2 + (cy - y) ** 2;
+    if (d < d2) {
+      d2 = d;
+      migliore = i;
+    }
+  }
+  return migliore;
+}
+
+/**
+ * La città divisa in esagoni: per ognuno si parte dal centro, si cammina per 15 minuti lungo le
+ * strade e si contano i tipi di servizio raggiunti. Si tengono solo gli esagoni con una strada a
+ * meno di `lato` metri dal centro: campi e boschi restano vuoti.
+ */
+export function esagoni(
+  dati: DatiServizi,
+  rete: Rete,
+  passo: Passo = 'normale',
+  quartieri: DatiQuartieri | null = null,
+  lato = LATO_ESAGONO,
+): Esagono[] {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (let i = 0; i < rete.quanti; i++) {
+    const x = rete.xy[i * 2];
+    const y = rete.xy[i * 2 + 1];
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  const limite = MINUTI * PASSO[passo];
+  const passoX = lato * 1.5;
+  const passoY = lato * Math.sqrt(3);
+  const esito: Esagono[] = [];
+  for (let colonna = 0; minX + colonna * passoX <= maxX; colonna++) {
+    const x = minX + colonna * passoX;
+    // Le colonne dispari scendono di mezzo esagono: così si incastrano.
+    const scarto = colonna % 2 ? passoY / 2 : 0;
+    for (let y = minY + scarto; y <= maxY; y += passoY) {
+      const inizio = nodoVicino(rete, x, y);
+      if (inizio.nodo < 0 || inizio.metri > lato) continue;
+      const distanze = cammina(rete, inizio, limite);
+      const presi = new Set<IdServizio>();
+      for (const s of dati.servizi) {
+        if (presi.has(s.c)) continue;
+        if ((distanze[s.nodo] ?? Infinity) + s.fuori <= limite) presi.add(s.c);
+      }
+      esito.push({
+        x,
+        y,
+        tipi: presi.size,
+        mancanti: CATEGORIE_SERVIZI.map((c) => c.id).filter((id) => !presi.has(id)),
+        quartiere: quartiereVicino(quartieri, x, y),
+      });
+    }
+  }
+  return esito;
+}
+
+/** Il colore di un esagono: dal rosso (quasi niente a 15 minuti) al verde (tutto). */
+export function coloreEsagono(tipi: number): string {
+  const scala = ['#b8473a', '#b8473a', '#c9603d', '#d67a40', '#dd9445', '#e2ad4f', '#d9bf5c', '#b9c063', '#94b465', '#6ba35f', '#3f8a55'];
+  return scala[Math.max(0, Math.min(10, Math.round(tipi)))];
+}
+
+/** Quello che la mappa disegna per «Tutta la città» (vedi TasselliCitta in src/map/disegno.ts). */
+export interface Citta {
+  lato: number;
+  esagoni: { x: number; y: number; colore: string; tipi: number }[];
+  confini: number[][];
+  nomi: { nome: string; x: number; y: number }[];
+}
+
+/** Gli esagoni pronti da disegnare: colori, confini fra quartieri e un nome per quartiere. */
+export function preparaCitta(tutti: readonly Esagono[], quartieri: DatiQuartieri | null, lato = LATO_ESAGONO): Citta {
+  const chiave = (x: number, y: number): string => `${Math.round(x / 10)},${Math.round(y / 10)}`;
+  const perPosto = new Map<string, number>();
+  tutti.forEach((e, i) => perPosto.set(chiave(e.x, e.y), i));
+  const confini: number[][] = [];
+  const apotema = (lato * Math.sqrt(3)) / 2;
+  tutti.forEach((e, i) => {
+    if (e.quartiere < 0) return;
+    for (let k = 0; k < 6; k++) {
+      const a = (Math.PI / 3) * k + Math.PI / 6;
+      const j = perPosto.get(chiave(e.x + 2 * apotema * Math.cos(a), e.y + 2 * apotema * Math.sin(a)));
+      if (j === undefined || j < i) continue;
+      const altro = tutti[j].quartiere;
+      if (altro < 0 || altro === e.quartiere) continue;
+      const a0 = (Math.PI / 3) * k;
+      const a1 = (Math.PI / 3) * (k + 1);
+      confini.push([e.x + lato * Math.cos(a0), e.y + lato * Math.sin(a0), e.x + lato * Math.cos(a1), e.y + lato * Math.sin(a1)]);
+    }
+  });
+  const nomi: Citta['nomi'] = [];
+  if (quartieri) {
+    quartieri.nomi.forEach((nome, q) => {
+      const suoi = tutti.filter((e) => e.quartiere === q);
+      if (suoi.length < 2) return;
+      const cx = suoi.reduce((t, e) => t + e.x, 0) / suoi.length;
+      const cy = suoi.reduce((t, e) => t + e.y, 0) / suoi.length;
+      // Il nome va sull'esagono più vicino al centro: così cade dentro il quartiere.
+      const dove = suoi.reduce((a, b) => (Math.hypot(a.x - cx, a.y - cy) <= Math.hypot(b.x - cx, b.y - cy) ? a : b));
+      nomi.push({ nome, x: dove.x, y: dove.y });
+    });
+  }
+  return { lato, esagoni: tutti.map((e) => ({ x: e.x, y: e.y, tipi: e.tipi, colore: coloreEsagono(e.tipi) })), confini, nomi };
+}
+
+/** I quartieri in classifica: quanti tipi di servizio in media a 15 minuti dai loro esagoni. */
+export function classificaQuartieri(tutti: readonly Esagono[], quartieri: DatiQuartieri | null): { nome: string; media: number; esagoni: number }[] {
+  if (!quartieri) return [];
+  return quartieri.nomi
+    .map((nome, q) => {
+      const suoi = tutti.filter((e) => e.quartiere === q);
+      return { nome, esagoni: suoi.length, media: suoi.length ? suoi.reduce((t, e) => t + e.tipi, 0) / suoi.length : 0 };
+    })
+    .filter((r) => r.esagoni >= 2)
+    .sort((a, b) => b.media - a.media || a.nome.localeCompare(b.nome, 'it'));
 }

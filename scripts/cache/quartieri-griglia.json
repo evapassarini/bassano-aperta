@@ -1,0 +1,1430 @@
+{
+ "45.73735,11.70195": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.73735,11.70585": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.73735,11.70975": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.73735,11.71365": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.73735,11.71755": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.73735,11.72145": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.73735,11.72535": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.73735,11.72925": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.73735,11.73315": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.73735,11.73705": {
+  "quartiere": null,
+  "comune": "Rosà"
+ },
+ "45.73735,11.74095": {
+  "quartiere": null,
+  "comune": "Rosà"
+ },
+ "45.73735,11.74485": {
+  "quartiere": "Borgo Lunardon",
+  "comune": "Bassano del Grappa"
+ },
+ "45.73735,11.74875": {
+  "quartiere": "Borgo Lunardon",
+  "comune": "Bassano del Grappa"
+ },
+ "45.73735,11.75265": {
+  "quartiere": "Borgo Lunardon",
+  "comune": "Rosà"
+ },
+ "45.73735,11.75655": {
+  "quartiere": "Borgo Lunardon",
+  "comune": "Rosà"
+ },
+ "45.73735,11.76045": {
+  "quartiere": "Borgo Lunardon",
+  "comune": "Rosà"
+ },
+ "45.73735,11.76435": {
+  "quartiere": "Borgo Tocchi",
+  "comune": "Rosà"
+ },
+ "45.74005,11.70195": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.74005,11.70585": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.74005,11.70975": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.74005,11.71365": {
+  "quartiere": "San Lazzaro",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74005,11.71755": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.74005,11.72145": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.74005,11.72535": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.74005,11.72925": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.74005,11.73315": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.74005,11.73705": {
+  "quartiere": "Merlo",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74005,11.74095": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.74005,11.74485": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.74005,11.74875": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.74005,11.75265": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.74005,11.75655": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.74005,11.76045": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.74005,11.76435": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.74275,11.70195": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.74275,11.70585": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.74275,11.70975": {
+  "quartiere": "San Lazzaro",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74275,11.71365": {
+  "quartiere": "San Lazzaro",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74275,11.71755": {
+  "quartiere": "San Lazzaro",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74275,11.72145": {
+  "quartiere": "Santa Croce",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74275,11.72535": {
+  "quartiere": "Santa Croce",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74275,11.72925": {
+  "quartiere": "Santa Croce",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74275,11.73315": {
+  "quartiere": "Merlo",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74275,11.73705": {
+  "quartiere": "Merlo",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74275,11.74095": {
+  "quartiere": "Merlo",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74275,11.74485": {
+  "quartiere": "Merlo",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74275,11.74875": {
+  "quartiere": "Santa Croce",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74275,11.75265": {
+  "quartiere": "Santa Croce",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74275,11.75655": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.74275,11.76045": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.74275,11.76435": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.74545,11.70195": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.74545,11.70585": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.74545,11.70975": {
+  "quartiere": "San Lazzaro",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74545,11.71365": {
+  "quartiere": "San Lazzaro",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74545,11.71755": {
+  "quartiere": "San Lazzaro",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74545,11.72145": {
+  "quartiere": "Santa Croce",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74545,11.72535": {
+  "quartiere": "Santa Croce",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74545,11.72925": {
+  "quartiere": "Nuova Firenze",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74545,11.73315": {
+  "quartiere": "Nuova Firenze",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74545,11.73705": {
+  "quartiere": "Nuova Firenze",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74545,11.74095": {
+  "quartiere": "Merlo",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74545,11.74485": {
+  "quartiere": "Santa Croce",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74545,11.74875": {
+  "quartiere": "Santa Croce",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74545,11.75265": {
+  "quartiere": "Nuova Firenze",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74545,11.75655": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.74545,11.76045": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.74545,11.76435": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.74815,11.70195": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74815,11.70585": {
+  "quartiere": "San Lazzaro",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74815,11.70975": {
+  "quartiere": "San Lazzaro",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74815,11.71365": {
+  "quartiere": "San Lazzaro",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74815,11.71755": {
+  "quartiere": "San Lazzaro",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74815,11.72145": {
+  "quartiere": "San Lazzaro",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74815,11.72535": {
+  "quartiere": "Merlo",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74815,11.72925": {
+  "quartiere": "Nuova Firenze",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74815,11.73315": {
+  "quartiere": "Nuova Firenze",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74815,11.73705": {
+  "quartiere": "Nuova Firenze",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74815,11.74095": {
+  "quartiere": "Merlo",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74815,11.74485": {
+  "quartiere": "Nuova Firenze",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74815,11.74875": {
+  "quartiere": "Santa Croce",
+  "comune": "Bassano del Grappa"
+ },
+ "45.74815,11.75265": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.74815,11.75655": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.74815,11.76045": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.74815,11.76435": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.75085,11.70195": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75085,11.70585": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.75085,11.70975": {
+  "quartiere": "San Fortunato",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75085,11.71365": {
+  "quartiere": "San Fortunato",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75085,11.71755": {
+  "quartiere": "San Lazzaro",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75085,11.72145": {
+  "quartiere": "San Fortunato",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75085,11.72535": {
+  "quartiere": "Merlo",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75085,11.72925": {
+  "quartiere": "Merlo",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75085,11.73315": {
+  "quartiere": "Santa Croce",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75085,11.73705": {
+  "quartiere": "Santa Croce",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75085,11.74095": {
+  "quartiere": "Nuova Firenze",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75085,11.74485": {
+  "quartiere": "Nuova Firenze",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75085,11.74875": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.75085,11.75265": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.75085,11.75655": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.75085,11.76045": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.75085,11.76435": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.75355,11.70195": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75355,11.70585": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75355,11.70975": {
+  "quartiere": "San Fortunato",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75355,11.71365": {
+  "quartiere": "Rondò Brenta",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75355,11.71755": {
+  "quartiere": "San Fortunato",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75355,11.72145": {
+  "quartiere": "San Fortunato",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75355,11.72535": {
+  "quartiere": "Merlo",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75355,11.72925": {
+  "quartiere": "Merlo",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75355,11.73315": {
+  "quartiere": "Santa Croce",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75355,11.73705": {
+  "quartiere": "Nuova Firenze",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75355,11.74095": {
+  "quartiere": "Nuova Firenze",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75355,11.74485": {
+  "quartiere": "Nuova Firenze",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75355,11.74875": {
+  "quartiere": "Nuova Firenze",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75355,11.75265": {
+  "quartiere": "Borgo Vittorio Veneto",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75355,11.75655": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.75355,11.76045": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.75355,11.76435": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.75625,11.70195": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75625,11.70585": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75625,11.70975": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75625,11.71365": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75625,11.71755": {
+  "quartiere": "San Fortunato",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75625,11.72145": {
+  "quartiere": "San Fortunato",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75625,11.72535": {
+  "quartiere": "San Fortunato",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75625,11.72925": {
+  "quartiere": "Merlo",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75625,11.73315": {
+  "quartiere": "Santa Croce",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75625,11.73705": {
+  "quartiere": "Nuova Firenze",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75625,11.74095": {
+  "quartiere": "Nuova Firenze",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75625,11.74485": {
+  "quartiere": "Nuova Firenze",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75625,11.74875": {
+  "quartiere": "Borgo Vittorio Veneto",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75625,11.75265": {
+  "quartiere": "Borgo Vittorio Veneto",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75625,11.75655": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.75625,11.76045": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.75625,11.76435": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.75895,11.70195": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75895,11.70585": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75895,11.70975": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75895,11.71365": {
+  "quartiere": "Rondò Brenta",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75895,11.71755": {
+  "quartiere": "San Fortunato",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75895,11.72145": {
+  "quartiere": "San Fortunato",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75895,11.72535": {
+  "quartiere": "San Fortunato",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75895,11.72925": {
+  "quartiere": "San Fortunato",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75895,11.73315": {
+  "quartiere": "Nuova Firenze",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75895,11.73705": {
+  "quartiere": "Nuova Firenze",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75895,11.74095": {
+  "quartiere": "Borgo Vittorio Veneto",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75895,11.74485": {
+  "quartiere": "Borgo Vittorio Veneto",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75895,11.74875": {
+  "quartiere": "Borgo Vittorio Veneto",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75895,11.75265": {
+  "quartiere": "Borgo Vittorio Veneto",
+  "comune": "Bassano del Grappa"
+ },
+ "45.75895,11.75655": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.75895,11.76045": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.75895,11.76435": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.76165,11.70195": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76165,11.70585": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76165,11.70975": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76165,11.71365": {
+  "quartiere": "Rondò Brenta",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76165,11.71755": {
+  "quartiere": "Trinità",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76165,11.72145": {
+  "quartiere": "Trinità",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76165,11.72535": {
+  "quartiere": "Angarano",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76165,11.72925": {
+  "quartiere": "Angarano",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76165,11.73315": {
+  "quartiere": "Angarano",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76165,11.73705": {
+  "quartiere": "Borgo Vittorio Veneto",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76165,11.74095": {
+  "quartiere": "Borgo Vittorio Veneto",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76165,11.74485": {
+  "quartiere": "Borgo Vittorio Veneto",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76165,11.74875": {
+  "quartiere": "Borgo Vittorio Veneto",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76165,11.75265": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.76165,11.75655": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.76165,11.76045": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.76165,11.76435": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.76435,11.70195": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76435,11.70585": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76435,11.70975": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76435,11.71365": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76435,11.71755": {
+  "quartiere": "Trinità",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76435,11.72145": {
+  "quartiere": "Angarano",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76435,11.72535": {
+  "quartiere": "Angarano",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76435,11.72925": {
+  "quartiere": "Angarano",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76435,11.73315": {
+  "quartiere": "Angarano",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76435,11.73705": {
+  "quartiere": "Borgo Vittorio Veneto",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76435,11.74095": {
+  "quartiere": "Borgo Vittorio Veneto",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76435,11.74485": {
+  "quartiere": "San Marco",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76435,11.74875": {
+  "quartiere": "San Marco",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76435,11.75265": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.76435,11.75655": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.76435,11.76045": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.76435,11.76435": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.76705,11.70195": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76705,11.70585": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76705,11.70975": {
+  "quartiere": "Marchesane",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76705,11.71365": {
+  "quartiere": "Trinità",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76705,11.71755": {
+  "quartiere": "Trinità",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76705,11.72145": {
+  "quartiere": "Trinità",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76705,11.72535": {
+  "quartiere": "Angarano",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76705,11.72925": {
+  "quartiere": "Angarano",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76705,11.73315": {
+  "quartiere": "Angarano",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76705,11.73705": {
+  "quartiere": "San Marco",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76705,11.74095": {
+  "quartiere": "San Marco",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76705,11.74485": {
+  "quartiere": "San Marco",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76705,11.74875": {
+  "quartiere": "San Marco",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76705,11.75265": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.76705,11.75655": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.76705,11.76045": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.76705,11.76435": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.76975,11.70195": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76975,11.70585": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76975,11.70975": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76975,11.71365": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76975,11.71755": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76975,11.72145": {
+  "quartiere": "Trinità",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76975,11.72535": {
+  "quartiere": "Trinità",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76975,11.72925": {
+  "quartiere": "Angarano",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76975,11.73315": {
+  "quartiere": "Angarano",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76975,11.73705": {
+  "quartiere": "San Marco",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76975,11.74095": {
+  "quartiere": "San Marco",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76975,11.74485": {
+  "quartiere": "San Marco",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76975,11.74875": {
+  "quartiere": "San Marco",
+  "comune": "Bassano del Grappa"
+ },
+ "45.76975,11.75265": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.76975,11.75655": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.76975,11.76045": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.76975,11.76435": {
+  "quartiere": null,
+  "comune": "Cassola"
+ },
+ "45.77245,11.70195": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77245,11.70585": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77245,11.70975": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77245,11.71365": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77245,11.71755": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77245,11.72145": {
+  "quartiere": "Trinità",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77245,11.72535": {
+  "quartiere": "Trinità",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77245,11.72925": {
+  "quartiere": "Angarano",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77245,11.73315": {
+  "quartiere": "Angarano",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77245,11.73705": {
+  "quartiere": "Angarano",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77245,11.74095": {
+  "quartiere": "San Marco",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77245,11.74485": {
+  "quartiere": "San Vito",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77245,11.74875": {
+  "quartiere": "San Vito",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77245,11.75265": {
+  "quartiere": "San Vito",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77245,11.75655": {
+  "quartiere": "San Vito",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77245,11.76045": {
+  "quartiere": "San Vito",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77245,11.76435": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.77515,11.70195": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77515,11.70585": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77515,11.70975": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77515,11.71365": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77515,11.71755": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77515,11.72145": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77515,11.72535": {
+  "quartiere": "Trinità",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77515,11.72925": {
+  "quartiere": "Trinità",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77515,11.73315": {
+  "quartiere": "Trinità",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77515,11.73705": {
+  "quartiere": "Trinità",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77515,11.74095": {
+  "quartiere": "San Marco",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77515,11.74485": {
+  "quartiere": "San Vito",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77515,11.74875": {
+  "quartiere": "San Vito",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77515,11.75265": {
+  "quartiere": "San Vito",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77515,11.75655": {
+  "quartiere": "San Vito",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77515,11.76045": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.77515,11.76435": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.77785,11.70195": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77785,11.70585": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77785,11.70975": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77785,11.71365": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77785,11.71755": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77785,11.72145": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77785,11.72535": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.77785,11.72925": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.77785,11.73315": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.77785,11.73705": {
+  "quartiere": "Trinità",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77785,11.74095": {
+  "quartiere": "Trinità",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77785,11.74485": {
+  "quartiere": "San Vito",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77785,11.74875": {
+  "quartiere": "San Vito",
+  "comune": "Bassano del Grappa"
+ },
+ "45.77785,11.75265": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.77785,11.75655": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.77785,11.76045": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.77785,11.76435": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78055,11.70195": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.78055,11.70585": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.78055,11.70975": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.78055,11.71365": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78055,11.71755": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78055,11.72145": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78055,11.72535": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78055,11.72925": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78055,11.73315": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78055,11.73705": {
+  "quartiere": "San Vito",
+  "comune": "Bassano del Grappa"
+ },
+ "45.78055,11.74095": {
+  "quartiere": "San Vito",
+  "comune": "Bassano del Grappa"
+ },
+ "45.78055,11.74485": {
+  "quartiere": "San Vito",
+  "comune": "Bassano del Grappa"
+ },
+ "45.78055,11.74875": {
+  "quartiere": "San Vito",
+  "comune": "Bassano del Grappa"
+ },
+ "45.78055,11.75265": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78055,11.75655": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78055,11.76045": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78055,11.76435": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78325,11.70195": {
+  "quartiere": "XXV Aprile",
+  "comune": "Bassano del Grappa"
+ },
+ "45.78325,11.70585": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78325,11.70975": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78325,11.71365": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78325,11.71755": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78325,11.72145": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78325,11.72535": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78325,11.72925": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78325,11.73315": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78325,11.73705": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78325,11.74095": {
+  "quartiere": "San Vito",
+  "comune": "Bassano del Grappa"
+ },
+ "45.78325,11.74485": {
+  "quartiere": "San Vito",
+  "comune": "Bassano del Grappa"
+ },
+ "45.78325,11.74875": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78325,11.75265": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78325,11.75655": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78325,11.76045": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78325,11.76435": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78595,11.70195": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78595,11.70585": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78595,11.70975": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78595,11.71365": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78595,11.71755": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78595,11.72145": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78595,11.72535": {
+  "quartiere": null,
+  "comune": "Pove del Grappa"
+ },
+ "45.78595,11.72925": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78595,11.73315": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78595,11.73705": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78595,11.74095": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78595,11.74485": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78595,11.74875": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78595,11.75265": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78595,11.75655": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78595,11.76045": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78595,11.76435": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78865,11.70195": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78865,11.70585": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78865,11.70975": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78865,11.71365": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78865,11.71755": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78865,11.72145": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78865,11.72535": {
+  "quartiere": null,
+  "comune": "Pove del Grappa"
+ },
+ "45.78865,11.72925": {
+  "quartiere": null,
+  "comune": "Pove del Grappa"
+ },
+ "45.78865,11.73315": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.78865,11.73705": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78865,11.74095": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78865,11.74485": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78865,11.74875": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78865,11.75265": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78865,11.75655": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78865,11.76045": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.78865,11.76435": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.79135,11.70195": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.79135,11.70585": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.79135,11.70975": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.79135,11.71365": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.79135,11.71755": {
+  "quartiere": null,
+  "comune": "Bassano del Grappa"
+ },
+ "45.79135,11.72145": {
+  "quartiere": null,
+  "comune": "Pove del Grappa"
+ },
+ "45.79135,11.72535": {
+  "quartiere": null,
+  "comune": "Pove del Grappa"
+ },
+ "45.79135,11.72925": {
+  "quartiere": null,
+  "comune": "Pove del Grappa"
+ },
+ "45.79135,11.73315": {
+  "quartiere": null,
+  "comune": "Pove del Grappa"
+ },
+ "45.79135,11.73705": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.79135,11.74095": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.79135,11.74485": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.79135,11.74875": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.79135,11.75265": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.79135,11.75655": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.79135,11.76045": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ },
+ "45.79135,11.76435": {
+  "quartiere": null,
+  "comune": "Romano d'Ezzelino"
+ }
+}

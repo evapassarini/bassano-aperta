@@ -15,6 +15,7 @@
     "dati:lampioni": "node scripts/dati-lampioni.mjs",
     "dati:alberi": "node scripts/dati-alberi.mjs",
     "dati:ufficiali": "node scripts/dati-ufficiali.mjs",
+    "dati:quartieri": "node scripts/dati-quartieri.mjs",
     "dati:servizi": "node scripts/dati-servizi.mjs",
     "dati:stazioni": "node scripts/dati-stazioni.mjs",
     "illustrazioni": "node scripts/landmark/genera.mjs"

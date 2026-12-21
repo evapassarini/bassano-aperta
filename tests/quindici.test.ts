@@ -149,3 +149,46 @@ describe('liste ufficiali', () => {
     expect(uniti.map((s: { c: string }) => s.c).sort()).toEqual(['farmacia', 'infanzia', 'scuola']);
   });
 });
+
+describe('15 minuti: tutta la città', () => {
+  it('copre la città di esagoni e il centro ha quasi tutto', async () => {
+    const { esagoni, verticiEsagono, coloreEsagono, quartiereVicino } = await import('../src/quindici/rete');
+    const dati = JSON.parse(readFileSync('public/data/servizi.json', 'utf8')) as DatiServizi;
+    const inizio = performance.now();
+    const tutti = esagoni(dati, preparaRete(dati));
+    const tempo = performance.now() - inizio;
+    expect(tutti.length).toBeGreaterThan(150);
+    // Il calcolo si fa sul telefono: deve restare svelto.
+    expect(tempo).toBeLessThan(4000);
+    const centro = tutti.reduce((a, b) => (Math.hypot(a.x, a.y) < Math.hypot(b.x, b.y) ? a : b));
+    expect(centro.tipi).toBeGreaterThanOrEqual(9);
+    expect(tutti.some((e) => e.tipi <= 3)).toBe(true);
+    expect(verticiEsagono(0, 0, 10)).toHaveLength(6);
+    expect(coloreEsagono(10)).not.toBe(coloreEsagono(0));
+    expect(quartiereVicino({ nomi: ['A', 'B'], campioni: [[0, 0, 0], [1, 1000, 0]] }, 900, 0)).toBe(1);
+    expect(quartiereVicino(null, 0, 0)).toBe(-1);
+    console.log(`esagoni: ${tutti.length} in ${Math.round(tempo)} ms`);
+  });
+});
+
+describe('15 minuti: quartieri', () => {
+  it('traccia i confini fra esagoni di quartieri diversi e mette un nome per quartiere', async () => {
+    const { preparaCitta, classificaQuartieri } = await import('../src/quindici/rete');
+    const lato = 100;
+    const ap = (lato * Math.sqrt(3)) / 2;
+    // Tre esagoni in fila verticale: i primi due nel quartiere A, il terzo in B.
+    const es = [0, 1, 2].map((i) => ({ x: 0, y: i * 2 * ap, tipi: 10 - i * 4, mancanti: [], quartiere: i < 2 ? 0 : 1 }));
+    const q = { nomi: ['A', 'B'], campioni: [] as [number, number, number][] };
+    const c = preparaCitta(es, q, lato);
+    expect(c.confini).toHaveLength(1);
+    expect(c.nomi.map((n) => n.nome)).toEqual(['A']);
+    expect(classificaQuartieri(es, q).map((r) => r.nome)).toEqual(['A']);
+  });
+
+  it('prende il quartiere dall indirizzo di Nominatim', async () => {
+    // @ts-ignore: modulo .mjs degli script, senza tipi
+    const { quartiereDi } = await import('../scripts/dati-quartieri.mjs');
+    expect(quartiereDi({ suburb: 'Santa Croce', city: 'Bassano del Grappa' })).toBe('Santa Croce');
+    expect(quartiereDi({ city: 'Bassano del Grappa' })).toBeNull();
+  });
+});

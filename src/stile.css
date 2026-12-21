@@ -3514,3 +3514,86 @@ button.meteo-breve:hover {
     height: min(46dvh, 26rem);
   }
 }
+
+/* «A 15 minuti a piedi»: le due viste e «Tutta la città» */
+.quindici-viste {
+  display: flex;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--inchiostro) 7%, transparent);
+}
+
+.quindici-vista {
+  flex: 1;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--seppia);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.quindici-vista[aria-pressed='true'] {
+  background: var(--q0);
+  color: #fff;
+}
+
+.quindici-legenda-citta {
+  margin-top: 16px;
+}
+
+.quindici-scala {
+  display: flex;
+  gap: 2px;
+}
+
+.quindici-scala-passo {
+  flex: 1;
+  height: 14px;
+  background: var(--colore);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+
+.quindici-scala-testi {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: var(--seppia);
+  font-size: 0.8125rem;
+}
+
+.quindici-sottotitolo {
+  margin-top: 18px;
+  color: var(--inchiostro);
+  font-family: var(--titoli);
+  font-size: 1.0625rem;
+}
+
+.quindici-barra {
+  display: block;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--inchiostro) 8%, transparent);
+  overflow: hidden;
+}
+
+.quindici-barra-piena {
+  display: block;
+  width: var(--quanto);
+  height: 100%;
+  border-radius: 3px;
+  background: var(--colore);
+}
+
+.quindici-media {
+  flex: none;
+  color: var(--inchiostro);
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
