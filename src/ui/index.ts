@@ -2,7 +2,7 @@
 // meteo, finestra-racconto, scheda dei punti, giro «Scopri Bassano», fonti e licenze. DOM a
 // mano, nessun framework.
 
-import type { AreaLibera, DatiStrati, IdStrato, Landmark, LonLat, Luce, Media, Punto, StatoMeteo, Storia } from '../types';
+import type { AreaLibera, DatiStrati, IdStrato, Landmark, LonLat, Luce, Media, Metri, Punto, StatoMeteo, Storia } from '../types';
 import { metriInLonLat } from '../map/proiezione';
 import {
   NOME_AVVISI,
@@ -28,6 +28,8 @@ import { NOME_GIRO, TAPPE_GIRO, sottoGiro, tappaDopo, tappaPrima, tappaValida, t
 import { creaFineGiro, creaInizioGiro, creaTappaGiro } from './giroSchede';
 import { NOME_GIOCO, creaSchedaGioco, creaTimbro, creaVicino } from './gioco';
 import type { MemoriaGioco, PosizioneGioco } from './gioco';
+import { NOME_QUINDICI, SOTTO_QUINDICI, creaSchedaQuindici } from './quindici';
+import type { OpzioniQuindici, SchedaQuindici } from './quindici';
 import type { DatiGioco } from '../gioco/regole';
 import { creaSelettoreLuce } from './luce';
 import { creaMeteoBreve, creaSchedaMeteo } from './meteoBreve';
@@ -71,6 +73,8 @@ export interface OpzioniUI {
    * Senza `dati` la voce del gioco non c'è.
    */
   gioco?: { dati: DatiGioco; memoria?: MemoriaGioco | null; posizione?: PosizioneGioco | null };
+  /** «A 15 minuti a piedi». Senza, la voce non c'è. `alVaiA` lo aggiunge l'interfaccia. */
+  quindici?: Omit<OpzioniQuindici, 'alVaiA'> & { alVaiA: (m: Metri, libera?: AreaLibera) => void };
 }
 
 export interface UI {
@@ -83,6 +87,10 @@ export interface UI {
   apriGiro(tappa?: number): void;
   /** Apre il gioco «Quanto sei bassanese?». Senza i dati del gioco non fa nulla. */
   apriGioco(): void;
+  /** Apre «A 15 minuti a piedi». */
+  apriQuindici(): void;
+  /** Con la scheda «A 15 minuti a piedi» aperta, un tocco sulla mappa sceglie la partenza: true se l'ha preso. */
+  toccoQuindici(m: Metri): boolean;
   chiudi(): void;
   /**
    * Ferma ciò che l'interfaccia tiene acceso fuori da `radice`: il controllo dell'ora di
@@ -292,6 +300,21 @@ export function creaUI(opzioni: OpzioniUI): UI {
         )
       : null;
   voceGiro?.addEventListener('click', () => apriGiro());
+  // «A 15 minuti a piedi»: una voce sotto il giro.
+  const voceQuindici = opzioni.quindici
+    ? el(
+        'button',
+        { type: 'button', class: 'elenco-giro elenco-quindici' },
+        el(
+          'span',
+          { class: 'elenco-giro-testi' },
+          el('span', { class: 'elenco-giro-nome' }, NOME_QUINDICI),
+          el('span', { class: 'elenco-giro-sotto' }, SOTTO_QUINDICI),
+        ),
+        icona('avanti', 18),
+      )
+    : null;
+  voceQuindici?.addEventListener('click', () => apriQuindici());
   // Lo stesso giro si avvia anche dalla prima pagina, accanto a «Luoghi».
   const bottoneGiro = tappe.length > 0 ? el('button', { type: 'button', class: 'bottone bottone-pieno bottone-giro' }, NOME_GIRO) : null;
   bottoneGiro?.addEventListener('click', () => apriGiro());
@@ -300,7 +323,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
     { class: 'elenco', id: idElenco, 'aria-label': 'Luoghi e temi', hidden: true },
     el('div', { class: 'elenco-testata' }, el('h2', null, 'Luoghi'), chiudiElencoBottone),
     // In cima, prima della ricerca: resta in vista anche mentre si cerca.
-    voceGiro ? el('div', { class: 'elenco-in-cima' }, voceGiro) : null,
+    voceGiro || voceQuindici ? el('div', { class: 'elenco-in-cima' }, ...soli(voceGiro, voceQuindici)) : null,
     el(
       'div',
       { class: 'cerca' },
@@ -532,6 +555,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
 
   let raccontoAperto: Racconto | null = null;
   let giocoAperto: { distruggi(): void } | null = null;
+  let quindiciAperto: SchedaQuindici | null = null;
   let timbroAperto: { aggiorna(): void; distruggi(): void } | null = null;
   // L'avviso «Sei vicino a…» del gioco: segue la posizione solo dopo il primo «Timbra».
   const vicino = opzioni.gioco
@@ -546,6 +570,9 @@ export function creaUI(opzioni: OpzioniUI): UI {
     raccontoAperto = null;
     giocoAperto?.distruggi();
     giocoAperto = null;
+    quindiciAperto?.distruggi();
+    quindiciAperto = null;
+    delete finestra.dataset.quindici;
     timbroAperto?.distruggi();
     timbroAperto = null;
     for (const a of finestraCorpo.querySelectorAll('audio')) a.pause();
@@ -621,6 +648,19 @@ export function creaUI(opzioni: OpzioniUI): UI {
     timbroAperto?.distruggi();
     timbroAperto = timbro;
     return timbro.nodo;
+  }
+
+  /** «A 15 minuti a piedi»: una scheda; i tocchi sulla mappa scelgono da dove partire. */
+  function apriQuindici(): void {
+    const q = opzioni.quindici;
+    if (!q) return;
+    chiudiElenco(false);
+    const scheda = creaSchedaQuindici({ ...q, alVaiA: (m) => q.alVaiA(m, areaLibera()) });
+    mostraFinestra('punto', scheda.nodo, scheda.titolo, `Chiudi: ${NOME_QUINDICI}`);
+    quindiciAperto = scheda;
+    // Su telefono il foglio resta basso: sopra si vede la mappa da toccare.
+    finestra.dataset.quindici = 'si';
+    radice.dispatchEvent(new CustomEvent('ba:punto', { detail: { id: 'quindici' } }));
   }
 
   /** Il gioco «Quanto sei bassanese?»: timbri, livello, luoghi nascosti e oggetti. Si apre dal riquadro «Timbra». */
@@ -835,5 +875,11 @@ export function creaUI(opzioni: OpzioniUI): UI {
     document.removeEventListener('pointerdown', fuoriDallaLuce);
   };
 
-  return { apriStoria, apriPunto, apriGiro, apriGioco, chiudi, distruggi };
+  const toccoQuindici = (m: Metri): boolean => {
+    if (!quindiciAperto || !finestraAperta()) return false;
+    quindiciAperto.parti(m);
+    return true;
+  };
+
+  return { apriStoria, apriPunto, apriGiro, apriGioco, apriQuindici, toccoQuindici, chiudi, distruggi };
 }

@@ -24,6 +24,9 @@ mappa che si guarda volentieri, e a dire sempre da dove viene ogni informazione.
 - Fare il giro «Scopri Bassano»: dieci tappe a piedi nel centro, dal Ponte Vecchio a Palazzo
   Sturm, pensate per chi viene da fuori. Si apre dall'elenco «Luoghi», oppure aggiungendo `#giro`
   all'indirizzo del sito: [bassano.evapassarini.com/#giro](https://bassano.evapassarini.com/#giro).
+- Vedere cosa c'è «A 15 minuti a piedi» da un punto: farmacie, medici, ospedale, scuole, negozi
+  di alimentari, parchi, fermate e uffici postali, con i minuti lungo strade e sentieri veri.
+  Dati in `public/data/servizi.json` (da `scripts/dati-servizi.mjs`), calcolo in `src/quindici/rete.ts`.
 - Giocare a «Quanto sei bassanese?»: ventisei luoghi da timbrare quando ci sei davanti, undici
   dei quali nascosti, con un indizio al posto del nome. I timbri restano sul telefono. Si timbra
   dal riquadro «Timbra», dentro il racconto di un luogo e dentro le tappe del giro. Dati in `content/gioco.json`, regole in `src/gioco/regole.ts`.

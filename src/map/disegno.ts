@@ -105,7 +105,20 @@ export interface StatoDisegno {
    * e l'indice di quella in corso (null sulle schermate senza tappa). Senza, non si disegna nulla.
    */
   giro?: PercorsoGiro | null;
+  /** «A 15 minuti a piedi»: le strade che si fanno in 15 minuti, la partenza e i servizi. */
+  quindici?: AreaQuindici | null;
 }
+
+/** Quello che «A 15 minuti a piedi» disegna sulla mappa, in metri locali. */
+export interface AreaQuindici {
+  partenza: Metri;
+  /** Linee piatte [x0, y0, x1, y1, ...]. */
+  tratti: number[][];
+  servizi: Metri[];
+}
+
+/** Il colore delle strade a 15 minuti: un verde acqua che si stacca da tetti, prati e fiume. */
+const COLORE_QUINDICI = '#1f7a68';
 
 /** Le tappe di un giro da disegnare sulla mappa. */
 export interface PercorsoGiro {
@@ -1178,11 +1191,70 @@ export class Disegnatore {
     }
 
     inPixel();
+    // Le strade a 15 minuti stanno sotto segnaposto e nomi; partenza e servizi sopra.
+    this.stradeQuindici(ctx, s);
     // Il filo del giro sta sotto segnaposto e nomi, i tondi con i numeri sopra.
     const tappe = this.tappeGiro(s);
     this.filoGiro(ctx, tappe);
     this.segnaposto(ctx, s, sprite);
     this.tondiGiro(ctx, s, tappe);
+    this.puntiQuindici(ctx, s);
+  }
+
+  // --- 15 minuti a piedi -----------------------------------------------------------
+
+  private stradeQuindici(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    const q = s.quindici;
+    if (!q || q.tratti.length === 0) return;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const percorso = new Path2D();
+    for (const t of q.tratti) {
+      for (let i = 0; i < t.length; i += 2) {
+        const c = metriInSchermo(t[i], t[i + 1], 0, s.camera, s.vista);
+        if (i === 0) percorso.moveTo(c.px, c.py);
+        else percorso.lineTo(c.px, c.py);
+      }
+    }
+    // Più larga quando ci si avvicina, ma sempre leggibile da lontano.
+    const larghezza = Math.min(6, Math.max(1.8, s.camera.zoom * 2.5));
+    ctx.globalAlpha = 0.75;
+    ctx.lineWidth = larghezza + 2;
+    ctx.strokeStyle = this.P.etichettaAlone;
+    ctx.stroke(percorso);
+    ctx.globalAlpha = 0.9;
+    ctx.lineWidth = larghezza;
+    ctx.strokeStyle = COLORE_QUINDICI;
+    ctx.stroke(percorso);
+    ctx.restore();
+  }
+
+  private puntiQuindici(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    const q = s.quindici;
+    if (!q) return;
+    ctx.save();
+    for (const m of q.servizi) {
+      const c = metriInSchermo(m.x, m.y, 0, s.camera, s.vista);
+      if (c.px < -6 || c.px > s.vista.larghezza + 6 || c.py < -6 || c.py > s.vista.altezza + 6) continue;
+      ctx.beginPath();
+      ctx.arc(c.px, c.py, 4, 0, Math.PI * 2);
+      ctx.fillStyle = this.P.etichettaAlone;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = COLORE_QUINDICI;
+      ctx.stroke();
+    }
+    // La partenza: un tondo pieno con il bordo chiaro.
+    const p = metriInSchermo(q.partenza.x, q.partenza.y, 0, s.camera, s.vista);
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, 9, 0, Math.PI * 2);
+    ctx.fillStyle = COLORE_QUINDICI;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = this.P.etichettaAlone;
+    ctx.stroke();
+    ctx.restore();
   }
 
   // --- giro ----------------------------------------------------------------------
