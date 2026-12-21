@@ -395,9 +395,12 @@ export function coloreEsagono(tipi: number): string {
 /** Quello che la mappa disegna per «Tutta la città» (vedi TasselliCitta in src/map/disegno.ts). */
 export interface Citta {
   lato: number;
-  esagoni: { x: number; y: number; colore: string; tipi: number; etichetta?: string }[];
+  /** Vero quando gli esagoni si toccano e ogni quartiere è un blocco unico. */
+  blocchi?: boolean;
+  /** `bordi`: i lati (0–5) senza un esagono accanto, dove il blocco ha il suo fianco. */
+  esagoni: { x: number; y: number; colore: string; tipi: number; etichetta?: string; bordi?: number[] }[];
   confini: number[][];
-  nomi: { nome: string; x: number; y: number }[];
+  nomi: { nome: string; x: number; y: number; etichetta?: string; colore?: string }[];
 }
 
 /** Gli esagoni pronti da disegnare: colori, confini fra quartieri e un nome per quartiere. */
@@ -505,4 +508,48 @@ export function tabelloneQuartieri(tutti: readonly Esagono[], quartieri: DatiQua
   const cy = esagoniGrandi.reduce((t, e) => t + e.y, 0) / Math.max(1, esagoniGrandi.length);
   const sposta = <T extends Metri>(e: T): T => ({ ...e, x: cx + (e.x - cx) * stringi, y: cy + (e.y - cy) * stringi });
   return { lato: lato * stringi, esagoni: esagoniGrandi.map(sposta), confini: [], nomi: nomi.map(sposta) };
+}
+
+/**
+ * I quartieri come blocchi: ogni quartiere è l'insieme dei suoi esagoni piccoli, tutti dello
+ * stesso colore (la media dei servizi a 15 minuti). Gli esagoni senza quartiere restano fuori.
+ * Per ogni esagono, i lati che danno sul vuoto (dove il blocco mostra il fianco) e, fra due
+ * quartieri, i confini.
+ */
+export function blocchiQuartieri(tutti: readonly Esagono[], quartieri: DatiQuartieri | null, lato = LATO_ESAGONO): Citta {
+  const vuoto: Citta = { lato, blocchi: true, esagoni: [], confini: [], nomi: [] };
+  if (!quartieri) return vuoto;
+  const classifica = classificaQuartieri(tutti, quartieri);
+  const mediaDi = new Map(classifica.map((r) => [r.nome, r.media]));
+  const dentro = tutti.filter((e) => e.quartiere >= 0 && mediaDi.has(quartieri.nomi[e.quartiere]));
+  const chiave = (x: number, y: number): string => `${Math.round(x / 10)},${Math.round(y / 10)}`;
+  const perPosto = new Map<string, Esagono>();
+  for (const e of dentro) perPosto.set(chiave(e.x, e.y), e);
+  const apotema = (lato * Math.sqrt(3)) / 2;
+  const confini: number[][] = [];
+  const esagoniBlocchi: Citta['esagoni'] = dentro.map((e) => {
+    const bordi: number[] = [];
+    for (let k = 0; k < 6; k++) {
+      const a = (Math.PI / 3) * k + Math.PI / 6;
+      const vicino = perPosto.get(chiave(e.x + 2 * apotema * Math.cos(a), e.y + 2 * apotema * Math.sin(a)));
+      if (!vicino) bordi.push(k);
+      else if (vicino.quartiere !== e.quartiere && vicino.quartiere > e.quartiere) {
+        const a0 = (Math.PI / 3) * k;
+        const a1 = (Math.PI / 3) * (k + 1);
+        confini.push([e.x + lato * Math.cos(a0), e.y + lato * Math.sin(a0), e.x + lato * Math.cos(a1), e.y + lato * Math.sin(a1)]);
+      }
+    }
+    const media = mediaDi.get(quartieri.nomi[e.quartiere]) ?? 0;
+    return { x: e.x, y: e.y, tipi: e.tipi, colore: coloreEsagono(media), bordi };
+  });
+  const nomi: Citta['nomi'] = [];
+  for (const r of classifica) {
+    const q = quartieri.nomi.indexOf(r.nome);
+    const suoi = dentro.filter((e) => e.quartiere === q);
+    const cx = suoi.reduce((t, e) => t + e.x, 0) / suoi.length;
+    const cy = suoi.reduce((t, e) => t + e.y, 0) / suoi.length;
+    const dove = suoi.reduce((a, b) => (Math.hypot(a.x - cx, a.y - cy) <= Math.hypot(b.x - cx, b.y - cy) ? a : b));
+    nomi.push({ nome: r.nome, x: dove.x, y: dove.y, etichetta: r.media.toFixed(1).replace('.', ','), colore: coloreEsagono(r.media) });
+  }
+  return { lato, blocchi: true, esagoni: esagoniBlocchi, confini, nomi };
 }

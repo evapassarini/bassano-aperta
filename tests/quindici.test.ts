@@ -210,3 +210,26 @@ describe('tabelloneQuartieri', () => {
     expect(t.nomi.map((n) => n.nome).sort()).toEqual(['A', 'B']);
   });
 });
+
+describe('blocchiQuartieri', () => {
+  it('lascia fuori gli esagoni senza quartiere e segna fianchi e confini', async () => {
+    const { blocchiQuartieri } = await import('../src/quindici/rete');
+    const lato = 100;
+    const ap = (lato * Math.sqrt(3)) / 2;
+    const a = Math.PI / 6;
+    const piccoli = [
+      { x: 0, y: 0, tipi: 10, mancanti: [], quartiere: 0 },
+      { x: 2 * ap * Math.cos(a), y: 2 * ap * Math.sin(a), tipi: 8, mancanti: [], quartiere: 0 },
+      { x: -2 * ap * Math.cos(a), y: -2 * ap * Math.sin(a), tipi: 2, mancanti: [], quartiere: 1 },
+      { x: -4 * ap * Math.cos(a), y: -4 * ap * Math.sin(a), tipi: 4, mancanti: [], quartiere: 1 },
+      { x: 5000, y: 0, tipi: 5, mancanti: [], quartiere: -1 },
+    ];
+    const b = blocchiQuartieri(piccoli, { nomi: ['A', 'B'], campioni: [] }, lato);
+    expect(b.blocchi).toBe(true);
+    expect(b.esagoni).toHaveLength(4);
+    // Il primo esagono ha un vicino del suo quartiere (lato 0) e uno dell'altro (lato 3).
+    expect(b.esagoni[0].bordi).toHaveLength(4);
+    expect(b.confini).toHaveLength(1);
+    expect(b.nomi.map((n) => `${n.nome} ${n.etichetta}`)).toEqual(['A 9,0', 'B 3,0']);
+  });
+});

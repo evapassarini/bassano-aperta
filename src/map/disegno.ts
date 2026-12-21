@@ -127,12 +127,17 @@ export interface AreaQuindici {
 /** Gli esagoni di «Tutta la città», già pronti da disegnare (in metri locali). */
 export interface TasselliCitta {
   lato: number;
-  /** `etichetta` sostituisce il numero sul gettone (per esempio una media come «8,8»). */
-  esagoni: { x: number; y: number; colore: string; tipi: number; etichetta?: string }[];
+  /** Vero quando gli esagoni si toccano e ogni quartiere è un blocco unico. */
+  blocchi?: boolean;
+  /**
+   * `etichetta` sostituisce il numero sul gettone (per esempio una media come «8,8»);
+   * `bordi` sono i lati (0–5) che danno sul vuoto, dove il blocco mostra il fianco.
+   */
+  esagoni: { x: number; y: number; colore: string; tipi: number; etichetta?: string; bordi?: number[] }[];
   /** I confini fra quartieri, sui bordi degli esagoni: segmenti [x0, y0, x1, y1]. */
   confini: number[][];
   /** Un nome per quartiere, al centro dei suoi esagoni. */
-  nomi: { nome: string; x: number; y: number }[];
+  nomi: { nome: string; x: number; y: number; etichetta?: string; colore?: string }[];
 }
 
 /** Lo spessore dei tasselli, in metri: abbastanza da sembrare pezzi di un gioco da tavolo. */
@@ -1370,8 +1375,9 @@ export class Disegnatore {
     const c = s.quindici?.citta;
     if (!c || c.esagoni.length === 0) return;
     // I tasselli grandi sono anche più spessi.
-    const h = Math.max(SPESSORE_TASSELLO, c.lato * 0.11);
-    const r = c.lato * 0.94;
+    const h = Math.max(SPESSORE_TASSELLO, c.lato * 0.11) * (c.blocchi ? 1.6 : 1);
+    // A blocchi gli esagoni si toccano; da soli resta una fessura fra l'uno e l'altro.
+    const r = c.blocchi ? c.lato * 1.003 : c.lato * 0.94;
     const margine = c.lato * s.camera.zoom * 1.3 + 60;
     const vertici: Metri[] = [];
     for (let i = 0; i < 6; i++) vertici.push({ x: Math.cos((Math.PI / 3) * i), y: Math.sin((Math.PI / 3) * i) });
@@ -1436,6 +1442,7 @@ export class Disegnatore {
       for (let i = 0; i < 6; i++) {
         const k = (i + 1) % 6;
         if ((sopra[i].py + sopra[k].py) / 2 <= centro.py) continue;
+        if (e.bordi && !e.bordi.includes(i)) continue;
         const fianco = forma([sopra[i], sopra[k], sotto[k], sotto[i]]);
         // La luce viene da sinistra: il fianco che guarda a destra è più scuro. Dall'alto al
         // basso il colore scurisce, come il bordo di una tavoletta di legno dipinta.
@@ -1481,6 +1488,28 @@ export class Disegnatore {
     const bordo = Math.min(6, Math.max(3, s.camera.zoom * 7));
     for (const { e, centro, sopra } of pronti) {
       const piano = forma(sopra);
+      if (c.blocchi) {
+        // Il blocco del quartiere: colore pieno ma trasparente, la città si vede sotto; le
+        // righe fra un esagono e l'altro restano appena accennate.
+        ctx.fillStyle = e.colore;
+        ctx.globalAlpha = 0.68;
+        ctx.fill(piano);
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 0.7;
+        ctx.strokeStyle = 'rgba(255, 252, 240, 0.32)';
+        ctx.stroke(piano);
+        for (const i of e.bordi ?? []) {
+          const k = (i + 1) % 6;
+          const alto = (sopra[i].py + sopra[k].py) / 2 < centro.py;
+          ctx.lineWidth = alto ? 1.6 : 1.2;
+          ctx.strokeStyle = alto ? 'rgba(255, 252, 240, 0.9)' : 'rgba(50, 30, 12, 0.4)';
+          ctx.beginPath();
+          ctx.moveTo(sopra[i].px, sopra[i].py);
+          ctx.lineTo(sopra[k].px, sopra[k].py);
+          ctx.stroke();
+        }
+        continue;
+      }
       ctx.fillStyle = e.colore;
       ctx.globalAlpha = 0.3;
       ctx.fill(piano);
@@ -1560,10 +1589,10 @@ export class Disegnatore {
         confini.lineTo(b.px, b.py);
       }
       ctx.lineCap = 'round';
-      ctx.lineWidth = 3.5;
-      ctx.strokeStyle = 'rgba(255, 250, 238, 0.85)';
+      ctx.lineWidth = c.blocchi ? 4.5 : 3.5;
+      ctx.strokeStyle = 'rgba(255, 250, 238, 0.9)';
       ctx.stroke(confini);
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = c.blocchi ? 2 : 1.8;
       ctx.strokeStyle = '#3b2a1e';
       ctx.stroke(confini);
     }
@@ -1571,6 +1600,60 @@ export class Disegnatore {
   }
 
   /** I nomi dei quartieri, sopra tutto, con un alone chiaro. */
+  /** Il cartellino bianco di un quartiere: il nome e, accanto, la media in un tondino colorato. */
+  private cartellinoQuartiere(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    yTerra: number,
+    nome: string,
+    media: string,
+    colore: string,
+    misura: number,
+    occupati: { x: number; y: number; l: number; a: number }[],
+  ): void {
+    const m = Math.max(11, Math.min(misura, 14));
+    ctx.save();
+    ctx.font = `600 ${m}px ${CARATTERE}`;
+    const largoNome = ctx.measureText(nome).width;
+    ctx.font = `700 ${Math.round(m * 0.85)}px ${CARATTERE}`;
+    const largoMedia = ctx.measureText(media).width;
+    const alto = m * 2;
+    const tondo = largoMedia + m * 0.9;
+    const largo = largoNome + tondo + m * 1.6;
+    const x0 = Math.round(x - largo / 2);
+    const tocca = (yy: number): boolean =>
+      occupati.some((o) => x0 < o.x + o.l + 4 && o.x < x0 + largo + 4 && yy - alto / 2 < o.y + o.a + 3 && o.y < yy + alto / 2 + 3);
+    let y = yTerra;
+    for (const passo of [1, -1, 2, -2, 3, -3]) {
+      if (!tocca(y)) break;
+      y = yTerra + passo * (alto + 4);
+    }
+    const y0 = Math.round(y - alto / 2);
+    occupati.push({ x: x0, y: y0, l: largo, a: alto });
+    ctx.shadowColor = 'rgba(40, 25, 10, 0.28)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 2;
+    ctx.fillStyle = 'rgba(255, 253, 247, 0.97)';
+    ctx.beginPath();
+    ctx.roundRect(x0, y0, largo, alto, 6);
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#2b1f16';
+    ctx.font = `600 ${m}px ${CARATTERE}`;
+    ctx.fillText(nome, x0 + m * 0.65, y + 0.5);
+    ctx.fillStyle = colore;
+    ctx.beginPath();
+    ctx.roundRect(x0 + largo - tondo - m * 0.35, y0 + m * 0.3, tondo, alto - m * 0.6, (alto - m * 0.6) / 2);
+    ctx.fill();
+    ctx.fillStyle = '#fffdf7';
+    ctx.textAlign = 'center';
+    ctx.font = `700 ${Math.round(m * 0.85)}px ${CARATTERE}`;
+    ctx.fillText(media, x0 + largo - tondo / 2 - m * 0.35, y + 0.5);
+    ctx.restore();
+  }
+
   private nomiQuartieri(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
     const c = s.quindici?.citta;
     if (!c || c.nomi.length === 0) return;
@@ -1582,9 +1665,15 @@ export class Disegnatore {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
+    // I cartellini già messi: uno nuovo che ne tocca un altro scende o sale un poco.
+    const occupati: { x: number; y: number; l: number; a: number }[] = [];
     for (const n of c.nomi) {
       const p = metriInSchermo(n.x, n.y, 0, s.camera, s.vista);
       if (p.px < -100 || p.px > s.vista.larghezza + 100 || p.py < -20 || p.py > s.vista.altezza + 20) continue;
+      if (n.etichetta !== undefined) {
+        this.cartellinoQuartiere(ctx, p.px, p.py, n.nome, n.etichetta, n.colore ?? '#7a6a58', misura, occupati);
+        continue;
+      }
       const testo = n.nome.toUpperCase();
       ctx.lineWidth = 4;
       ctx.strokeStyle = 'rgba(255, 250, 238, 0.95)';
