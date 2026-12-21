@@ -395,7 +395,7 @@ export function coloreEsagono(tipi: number): string {
 /** Quello che la mappa disegna per «Tutta la città» (vedi TasselliCitta in src/map/disegno.ts). */
 export interface Citta {
   lato: number;
-  esagoni: { x: number; y: number; colore: string; tipi: number }[];
+  esagoni: { x: number; y: number; colore: string; tipi: number; etichetta?: string }[];
   confini: number[][];
   nomi: { nome: string; x: number; y: number }[];
 }
@@ -445,4 +445,64 @@ export function classificaQuartieri(tutti: readonly Esagono[], quartieri: DatiQu
     })
     .filter((r) => r.esagoni >= 2)
     .sort((a, b) => b.media - a.media || a.nome.localeCompare(b.nome, 'it'));
+}
+
+/** Il lato dei tasselli grandi, uno per quartiere, in metri. */
+export const LATO_QUARTIERE = 640;
+
+/**
+ * Il tabellone dei quartieri: un esagono grande per quartiere, su una griglia regolare, messo
+ * nella casella libera più vicina al centro dei suoi esagoni piccoli. Il colore viene dalla media
+ * dei servizi a 15 minuti. I quartieri più grandi scelgono per primi.
+ */
+export function tabelloneQuartieri(tutti: readonly Esagono[], quartieri: DatiQuartieri | null, lato = LATO_QUARTIERE): Citta {
+  const vuoto: Citta = { lato, esagoni: [], confini: [], nomi: [] };
+  if (!quartieri) return vuoto;
+  const righe = quartieri.nomi
+    .map((nome, q) => {
+      const suoi = tutti.filter((e) => e.quartiere === q);
+      if (suoi.length < 2) return null;
+      return {
+        nome,
+        n: suoi.length,
+        x: suoi.reduce((t, e) => t + e.x, 0) / suoi.length,
+        y: suoi.reduce((t, e) => t + e.y, 0) / suoi.length,
+        media: suoi.reduce((t, e) => t + e.tipi, 0) / suoi.length,
+      };
+    })
+    .filter((r): r is NonNullable<typeof r> => r !== null)
+    .sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, 'it'));
+  // Griglia a esagoni con il lato piatto in alto: colonne distanti 1,5 lati, righe sfalsate.
+  const passoX = 1.5 * lato;
+  const passoY = Math.sqrt(3) * lato;
+  const centroCasella = (c: number, r: number): Metri => ({ x: c * passoX, y: (r + (Math.abs(c) % 2) * 0.5) * passoY });
+  const prese = new Set<string>();
+  const esagoniGrandi: Citta['esagoni'] = [];
+  const nomi: Citta['nomi'] = [];
+  for (const q of righe) {
+    const c0 = Math.round(q.x / passoX);
+    const r0 = Math.round(q.y / passoY);
+    let migliore: { c: number; r: number; d: number } | null = null;
+    for (let c = c0 - 4; c <= c0 + 4; c++) {
+      for (let r = r0 - 4; r <= r0 + 4; r++) {
+        if (prese.has(`${c},${r}`)) continue;
+        const m = centroCasella(c, r);
+        const d = Math.hypot(m.x - q.x, m.y - q.y);
+        if (!migliore || d < migliore.d) migliore = { c, r, d };
+      }
+    }
+    if (!migliore) continue;
+    prese.add(`${migliore.c},${migliore.r}`);
+    const m = centroCasella(migliore.c, migliore.r);
+    const tipi = Math.round(q.media);
+    esagoniGrandi.push({ x: m.x, y: m.y, tipi, colore: coloreEsagono(tipi), etichetta: q.media.toFixed(1).replace('.', ',') });
+    nomi.push({ nome: q.nome, x: m.x, y: m.y });
+  }
+  // Il tabellone si stringe attorno al suo centro, così sta tutto sullo schermo: le tessere
+  // restano attaccate fra loro e ognuna resta sopra la sua zona di città.
+  const stringi = 0.72;
+  const cx = esagoniGrandi.reduce((t, e) => t + e.x, 0) / Math.max(1, esagoniGrandi.length);
+  const cy = esagoniGrandi.reduce((t, e) => t + e.y, 0) / Math.max(1, esagoniGrandi.length);
+  const sposta = <T extends Metri>(e: T): T => ({ ...e, x: cx + (e.x - cx) * stringi, y: cy + (e.y - cy) * stringi });
+  return { lato: lato * stringi, esagoni: esagoniGrandi.map(sposta), confini: [], nomi: nomi.map(sposta) };
 }

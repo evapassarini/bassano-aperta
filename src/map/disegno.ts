@@ -127,7 +127,8 @@ export interface AreaQuindici {
 /** Gli esagoni di «Tutta la città», già pronti da disegnare (in metri locali). */
 export interface TasselliCitta {
   lato: number;
-  esagoni: { x: number; y: number; colore: string; tipi: number }[];
+  /** `etichetta` sostituisce il numero sul gettone (per esempio una media come «8,8»). */
+  esagoni: { x: number; y: number; colore: string; tipi: number; etichetta?: string }[];
   /** I confini fra quartieri, sui bordi degli esagoni: segmenti [x0, y0, x1, y1]. */
   confini: number[][];
   /** Un nome per quartiere, al centro dei suoi esagoni. */
@@ -1368,8 +1369,10 @@ export class Disegnatore {
   private tasselliCitta(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
     const c = s.quindici?.citta;
     if (!c || c.esagoni.length === 0) return;
-    const h = SPESSORE_TASSELLO;
+    // I tasselli grandi sono anche più spessi.
+    const h = Math.max(SPESSORE_TASSELLO, c.lato * 0.11);
     const r = c.lato * 0.94;
+    const margine = c.lato * s.camera.zoom * 1.3 + 60;
     const vertici: Metri[] = [];
     for (let i = 0; i < 6; i++) vertici.push({ x: Math.cos((Math.PI / 3) * i), y: Math.sin((Math.PI / 3) * i) });
     const pronti = c.esagoni
@@ -1377,7 +1380,7 @@ export class Disegnatore {
         const centro = metriInSchermo(e.x, e.y, 0, s.camera, s.vista);
         return { e, centro };
       })
-      .filter(({ centro }) => centro.px > -250 && centro.px < s.vista.larghezza + 250 && centro.py > -250 && centro.py < s.vista.altezza + 250)
+      .filter(({ centro }) => centro.px > -margine && centro.px < s.vista.larghezza + margine && centro.py > -margine && centro.py < s.vista.altezza + margine)
       .sort((a, b) => a.centro.py - b.centro.py)
       .map(({ e, centro }) => ({
         e,
@@ -1473,7 +1476,8 @@ export class Disegnatore {
     // 2. Sopra la città: una velatura leggera del colore e un bordo pieno, come una cornice.
     ctx.save();
     ctx.lineJoin = 'round';
-    const mostraNumeri = s.camera.zoom >= 0.55;
+    // I numeri appaiono quando il tassello è abbastanza grande sullo schermo.
+    const mostraNumeri = c.lato * s.camera.zoom >= 60;
     const bordo = Math.min(6, Math.max(3, s.camera.zoom * 7));
     for (const { e, centro, sopra } of pronti) {
       const piano = forma(sopra);
@@ -1520,7 +1524,7 @@ export class Disegnatore {
         ctx.stroke();
       }
       if (mostraNumeri) {
-        const raggio = Math.min(13, Math.max(8, s.camera.zoom * 11));
+        const raggio = Math.min(26, Math.max(10, c.lato * s.camera.zoom * 0.11));
         // Il gettone: un dischetto con la sua ombra.
         ctx.beginPath();
         ctx.ellipse(centro.px + 1.5, centro.py + 2.5, raggio, raggio * 0.9, 0, 0, Math.PI * 2);
@@ -1537,10 +1541,11 @@ export class Disegnatore {
         ctx.strokeStyle = e.colore;
         ctx.stroke();
         ctx.fillStyle = Disegnatore.scurisci(e.colore, 0.45);
-        ctx.font = `700 ${Math.round(raggio * 1.15)}px ${CARATTERE}`;
+        const testo = e.etichetta ?? String(e.tipi);
+        ctx.font = `700 ${Math.round(raggio * (testo.length > 2 ? 0.78 : 1.15))}px ${CARATTERE}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(String(e.tipi), centro.px, centro.py + 0.5);
+        ctx.fillText(testo, centro.px, centro.py + 0.5);
       }
     }
     ctx.restore();
@@ -1570,7 +1575,9 @@ export class Disegnatore {
     const c = s.quindici?.citta;
     if (!c || c.nomi.length === 0) return;
     ctx.save();
-    const misura = Math.round(Math.min(17, Math.max(11, 10 + s.camera.zoom * 6)));
+    const misura = Math.round(Math.min(19, Math.max(11, 10 + s.camera.zoom * 6 * (c.lato / 170) ** 0.5)));
+    // Il nome sta sopra il gettone del numero, che cresce con il tassello.
+    const sopra = Math.max(18, Math.min(26, Math.max(10, c.lato * s.camera.zoom * 0.11)) + misura);
     ctx.font = `700 ${misura}px ${CARATTERE}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -1581,9 +1588,9 @@ export class Disegnatore {
       const testo = n.nome.toUpperCase();
       ctx.lineWidth = 4;
       ctx.strokeStyle = 'rgba(255, 250, 238, 0.95)';
-      ctx.strokeText(testo, p.px, p.py - 18);
+      ctx.strokeText(testo, p.px, p.py - sopra);
       ctx.fillStyle = '#3b2a1e';
-      ctx.fillText(testo, p.px, p.py - 18);
+      ctx.fillText(testo, p.px, p.py - sopra);
     }
     ctx.restore();
   }

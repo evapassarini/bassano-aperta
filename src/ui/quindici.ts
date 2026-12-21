@@ -7,7 +7,7 @@ import type { AreaQuindici } from '../map/disegno';
 import {
   DISTANZA_MASSIMA_DALLA_RETE, FASCE, MINUTI, MINUTI_MASSIMI, PASSO, cammina, coloreServizio, nodoVicino, piuVicini,
   preparaRete, riepilogo, serviziEntro, trattiEntro, type DatiServizi, type Passo, type Rete,
-  classificaQuartieri, coloreEsagono, esagoni, preparaCitta, type DatiQuartieri, type Esagono,
+  classificaQuartieri, coloreEsagono, esagoni, preparaCitta, tabelloneQuartieri, type DatiQuartieri, type Esagono,
 } from '../quindici/rete';
 import { el, idUnico } from './dom';
 import type { PosizioneGioco } from './gioco';
@@ -24,7 +24,7 @@ export const TESTI_QUINDICI = {
   imprecisa: 'La posizione non è abbastanza precisa. Tocca la mappa nel punto da cui vuoi partire.',
   fuori: 'Qui non ci sono strade vicine: tocca un punto dentro la città.',
   nota: 'Il percorso segue strade e sentieri di OpenStreetMap, a 4,8 km/h (3,6 km/h con il passo lento). Non tiene conto di salite, attraversamenti e orari di apertura. Farmacie e scuole vengono dalle liste dei Ministeri; gli altri servizi da OpenStreetMap, dove alcuni possono mancare.',
-  citta: 'Ogni esagono dice quanti dei 10 tipi di servizio si raggiungono a piedi in 15 minuti partendo dal suo centro. Tocca un esagono per vedere il dettaglio da lì.',
+  citta: 'Ogni esagono è un quartiere: colore e numero dicono quanti dei 10 tipi di servizio si raggiungono in media a piedi in 15 minuti. Tocca un punto per vedere il dettaglio da lì.',
   calcolo: 'Calcolo i percorsi da tutta la città…',
   riservatezza: 'La posizione si legge solo quando tocchi «Parti da dove sei», resta sul telefono e non viene salvata.',
 };
@@ -227,8 +227,18 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
           tutti = esagoni(pronto.dati, pronto.rete, passo, quartieri);
           esagoniInMemoria.set(passo, tutti);
         }
-        opzioni.alCambio({ partenza: null, fasce: [], servizi: [], citta: preparaCitta(tutti, quartieri) });
-        if (vola) opzioni.alVaiA?.({ x: 0, y: -300 }, 0.17);
+        // Con i quartieri, un tassello grande per quartiere; senza, la griglia fine.
+        const tabellone = tabelloneQuartieri(tutti, quartieri);
+        opzioni.alCambio({ partenza: null, fasce: [], servizi: [], citta: tabellone.esagoni.length ? tabellone : preparaCitta(tutti, quartieri) });
+        if (vola) {
+          // Vola al centro del tabellone, così si vedono tutti i quartieri.
+          const t = tabellone.esagoni;
+          const centro = t.length
+            ? { x: t.reduce((a, e) => a + e.x, 0) / t.length, y: t.reduce((a, e) => a + e.y, 0) / t.length }
+            : { x: 0, y: -300 };
+          // Sul telefono il tabellone deve stare in una colonna stretta: più lontano.
+          opzioni.alVaiA?.(centro, window.innerWidth < 720 ? 0.09 : 0.12);
+        }
         stato.textContent = '';
         // La scala dei colori, da 0 a 10.
         const scala = el('span', { class: 'quindici-scala', 'aria-hidden': 'true' });

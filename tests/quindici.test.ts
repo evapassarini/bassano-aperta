@@ -192,3 +192,21 @@ describe('15 minuti: quartieri', () => {
     expect(quartiereDi({ city: 'Bassano del Grappa' })).toBeNull();
   });
 });
+
+describe('tabelloneQuartieri', () => {
+  it('mette un esagono per quartiere, in caselle diverse, con la media sul gettone', async () => {
+    const { tabelloneQuartieri } = await import('../src/quindici/rete');
+    const piccoli = [
+      { x: 0, y: 0, tipi: 10, mancanti: [], quartiere: 0 },
+      { x: 100, y: 0, tipi: 8, mancanti: [], quartiere: 0 },
+      { x: 50, y: 40, tipi: 2, mancanti: [], quartiere: 1 },
+      { x: 60, y: 30, tipi: 4, mancanti: [], quartiere: 1 },
+      { x: 3000, y: 0, tipi: 5, mancanti: [], quartiere: 2 },
+    ];
+    const t = tabelloneQuartieri(piccoli, { nomi: ['A', 'B', 'C'], campioni: [] }, 500);
+    expect(t.esagoni).toHaveLength(2);
+    expect(new Set(t.esagoni.map((e) => `${e.x},${e.y}`)).size).toBe(2);
+    expect(t.esagoni.map((e) => e.etichetta).sort()).toEqual(['3,0', '9,0']);
+    expect(t.nomi.map((n) => n.nome).sort()).toEqual(['A', 'B']);
+  });
+});
