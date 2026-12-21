@@ -61,6 +61,8 @@ export interface SchedaQuindici {
   titolo: HTMLElement;
   /** Un tocco sulla mappa: si parte da lì. */
   parti(m: Metri): void;
+  /** Passa alla vista di tutta la città, a quartieri. */
+  vediCitta(): void;
   distruggi(): void;
 }
 
@@ -424,6 +426,7 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
   return {
     nodo,
     titolo,
+    vediCitta: () => bottoneCitta.click(),
     parti: (m) => {
       // Nella vista della città: un tocco su un quartiere lo sceglie; sul quartiere già scelto
       // apre il dettaglio da quel punto; fuori dai quartieri si torna alla vista d'insieme.

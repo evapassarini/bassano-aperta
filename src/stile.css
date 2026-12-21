@@ -3636,3 +3636,32 @@ button.meteo-breve:hover {
   margin-right: 8px;
   vertical-align: -1px;
 }
+
+/* «Bassano in 15 minuti» nella prima pagina: una riga sua, sotto «Luoghi» e il giro. */
+.controlli-azioni {
+  flex-wrap: wrap;
+}
+
+.controlli-azioni .bottone-quindici {
+  order: 3;
+  flex: 1 0 100%;
+}
+
+/* Su telefono sta sopra la riga in basso, a tutta larghezza: meteo e aria salgono di una riga. */
+@media (max-width: 719px) {
+  .controlli-azioni:has(.bottone-quindici) {
+    right: var(--margine);
+  }
+
+  .controlli-azioni .bottone-quindici {
+    order: -1;
+  }
+
+  .controlli:has(.bottone-quindici) ~ .in-basso {
+    bottom: calc(var(--margine) + 2 * (44px + 6px) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .controlli:has(.bottone-quindici) ~ .aiuto-tasti {
+    bottom: calc(var(--margine) + 2 * (44px + 6px) + var(--gruppo-basso) + env(safe-area-inset-bottom, 0px));
+  }
+}
