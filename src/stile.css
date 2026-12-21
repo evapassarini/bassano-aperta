@@ -3597,3 +3597,42 @@ button.meteo-breve:hover {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+/* «15 minuti», tutta la città: ogni quartiere della classifica è un bottone che porta su di lui. */
+.quindici-voce-quartiere {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--bordo);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.quindici-voce-quartiere:hover .quindici-voce-nome,
+.quindici-voce-quartiere:focus-visible .quindici-voce-nome {
+  color: var(--inchiostro);
+  text-decoration: underline;
+}
+
+.quindici-quartiere-nome {
+  margin-top: 14px;
+  color: var(--inchiostro);
+  font-family: var(--titoli);
+  font-size: 1.5rem;
+}
+
+.quindici-conto .quindici-numero[style] {
+  color: var(--colore, var(--q0));
+}
+
+.quindici-indietro {
+  margin-right: auto;
+}
+
+.quindici-voce-nome .quindici-pallino {
+  display: inline-block;
+  margin-right: 8px;
+  vertical-align: -1px;
+}

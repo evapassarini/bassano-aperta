@@ -107,6 +107,8 @@ export interface StatoDisegno {
   giro?: PercorsoGiro | null;
   /** «A 15 minuti a piedi»: le strade che si fanno in 15 minuti, la partenza e i servizi. */
   quindici?: AreaQuindici | null;
+  /** Il quartiere sotto il cursore nella vista «Tutta la città», oppure -1. */
+  quartiereSopra?: number;
 }
 
 /** Quello che «A 15 minuti a piedi» disegna sulla mappa, in metri locali. */
@@ -133,12 +135,21 @@ export interface TasselliCitta {
    * `etichetta` sostituisce il numero sul gettone (per esempio una media come «8,8»);
    * `bordi` sono i lati (0–5) che danno sul vuoto, dove il blocco mostra il fianco.
    */
-  esagoni: { x: number; y: number; colore: string; tipi: number; etichetta?: string; bordi?: number[] }[];
+  esagoni: { x: number; y: number; colore: string; tipi: number; etichetta?: string; bordi?: number[]; gruppo?: number }[];
+  /** Il quartiere scelto: resta alzato, gli altri si abbassano a contorni. */
+  scelto?: number | null;
   /** I confini fra quartieri, sui bordi degli esagoni: segmenti [x0, y0, x1, y1]. */
   confini: number[][];
   /** Un nome per quartiere, al centro dei suoi esagoni. */
-  nomi: { nome: string; x: number; y: number; etichetta?: string; colore?: string }[];
+  nomi: { nome: string; x: number; y: number; etichetta?: string; colore?: string; gruppo?: number }[];
 }
+
+/** Quanto dura l'onda dei quartieri che salgono, dal centro ai bordi, in millisecondi. */
+const DURATA_ENTRATA = 1100;
+/** Quanto ci mettono le strade a 15 minuti a crescere dalla partenza, in millisecondi. */
+const DURATA_STRADE = 1500;
+/** Fin dove arrivano le strade che crescono, in metri: 15 minuti a passo svelto, con margine. */
+const RAGGIO_STRADE = 1500;
 
 /** Lo spessore dei tasselli, in metri: abbastanza da sembrare pezzi di un gioco da tavolo. */
 const SPESSORE_TASSELLO = 26;
@@ -1221,6 +1232,7 @@ export class Disegnatore {
 
     inPixel();
     // Le strade a 15 minuti stanno sotto segnaposto e nomi; partenza e servizi sopra.
+    this.aggiornaMoto(s);
     this.tasselliCitta(ctx, s);
     this.stradeQuindici(ctx, s);
     // Il filo del giro sta sotto segnaposto e nomi, i tondi con i numeri sopra.
@@ -1237,6 +1249,78 @@ export class Disegnatore {
 
   /** Il velo che sbiadisce la mappa fuori dall'area dei 15 minuti: una tela a parte, riusata. */
   private veloQuindici: HTMLCanvasElement | null = null;
+
+  /** Vero finché un movimento di «15 minuti» è in corso: chi disegna chiede un altro fotogramma. */
+  quindiciInMoto = false;
+  /**
+   * I movimenti di «15 minuti»: quando sono comparsi i tasselli (salgono a onda), quando è
+   * partito il disegno delle strade (crescono dalla partenza), e la quota di ogni quartiere,
+   * che insegue quella voluta (alzato sotto il cursore o se scelto, basso se ne è scelto un altro).
+   */
+  private moto = {
+    citta: null as TasselliCitta | null,
+    inizioCitta: 0,
+    partenza: null as Metri | null,
+    inizioStrade: 0,
+    quote: new Map<number, number>(),
+    ultimo: 0,
+    animato: false,
+  };
+
+  /** Aggiorna i movimenti di «15 minuti» per questo fotogramma. */
+  private aggiornaMoto(s: StatoDisegno): void {
+    const m = this.moto;
+    const ora = performance.now();
+    const anima = s.tempo !== undefined;
+    m.animato = anima;
+    const dt = m.ultimo ? Math.min(100, ora - m.ultimo) : 16;
+    m.ultimo = ora;
+    const q = s.quindici;
+    const c = q?.citta ?? null;
+    if (c !== m.citta) {
+      // Si entra nella vista: i tasselli salgono. Se cambia solo il calcolo (passo lento), no.
+      if (!m.citta && c) {
+        m.inizioCitta = ora;
+        m.quote.clear();
+      }
+      m.citta = c;
+    }
+    const partenza = q?.partenza ?? null;
+    if (partenza && (!m.partenza || partenza.x !== m.partenza.x || partenza.y !== m.partenza.y)) m.inizioStrade = ora;
+    m.partenza = partenza;
+    let inMoto = false;
+    if (c?.blocchi) {
+      const h = this.spessoreCitta(c);
+      const gruppi = new Set<number>();
+      for (const e of c.esagoni) if (e.gruppo !== undefined) gruppi.add(e.gruppo);
+      const sopra = s.quartiereSopra ?? -1;
+      for (const g of gruppi) {
+        const scelto = c.scelto ?? null;
+        const voluta = scelto !== null ? (g === scelto ? h * 0.9 : -h * 0.8) : g === sopra ? h * 0.8 : 0;
+        const ora_ = m.quote.get(g) ?? 0;
+        const nuova = anima ? ora_ + (voluta - ora_) * (1 - Math.exp(-dt / 110)) : voluta;
+        m.quote.set(g, Math.abs(nuova - voluta) < 0.3 ? voluta : nuova);
+        if (Math.abs(nuova - voluta) >= 0.3) inMoto = true;
+      }
+      if (anima && ora - m.inizioCitta < DURATA_ENTRATA + 400) inMoto = true;
+    }
+    if (anima && partenza && ora - m.inizioStrade < DURATA_STRADE) inMoto = true;
+    this.quindiciInMoto = inMoto;
+  }
+
+  /** Quanto è avanti l'entrata dei tasselli in un punto (0 appena comparsa la vista, 1 finita). */
+  private entrata(c: TasselliCitta, x: number, y: number, raggio: number, cx: number, cy: number): number {
+    if (!this.moto.animato) return 1;
+    const ritardo = (Math.min(1, Math.hypot(x - cx, y - cy) / Math.max(1, raggio)) * (DURATA_ENTRATA - 650));
+    const t = Math.min(1, Math.max(0, (performance.now() - this.moto.inizioCitta - ritardo) / 650));
+    // Esce appena oltre e torna giù: un piccolo rimbalzo, come una tessera posata.
+    const k = 1.4;
+    return t >= 1 ? 1 : 1 + (k + 1) * Math.pow(t - 1, 3) + k * Math.pow(t - 1, 2);
+  }
+
+  private spessoreCitta(c: TasselliCitta): number {
+    return Math.max(SPESSORE_TASSELLO, c.lato * 0.11) * (c.blocchi ? 1.6 : 1);
+  }
 
   /** Un percorso con tutte le linee, in pixel. */
   private percorsoQuindici(linee: number[][], s: StatoDisegno): Path2D {
@@ -1255,6 +1339,9 @@ export class Disegnatore {
     const q = s.quindici;
     if (!q || q.fasce.length === 0) return;
     const percorsi = q.fasce.map((f) => this.percorsoQuindici(f, s));
+    // Le strade crescono dalla partenza: un cerchio a terra che si allarga e scopre quello che c'è.
+    const crescita = this.crescitaStrade();
+    const ritaglio = crescita < 1 && q.partenza ? this.cerchioATerra(q.partenza, crescita * RAGGIO_STRADE, s) : null;
     const tutte = percorsi[percorsi.length - 1];
     // Quanti pixel fa un metro a terra, a questo zoom (in media fra i due assi).
     const o = metriInSchermo(0, 0, 0, s.camera, s.vista);
@@ -1278,6 +1365,8 @@ export class Disegnatore {
       v.fillRect(0, 0, velo.width, velo.height);
       v.globalAlpha = 1;
       v.setTransform(ctx.getTransform());
+      v.save();
+      if (ritaglio) v.clip(ritaglio);
       v.globalCompositeOperation = 'destination-out';
       v.lineCap = 'round';
       v.lineJoin = 'round';
@@ -1285,6 +1374,7 @@ export class Disegnatore {
       v.filter = `blur(${Math.max(4, ALONE_QUINDICI * 0.5 * pxMetro)}px)`;
       v.stroke(tutte);
       v.filter = 'none';
+      v.restore();
       v.globalCompositeOperation = 'source-over';
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1294,6 +1384,7 @@ export class Disegnatore {
 
     // 2. Le strade: un bordo chiaro sotto, poi le fasce dalla più lontana alla più vicina.
     ctx.save();
+    if (ritaglio) ctx.clip(ritaglio);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     const larghezza = Math.min(5, Math.max(1.6, s.camera.zoom * 2.2));
@@ -1310,17 +1401,47 @@ export class Disegnatore {
     ctx.restore();
   }
 
+  /** Quanto sono cresciute le strade dalla partenza: da 0 a 1, con una frenata alla fine. */
+  private crescitaStrade(): number {
+    if (!this.moto.animato || !this.moto.partenza) return 1;
+    const t = Math.min(1, (performance.now() - this.moto.inizioStrade) / DURATA_STRADE);
+    return 1 - Math.pow(1 - t, 2.2);
+  }
+
+  /** Un cerchio disegnato a terra attorno a un punto, in pixel dello schermo. */
+  private cerchioATerra(centro: Metri, raggio: number, s: StatoDisegno): Path2D {
+    const p = new Path2D();
+    for (let i = 0; i <= 48; i++) {
+      const a = (Math.PI * 2 * i) / 48;
+      const q = metriInSchermo(centro.x + Math.cos(a) * raggio, centro.y + Math.sin(a) * raggio, 0, s.camera, s.vista);
+      if (i === 0) p.moveTo(q.px, q.py);
+      else p.lineTo(q.px, q.py);
+    }
+    p.closePath();
+    return p;
+  }
+
   private puntiQuindici(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
     const q = s.quindici;
     if (!q) return;
+    const crescita = this.crescitaStrade();
+    const raggio = crescita * RAGGIO_STRADE;
     ctx.save();
     // Prima i servizi comuni, poi i più vicini di ogni tipo, più grandi e sopra.
     const ordinati = [...q.servizi].sort((a, b) => Number(a.vicino ?? false) - Number(b.vicino ?? false));
     for (const m of ordinati) {
       const c = metriInSchermo(m.x, m.y, 0, s.camera, s.vista);
       if (c.px < -10 || c.px > s.vista.larghezza + 10 || c.py < -10 || c.py > s.vista.altezza + 10) continue;
+      // I servizi spuntano quando le strade li raggiungono: crescono in un attimo, poi si fermano.
+      let scala = 1;
+      if (crescita < 1 && q.partenza) {
+        const d = Math.hypot(m.x - q.partenza.x, m.y - q.partenza.y);
+        if (d > raggio) continue;
+        scala = Math.min(1, (raggio - d) / 120);
+        scala = 1 + 0.5 * Math.sin(Math.PI * scala) * (1 - scala) + (scala - 1);
+      }
       // Gli altri sono piccoli e senza bordo: si vedono, ma non affollano.
-      const r = m.vicino ? 6.5 : 2.6;
+      const r = (m.vicino ? 6.5 : 2.6) * Math.max(0.2, scala);
       ctx.beginPath();
       ctx.arc(c.px, c.py, r, 0, Math.PI * 2);
       ctx.fillStyle = m.colore;
@@ -1375,7 +1496,11 @@ export class Disegnatore {
     const c = s.quindici?.citta;
     if (!c || c.esagoni.length === 0) return;
     // I tasselli grandi sono anche più spessi.
-    const h = Math.max(SPESSORE_TASSELLO, c.lato * 0.11) * (c.blocchi ? 1.6 : 1);
+    const h = this.spessoreCitta(c);
+    // Il centro del tabellone e il suo raggio: l'onda dell'entrata parte da qui.
+    const cx = c.esagoni.reduce((t, e) => t + e.x, 0) / c.esagoni.length;
+    const cy = c.esagoni.reduce((t, e) => t + e.y, 0) / c.esagoni.length;
+    const raggioTabellone = c.esagoni.reduce((t, e) => Math.max(t, Math.hypot(e.x - cx, e.y - cy)), 1);
     // A blocchi gli esagoni si toccano; da soli resta una fessura fra l'uno e l'altro.
     const r = c.blocchi ? c.lato * 1.003 : c.lato * 0.94;
     const margine = c.lato * s.camera.zoom * 1.3 + 60;
@@ -1388,13 +1513,23 @@ export class Disegnatore {
       })
       .filter(({ centro }) => centro.px > -margine && centro.px < s.vista.larghezza + margine && centro.py > -margine && centro.py < s.vista.altezza + margine)
       .sort((a, b) => a.centro.py - b.centro.py)
-      .map(({ e, centro }) => ({
-        e,
-        centro,
+      .map(({ e, centro }) => {
         // Il piano del tassello è la città vera, a terra; i fianchi scendono sotto, verso il tavolo.
-        sopra: vertici.map((v) => metriInSchermo(e.x + v.x * r, e.y + v.y * r, 0, s.camera, s.vista)),
-        sotto: vertici.map((v) => metriInSchermo(e.x + v.x * r, e.y + v.y * r, -h, s.camera, s.vista)),
-      }));
+        // Entrando sale dal tavolo; il quartiere sotto il cursore o scelto si alza ancora.
+        const pe = this.entrata(c, e.x, e.y, raggioTabellone, cx, cy);
+        const quota = e.gruppo !== undefined ? (this.moto.quote.get(e.gruppo) ?? 0) : 0;
+        const z = -h + (h + quota) * pe;
+        const basso = c.scelto !== undefined && c.scelto !== null && e.gruppo !== c.scelto;
+        return {
+          e,
+          centro: metriInSchermo(e.x, e.y, z, s.camera, s.vista),
+          pe: Math.min(1, Math.max(0, pe)),
+          basso,
+          sopra: vertici.map((v) => metriInSchermo(e.x + v.x * r, e.y + v.y * r, z, s.camera, s.vista)),
+          sotto: vertici.map((v) => metriInSchermo(e.x + v.x * r, e.y + v.y * r, -h, s.camera, s.vista)),
+        };
+      })
+      .sort((a, b) => a.centro.py - b.centro.py);
     const forma = (punti: { px: number; py: number }[]): Path2D => {
       const p = new Path2D();
       punti.forEach((q, i) => (i === 0 ? p.moveTo(q.px, q.py) : p.lineTo(q.px, q.py)));
@@ -1431,13 +1566,14 @@ export class Disegnatore {
     const ombre = new Path2D();
     const spostaX = 5 + s.camera.zoom * 8;
     const spostaY = 8 + s.camera.zoom * 12;
-    for (const { sotto } of pronti) ombre.addPath(forma(sotto.map((q) => ({ px: q.px + spostaX, py: q.py + spostaY }))));
+    for (const { sotto, pe } of pronti) if (pe > 0.01) ombre.addPath(forma(sotto.map((q) => ({ px: q.px + spostaX, py: q.py + spostaY }))));
     v.filter = `blur(${Math.round(4 + s.camera.zoom * 6)}px)`;
     v.fillStyle = notte ? 'rgba(0, 0, 0, 0.5)' : 'rgba(55, 35, 15, 0.38)';
     v.fill(ombre);
     v.filter = 'none';
     // I fianchi, dal fondo verso chi guarda: poi ogni piano copre i fianchi di chi gli sta dietro.
-    for (const { e, centro, sopra, sotto } of pronti) {
+    for (const { e, centro, sopra, sotto, pe } of pronti) {
+      if (pe <= 0.01) continue;
       v.globalCompositeOperation = 'source-over';
       for (let i = 0; i < 6; i++) {
         const k = (i + 1) % 6;
@@ -1472,7 +1608,9 @@ export class Disegnatore {
       }
       // Il piano: si buca il fondo, così sotto si vede la città dipinta.
       v.globalCompositeOperation = 'destination-out';
+      v.globalAlpha = pe;
       v.fill(forma(sopra));
+      v.globalAlpha = 1;
     }
     v.globalCompositeOperation = 'source-over';
     ctx.save();
@@ -1486,13 +1624,16 @@ export class Disegnatore {
     // I numeri appaiono quando il tassello è abbastanza grande sullo schermo.
     const mostraNumeri = c.lato * s.camera.zoom >= 60;
     const bordo = Math.min(6, Math.max(3, s.camera.zoom * 7));
-    for (const { e, centro, sopra } of pronti) {
+    for (const { e, centro, sopra, pe, basso } of pronti) {
+      if (pe <= 0.01) continue;
       const piano = forma(sopra);
       if (c.blocchi) {
         // Il blocco del quartiere: colore pieno ma trasparente, la città si vede sotto; le
         // righe fra un esagono e l'altro restano appena accennate.
         ctx.fillStyle = e.colore;
-        ctx.globalAlpha = 0.68;
+        // Quando è scelto un altro quartiere, questo resta solo un velo di colore con il contorno.
+        const acceso = e.gruppo !== undefined && e.gruppo === (s.quartiereSopra ?? -1) && (c.scelto ?? null) === null;
+        ctx.globalAlpha = (basso ? 0.22 : acceso ? 0.82 : 0.68) * pe;
         ctx.fill(piano);
         ctx.globalAlpha = 1;
         ctx.lineWidth = 0.7;
@@ -1582,9 +1723,18 @@ export class Disegnatore {
     // I confini fra quartieri: una riga scura sopra i tasselli.
     if (c.confini.length > 0) {
       const confini = new Path2D();
-      for (const [x0, y0, x1, y1] of c.confini) {
-        const a = metriInSchermo(x0, y0, 0, s.camera, s.vista);
-        const b = metriInSchermo(x1, y1, 0, s.camera, s.vista);
+      const hC = this.spessoreCitta(c);
+      const cxC = c.esagoni.reduce((t, e) => t + e.x, 0) / c.esagoni.length;
+      const cyC = c.esagoni.reduce((t, e) => t + e.y, 0) / c.esagoni.length;
+      const rC = c.esagoni.reduce((t, e) => Math.max(t, Math.hypot(e.x - cxC, e.y - cyC)), 1);
+      for (const [x0, y0, x1, y1, gA, gB] of c.confini) {
+        // Il confine sta alla quota del più alto dei due quartieri che separa.
+        const quota = gA === undefined ? 0 : Math.max(this.moto.quote.get(gA) ?? 0, this.moto.quote.get(gB) ?? 0);
+        const pe = this.entrata(c, (x0 + x1) / 2, (y0 + y1) / 2, rC, cxC, cyC);
+        if (pe < 0.6) continue;
+        const z = -hC + (hC + quota) * pe;
+        const a = metriInSchermo(x0, y0, z, s.camera, s.vista);
+        const b = metriInSchermo(x1, y1, z, s.camera, s.vista);
         confini.moveTo(a.px, a.py);
         confini.lineTo(b.px, b.py);
       }
@@ -1610,6 +1760,7 @@ export class Disegnatore {
     colore: string,
     misura: number,
     occupati: { x: number; y: number; l: number; a: number }[],
+    acceso = false,
   ): void {
     const m = Math.max(11, Math.min(misura, 14));
     ctx.save();
@@ -1633,17 +1784,18 @@ export class Disegnatore {
     ctx.shadowColor = 'rgba(40, 25, 10, 0.28)';
     ctx.shadowBlur = 8;
     ctx.shadowOffsetY = 2;
-    ctx.fillStyle = 'rgba(255, 253, 247, 0.97)';
+    // Acceso (sotto il cursore o scelto) il cartellino prende il colore del suo quartiere.
+    ctx.fillStyle = acceso ? Disegnatore.scurisci(colore, 0.12) : 'rgba(255, 253, 247, 0.97)';
     ctx.beginPath();
     ctx.roundRect(x0, y0, largo, alto, 6);
     ctx.fill();
     ctx.shadowColor = 'transparent';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#2b1f16';
+    ctx.fillStyle = acceso ? '#fffdf7' : '#2b1f16';
     ctx.font = `600 ${m}px ${CARATTERE}`;
     ctx.fillText(nome, x0 + m * 0.65, y + 0.5);
-    ctx.fillStyle = colore;
+    ctx.fillStyle = acceso ? 'rgba(255, 253, 247, 0.28)' : colore;
     ctx.beginPath();
     ctx.roundRect(x0 + largo - tondo - m * 0.35, y0 + m * 0.3, tondo, alto - m * 0.6, (alto - m * 0.6) / 2);
     ctx.fill();
@@ -1667,11 +1819,27 @@ export class Disegnatore {
     ctx.lineJoin = 'round';
     // I cartellini già messi: uno nuovo che ne tocca un altro scende o sale un poco.
     const occupati: { x: number; y: number; l: number; a: number }[] = [];
-    for (const n of c.nomi) {
-      const p = metriInSchermo(n.x, n.y, 0, s.camera, s.vista);
+    // I cartellini compaiono quando l'onda dei tasselli è quasi finita, in un quinto di secondo.
+    const dopo = this.moto.animato ? (performance.now() - this.moto.inizioCitta - DURATA_ENTRATA + 300) / 200 : 1;
+    const comparsa = Math.min(1, Math.max(0, dopo));
+    if (comparsa <= 0) {
+      ctx.restore();
+      return;
+    }
+    // Il quartiere scelto o sotto il cursore per ultimo, così il suo cartellino sta sopra gli altri.
+    const scelto = c.scelto ?? null;
+    const sopraCursore = s.quartiereSopra ?? -1;
+    const peso = (n: (typeof c.nomi)[number]): number => (n.gruppo === scelto ? 2 : n.gruppo === sopraCursore ? 1 : 0);
+    const nomi = [...c.nomi].sort((a, b) => peso(b) - peso(a));
+    for (const n of nomi) {
+      const quota = n.gruppo !== undefined ? (this.moto.quote.get(n.gruppo) ?? 0) : 0;
+      const p = metriInSchermo(n.x, n.y, quota, s.camera, s.vista);
       if (p.px < -100 || p.px > s.vista.larghezza + 100 || p.py < -20 || p.py > s.vista.altezza + 20) continue;
       if (n.etichetta !== undefined) {
-        this.cartellinoQuartiere(ctx, p.px, p.py, n.nome, n.etichetta, n.colore ?? '#7a6a58', misura, occupati);
+        const acceso = n.gruppo !== undefined && (n.gruppo === scelto || (scelto === null && n.gruppo === sopraCursore));
+        ctx.globalAlpha = comparsa * (scelto !== null && n.gruppo !== scelto ? 0.55 : 1);
+        this.cartellinoQuartiere(ctx, p.px, p.py, n.nome, n.etichetta, n.colore ?? '#7a6a58', misura, occupati, acceso);
+        ctx.globalAlpha = 1;
         continue;
       }
       const testo = n.nome.toUpperCase();

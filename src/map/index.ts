@@ -152,6 +152,8 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
   let giro: PercorsoGiro | null = null;
   let quindici: AreaQuindici | null = null;
   let puntoSopra = -1;
+  // Il quartiere sotto il cursore nella vista «Tutta la città» di «15 minuti», oppure -1.
+  let quartiereSopra = -1;
   let landmarkSopra = -1;
 
   // --- accessibilità di base del canvas ---------------------------------------
@@ -412,6 +414,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       evidenziata,
       giro,
       quindici,
+      quartiereSopra,
       puntoSopra,
       landmarkSopra,
       area,
@@ -430,7 +433,8 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       }
     }
     // I dettagli degli edifici si preparano un poco per fotogramma: finché ne mancano, si ridisegna.
-    if (disegnatore.incompleto) richiedi();
+    // Così anche finché si muovono i quartieri o crescono le strade di «15 minuti».
+    if (disegnatore.incompleto || disegnatore.quindiciInMoto) richiedi();
     if (dissolvenza && telaDissolvenza) {
       const t = (ora - dissolvenza.inizio) / DURATA_DISSOLVENZA;
       if (t >= 1 || telaDissolvenza.width !== canvas.width || telaDissolvenza.height !== canvas.height) {
@@ -557,7 +561,30 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     const prima = puntatori.get(e.pointerId);
     if (!prima) {
       // Nessun tasto premuto: si guarda solo che cosa c'è sotto il cursore.
-      if (e.pointerType === 'mouse') aggiornaSopra(sotto(p.x, p.y, 2));
+      if (e.pointerType === 'mouse') {
+        const citta = quindici?.citta;
+        if (citta?.blocchi) {
+          // Sui quartieri di «15 minuti»: quello sotto il cursore si alza e accende il cartellino.
+          const dove = schermoInMetri(p.x, p.y, camera, vista);
+          let g = -1;
+          let meglio = citta.lato;
+          for (const es of citta.esagoni) {
+            const d = Math.hypot(es.x - dove.x, es.y - dove.y);
+            if (d < meglio) {
+              meglio = d;
+              g = es.gruppo ?? -1;
+            }
+          }
+          if (g !== quartiereSopra) {
+            quartiereSopra = g;
+            richiedi();
+          }
+          canvas.style.cursor = g >= 0 ? 'pointer' : 'grab';
+        } else {
+          if (quartiereSopra !== -1) quartiereSopra = -1;
+          aggiornaSopra(sotto(p.x, p.y, 2));
+        }
+      }
       return;
     }
     puntatori.set(e.pointerId, p);
@@ -614,7 +641,8 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     trascinando = false;
     if (eraClic) {
       const dove = schermoInMetri(p.x, p.y, camera, vista);
-      const colpito = sotto(p.x, p.y, tocco ? 10 : 3);
+      // Sul tabellone dei quartieri i segnaposto non si vedono: un clic tocca solo il quartiere.
+      const colpito = quindici?.citta ? null : sotto(p.x, p.y, tocco ? 10 : 3);
       if (!colpito) {
         const adesso = performance.now();
         const prima = clicNelVuoto;
@@ -816,6 +844,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     mostraQuindici(area) {
       if (!vivo) return;
       quindici = area;
+      if (!area?.citta) quartiereSopra = -1;
       richiedi();
     },
     mostraAvvisi(punti) {
