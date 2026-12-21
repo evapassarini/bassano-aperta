@@ -135,7 +135,7 @@ export interface TasselliCitta {
 }
 
 /** Lo spessore dei tasselli, in metri: abbastanza da sembrare pezzi di un gioco da tavolo. */
-const SPESSORE_TASSELLO = 14;
+const SPESSORE_TASSELLO = 26;
 
 /** Le strade a 15 minuti: un verde acqua, più scuro vicino alla partenza. */
 const COLORI_QUINDICI = ['#16614f', '#2f8f78', '#7cc2ae'] as const;
@@ -1368,54 +1368,98 @@ export class Disegnatore {
   private tasselliCitta(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
     const c = s.quindici?.citta;
     if (!c || c.esagoni.length === 0) return;
-    ctx.save();
-    ctx.fillStyle = this.P.carta;
-    ctx.globalAlpha = 0.45;
-    ctx.fillRect(0, 0, s.vista.larghezza, s.vista.altezza);
-    ctx.globalAlpha = 1;
     const h = SPESSORE_TASSELLO;
-    const r = c.lato * 0.93;
+    const r = c.lato * 0.94;
     const vertici: Metri[] = [];
     for (let i = 0; i < 6; i++) vertici.push({ x: Math.cos((Math.PI / 3) * i), y: Math.sin((Math.PI / 3) * i) });
     const pronti = c.esagoni
-      .map((e) => ({ e, centro: metriInSchermo(e.x, e.y, h, s.camera, s.vista) }))
-      .filter(({ centro }) => centro.px > -200 && centro.px < s.vista.larghezza + 200 && centro.py > -200 && centro.py < s.vista.altezza + 200)
-      .sort((a, b) => a.centro.py - b.centro.py);
-    const mostraNumeri = s.camera.zoom >= 0.55;
-    for (const { e, centro } of pronti) {
-      const sopra = vertici.map((v) => metriInSchermo(e.x + v.x * r, e.y + v.y * r, h, s.camera, s.vista));
-      const sotto = vertici.map((v) => metriInSchermo(e.x + v.x * r, e.y + v.y * r, 0, s.camera, s.vista));
-      // I fianchi che guardano verso chi osserva: quelli il cui bordo sta sotto il centro.
-      ctx.fillStyle = Disegnatore.scurisci(e.colore, 0.32);
+      .map((e) => {
+        const centro = metriInSchermo(e.x, e.y, 0, s.camera, s.vista);
+        return { e, centro };
+      })
+      .filter(({ centro }) => centro.px > -250 && centro.px < s.vista.larghezza + 250 && centro.py > -250 && centro.py < s.vista.altezza + 250)
+      .sort((a, b) => a.centro.py - b.centro.py)
+      .map(({ e, centro }) => ({
+        e,
+        centro,
+        // Il piano del tassello è la città vera, a terra; i fianchi scendono sotto, verso il tavolo.
+        sopra: vertici.map((v) => metriInSchermo(e.x + v.x * r, e.y + v.y * r, 0, s.camera, s.vista)),
+        sotto: vertici.map((v) => metriInSchermo(e.x + v.x * r, e.y + v.y * r, -h, s.camera, s.vista)),
+      }));
+    const forma = (punti: { px: number; py: number }[]): Path2D => {
+      const p = new Path2D();
+      punti.forEach((q, i) => (i === 0 ? p.moveTo(q.px, q.py) : p.lineTo(q.px, q.py)));
+      p.closePath();
+      return p;
+    };
+
+    // 1. Il tavolo: fuori dai tasselli la città sparisce sotto un fondo color carta scura.
+    const tela = ctx.canvas;
+    const velo = (this.veloQuindici ??= document.createElement('canvas'));
+    if (velo.width !== tela.width || velo.height !== tela.height) {
+      velo.width = tela.width;
+      velo.height = tela.height;
+    }
+    const v = velo.getContext('2d');
+    if (!v) return;
+    v.setTransform(1, 0, 0, 1, 0, 0);
+    v.globalCompositeOperation = 'source-over';
+    v.clearRect(0, 0, velo.width, velo.height);
+    v.fillStyle = this.luceAttiva === 'notte' ? '#141a2c' : '#d9c9a6';
+    v.fillRect(0, 0, velo.width, velo.height);
+    v.setTransform(ctx.getTransform());
+    // I fianchi, dal fondo verso chi guarda: poi ogni piano copre i fianchi di chi gli sta dietro.
+    for (const { e, centro, sopra, sotto } of pronti) {
+      v.globalCompositeOperation = 'source-over';
+      // Un'ombra morbida sul tavolo, appena spostata.
+      v.fillStyle = 'rgba(60, 40, 20, 0.22)';
+      v.fill(forma(sotto.map((q) => ({ px: q.px + 3, py: q.py + 4 }))));
       for (let i = 0; i < 6; i++) {
-        const j = (i + 1) % 6;
-        if ((sopra[i].py + sopra[j].py) / 2 <= centro.py) continue;
-        ctx.beginPath();
-        ctx.moveTo(sopra[i].px, sopra[i].py);
-        ctx.lineTo(sopra[j].px, sopra[j].py);
-        ctx.lineTo(sotto[j].px, sotto[j].py);
-        ctx.lineTo(sotto[i].px, sotto[i].py);
-        ctx.closePath();
-        ctx.fill();
+        const k = (i + 1) % 6;
+        if ((sopra[i].py + sopra[k].py) / 2 <= centro.py) continue;
+        const fianco = forma([sopra[i], sopra[k], sotto[k], sotto[i]]);
+        v.fillStyle = Disegnatore.scurisci(e.colore, 0.18 + 0.12 * (i % 2));
+        v.fill(fianco);
       }
-      // Il piano: il colore pieno, un filo chiaro sul bordo come una tessera di cartone.
-      ctx.beginPath();
-      sopra.forEach((p, i) => (i === 0 ? ctx.moveTo(p.px, p.py) : ctx.lineTo(p.px, p.py)));
-      ctx.closePath();
+      // Il piano: si buca il fondo, così sotto si vede la città dipinta.
+      v.globalCompositeOperation = 'destination-out';
+      v.fill(forma(sopra));
+    }
+    v.globalCompositeOperation = 'source-over';
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(velo, 0, 0);
+    ctx.restore();
+
+    // 2. Sopra la città: una velatura leggera del colore e un bordo pieno, come una cornice.
+    ctx.save();
+    ctx.lineJoin = 'round';
+    const mostraNumeri = s.camera.zoom >= 0.55;
+    const bordo = Math.min(6, Math.max(3, s.camera.zoom * 7));
+    for (const { e, centro, sopra } of pronti) {
+      const piano = forma(sopra);
       ctx.fillStyle = e.colore;
-      ctx.globalAlpha = 0.9;
-      ctx.fill();
+      ctx.globalAlpha = 0.34;
+      ctx.fill(piano);
       ctx.globalAlpha = 1;
+      ctx.save();
+      ctx.clip(piano);
+      ctx.lineWidth = bordo * 2;
+      ctx.strokeStyle = e.colore;
+      ctx.stroke(piano);
+      ctx.restore();
       ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(255, 250, 238, 0.55)';
-      ctx.stroke();
-      // Da vicino, un gettone con il numero di servizi raggiungibili.
+      ctx.strokeStyle = 'rgba(255, 250, 238, 0.7)';
+      ctx.stroke(piano);
       if (mostraNumeri) {
         const raggio = Math.min(13, Math.max(8, s.camera.zoom * 11));
         ctx.beginPath();
         ctx.arc(centro.px, centro.py, raggio, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 250, 238, 0.92)';
+        ctx.fillStyle = 'rgba(255, 250, 238, 0.95)';
         ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = e.colore;
+        ctx.stroke();
         ctx.fillStyle = Disegnatore.scurisci(e.colore, 0.45);
         ctx.font = `700 ${Math.round(raggio * 1.15)}px ${CARATTERE}`;
         ctx.textAlign = 'center';
@@ -1423,12 +1467,14 @@ export class Disegnatore {
         ctx.fillText(String(e.tipi), centro.px, centro.py + 0.5);
       }
     }
+    ctx.restore();
+    ctx.save();
     // I confini fra quartieri: una riga scura sopra i tasselli.
     if (c.confini.length > 0) {
       const confini = new Path2D();
       for (const [x0, y0, x1, y1] of c.confini) {
-        const a = metriInSchermo(x0, y0, h, s.camera, s.vista);
-        const b = metriInSchermo(x1, y1, h, s.camera, s.vista);
+        const a = metriInSchermo(x0, y0, 0, s.camera, s.vista);
+        const b = metriInSchermo(x1, y1, 0, s.camera, s.vista);
         confini.moveTo(a.px, a.py);
         confini.lineTo(b.px, b.py);
       }
@@ -1454,7 +1500,7 @@ export class Disegnatore {
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     for (const n of c.nomi) {
-      const p = metriInSchermo(n.x, n.y, SPESSORE_TASSELLO, s.camera, s.vista);
+      const p = metriInSchermo(n.x, n.y, 0, s.camera, s.vista);
       if (p.px < -100 || p.px > s.vista.larghezza + 100 || p.py < -20 || p.py > s.vista.altezza + 20) continue;
       const testo = n.nome.toUpperCase();
       ctx.lineWidth = 4;
