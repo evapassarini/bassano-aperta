@@ -35,6 +35,8 @@ export interface OpzioniMappa {
   alClic: (bersaglio: { storia?: string; punto?: Punto } | null, dove: Metri) => void;
   /** Lampioni in metri locali [x0, y0, ...] (DatiLampioni.p). Senza, la notte è buia ma funziona. */
   lampioni?: number[];
+  /** Le casette dei mercatini di Natale nelle piazze del centro. */
+  natale?: boolean;
 }
 
 export interface Mappa {
@@ -121,7 +123,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
   if (!contesto) throw new Error('Il browser non permette di disegnare la mappa (canvas 2D assente).');
   const ctx: CanvasRenderingContext2D = contesto;
 
-  const scena = costruisciScena(opzioni.base, opzioni.strati, opzioni.landmark, opzioni.lampioni);
+  const scena = costruisciScena(opzioni.base, opzioni.strati, opzioni.landmark, opzioni.lampioni, opzioni.natale);
   const area = riquadroInMetri();
   const cartella = (import.meta.env?.BASE_URL ?? '/') + 'landmarks/';
   let vivo = true;

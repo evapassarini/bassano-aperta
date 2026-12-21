@@ -19,6 +19,7 @@ import {
   suPonte,
 } from './animazioni';
 import type { Fontana } from './animazioni';
+import type { Casetta } from './natale';
 import {
   CONTROLLO_OMBRE_MS,
   creaNebbia,
@@ -244,6 +245,22 @@ const INTERVALLO_ACQUA_MS = 100;
 const FIGURINE = { da: 2.4, a: 3 };
 const ALTEZZA_FIGURINA = 3.4;
 const INTERVALLO_TRENO_MS = 40;
+/** Le casette dei mercatini compaiono sfumando tra questi due zoom (più presto delle macchine). */
+const MERCATINO = { da: 0.5, a: 0.8 };
+/** A che altezza stanno le luminarie sopra le vie (metri). */
+const ALTEZZA_LUMINARIE = 6.5;
+/** Le lucine: oro caldo, rosso, verde, bianco caldo. */
+const LUCINE = ['#ffd36b', '#ff6a55', '#8fe08a', '#fff3d6', '#ffb347'];
+const CASETTE = {
+  giorno: { luce: '#c08a57', ombra: '#8f6038', tetto: '#b5402f', tettoOmbra: '#8c2f24', verde: '#3d7a50', verdeOmbra: '#2c5a3b' },
+  notte: { luce: '#5b4636', ombra: '#3e2f25', tetto: '#6a2a2a', tettoOmbra: '#4a1d1f', verde: '#223f30', verdeOmbra: '#172c22' },
+  dentroGiorno: '#f2c98a',
+  dentroNotte: '#ffc56e',
+};
+const ALBERO_NATALE = {
+  giorno: { luce: '#3f8a57', ombra: '#2a6640', tronco: '#6b4a32', stella: '#f5c542' },
+  notte: { luce: '#1f4a35', ombra: '#153526', tronco: '#3a2a20', stella: '#ffd76a' },
+};
 
 const AREE_SOTTO: TipoArea[] = ['coltivo', 'prato', 'parco', 'bosco'];
 const ORDINE_STRADE: Exclude<TipoStrada, 'ferrovia'>[] = [
@@ -2618,6 +2635,7 @@ export class Disegnatore {
     );
     this.macchineInVista(s, visibile, mobili);
     this.fontaneInVista(s, visibile, mobili);
+    this.mercatinoInVista(s, visibile, mobili);
     if (this.pFigurine > 0) {
       const tempo = s.tempo ?? 0;
       let qualcuna = false;
@@ -2694,6 +2712,251 @@ export class Disegnatore {
       });
     }
     return this.riquadriCorsie.some((r) => siToccano(r, visibile));
+  }
+
+  /** Le casette dei mercatini di Natale e l'albero, aggiunti ai mobili. Da lontano sfumano. */
+  private mercatinoInVista(s: StatoDisegno, visibile: Rettangolo, mobili: { chiave: number; disegna: (ctx: CanvasRenderingContext2D) => void }[]): void {
+    const natale = this.scena.natale;
+    if (!natale) return;
+    const presente = presenza(s.camera.zoom, MERCATINO);
+    if (presente <= 0) return;
+    const tempo = s.tempo ?? 0;
+    let qualcuna = false;
+    for (const c of natale.casette) {
+      const q = metriInIso(c.x, c.y);
+      if (q.sx + 4 < visibile.minX || q.sx - 4 > visibile.maxX || q.sy - 5 > visibile.maxY || q.sy + 3 < visibile.minY) continue;
+      qualcuna = true;
+      mobili.push({ chiave: c.x + c.y - Math.hypot(c.lunga, c.corta), disegna: (ctx) => this.casetta(ctx, c, tempo, presente) });
+    }
+    for (const f of natale.luminarie) {
+      const q = metriInIso((f.ax + f.bx) / 2, (f.ay + f.by) / 2, ALTEZZA_LUMINARIE);
+      if (q.sx + 5 < visibile.minX || q.sx - 5 > visibile.maxX || q.sy - 3 > visibile.maxY || q.sy + 3 < visibile.minY) continue;
+      qualcuna = true;
+      // Sta sopra la via, davanti alle facciate: si dipinge con la chiave del suo capo più vicino.
+      mobili.push({
+        chiave: Math.min(f.ax + f.ay, f.bx + f.by) - 1,
+        disegna: (ctx) => {
+          ctx.strokeStyle = this.P.lampioni.accesi ? 'rgba(20, 16, 30, 0.6)' : 'rgba(60, 45, 35, 0.45)';
+          ctx.lineWidth = 0.08;
+          const a = metriInIso(f.ax, f.ay, ALTEZZA_LUMINARIE);
+          const b = metriInIso(f.bx, f.by, ALTEZZA_LUMINARIE);
+          const m = metriInIso((f.ax + f.bx) / 2, (f.ay + f.by) / 2, ALTEZZA_LUMINARIE - 0.9);
+          ctx.globalAlpha = presente;
+          ctx.beginPath();
+          ctx.moveTo(a.sx, a.sy);
+          ctx.quadraticCurveTo(m.sx, m.sy + (m.sy - (a.sy + b.sy) / 2), b.sx, b.sy);
+          ctx.stroke();
+          this.filoDiLuci(ctx, [f.ax, f.ay, ALTEZZA_LUMINARIE], [f.bx, f.by, ALTEZZA_LUMINARIE], 9, f.seme, tempo, presente, 0.9);
+          ctx.globalAlpha = 1;
+          ctx.lineWidth = this.spessoreTratto;
+          ctx.strokeStyle = this.tratto;
+        },
+      });
+    }
+    const a = natale.albero;
+    if (a) {
+      const q = metriInIso(a.x, a.y);
+      if (!(q.sx + 6 < visibile.minX || q.sx - 6 > visibile.maxX || q.sy - 12 > visibile.maxY || q.sy + 4 < visibile.minY)) {
+        qualcuna = true;
+        mobili.push({ chiave: a.x + a.y - 2, disegna: (ctx) => this.alberoDiNatale(ctx, a.x, a.y, tempo, presente) });
+      }
+    }
+    if (qualcuna && s.tempo !== undefined) this.inMovimentoLento();
+  }
+
+  /** Il colore di una lucina e quanto brilla adesso: si accendono e si spengono piano, sfasate. */
+  private lucina(k: number, seme: number, tempo: number): { colore: string; forza: number } {
+    const colore = LUCINE[(k + seme) % LUCINE.length];
+    const forza = 0.55 + 0.45 * Math.sin(tempo / 700 + k * 1.7 + (seme % 97));
+    return { colore, forza };
+  }
+
+  /** Lucine in fila tra due punti (metri e altezza): pallini con un alone, più largo di notte. */
+  private filoDiLuci(ctx: CanvasRenderingContext2D, a: [number, number, number], b: [number, number, number], quante: number, seme: number, tempo: number, alfa: number, cala: number): void {
+    const notte = this.P.lampioni.accesi;
+    for (let k = 0; k <= quante; k++) {
+      const t = k / quante;
+      const z = a[2] + (b[2] - a[2]) * t - Math.sin(t * Math.PI) * cala;
+      const q = metriInIso(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z);
+      const { colore, forza } = this.lucina(k, seme, tempo);
+      if (notte) {
+        ctx.globalAlpha = alfa * 0.35 * forza;
+        ctx.fillStyle = colore;
+        ctx.beginPath();
+        ctx.arc(q.sx, q.sy, 0.75, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = alfa * (notte ? 1 : 0.6 + 0.4 * forza);
+      ctx.fillStyle = colore;
+      ctx.beginPath();
+      ctx.arc(q.sx, q.sy, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = alfa;
+  }
+
+  /**
+   * Una casetta di legno del mercatino: pareti di assi, tetto a due falde rosso, il banco aperto
+   * verso la piazza con la luce calda dentro, e un filo di lucine sotto la gronda.
+   */
+  private casetta(ctx: CanvasRenderingContext2D, c: Casetta, tempo: number, alfa: number): void {
+    const notte = this.P.lampioni.accesi;
+    const legno = notte ? CASETTE.notte : CASETTE.giorno;
+    ctx.globalAlpha = alfa;
+    ctx.lineWidth = this.spessoreTratto;
+    ctx.strokeStyle = this.tratto;
+    const { x, y, ux, uy, fx, fy, lunga: L, corta: C } = c;
+    const H = 2.2;
+    const COLMO = 3.25;
+    const SPORGE = 0.3;
+    const pt = (a: number, b: number, z: number): { sx: number; sy: number } => metriInIso(x + ux * a + fx * b, y + uy * a + fy * b, z);
+    const poligono = (punti: { sx: number; sy: number }[], riempi: string): void => {
+      ctx.fillStyle = riempi;
+      ctx.beginPath();
+      ctx.moveTo(punti[0].sx, punti[0].sy);
+      for (let i = 1; i < punti.length; i++) ctx.lineTo(punti[i].sx, punti[i].sy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    };
+    // Le quattro pareti: [inizio, fine] lungo (a, b), con la normale verso fuori.
+    const pareti: { a0: number; b0: number; a1: number; b1: number; nx: number; ny: number; fronte: boolean; testata: boolean }[] = [
+      { a0: -L, b0: C, a1: L, b1: C, nx: fx, ny: fy, fronte: true, testata: false },
+      { a0: L, b0: -C, a1: -L, b1: -C, nx: -fx, ny: -fy, fronte: false, testata: false },
+      { a0: L, b0: C, a1: L, b1: -C, nx: ux, ny: uy, fronte: false, testata: true },
+      { a0: -L, b0: -C, a1: -L, b1: C, nx: -ux, ny: -uy, fronte: false, testata: true },
+    ];
+    for (const w of pareti) {
+      // Si vedono solo le pareti rivolte verso chi guarda (x + y che cala).
+      if (w.nx + w.ny >= 0) continue;
+      const colore = w.nx < w.ny ? legno.luce : legno.ombra;
+      poligono([pt(w.a0, w.b0, 0), pt(w.a1, w.b1, 0), pt(w.a1, w.b1, H), pt(w.a0, w.b0, H)], colore);
+      if (w.testata) {
+        // Il frontone sotto il tetto.
+        poligono([pt(w.a0, w.b0, H), pt(w.a1, w.b1, H), pt(w.a0, 0, COLMO)], colore);
+      }
+      if (w.fronte) {
+        // Il banco aperto: dentro la luce calda delle merci, sotto un piano di legno.
+        ctx.fillStyle = notte ? CASETTE.dentroNotte : CASETTE.dentroGiorno;
+        ctx.beginPath();
+        const d = [pt(-L + 0.3, C, 0.95), pt(L - 0.3, C, 0.95), pt(L - 0.3, C, 1.95), pt(-L + 0.3, C, 1.95)];
+        ctx.moveTo(d[0].sx, d[0].sy);
+        for (let i = 1; i < 4; i++) ctx.lineTo(d[i].sx, d[i].sy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = legno.ombra;
+        ctx.lineWidth = 0.18;
+        ctx.beginPath();
+        ctx.moveTo(d[0].sx, d[0].sy);
+        ctx.lineTo(d[1].sx, d[1].sy);
+        ctx.stroke();
+        ctx.lineWidth = this.spessoreTratto;
+        ctx.strokeStyle = this.tratto;
+      }
+    }
+    // Il tetto: due falde dal colmo (lungo il lato lungo) alle gronde, un poco sporgenti. Prima
+    // la falda dietro, poi quella davanti.
+    const falde = [
+      { b: -(C + SPORGE), n: -1 },
+      { b: C + SPORGE, n: 1 },
+    ].sort((p, q) => (q.n * (fx + fy)) - (p.n * (fx + fy)));
+    for (const f of falde) {
+      const verso = f.n * (fx + fy);
+      poligono(
+        [pt(-L - SPORGE, f.b, H - 0.15), pt(L + SPORGE, f.b, H - 0.15), pt(L + SPORGE, 0, COLMO), pt(-L - SPORGE, 0, COLMO)],
+        // Un tetto su quattro è verde abete, gli altri rossi.
+        c.seme % 4 === 0 ? (verso < 0 ? legno.verde : legno.verdeOmbra) : verso < 0 ? legno.tetto : legno.tettoOmbra,
+      );
+    }
+    // Le lucine sotto la gronda davanti, con una piccola pancia.
+    this.filoDiLuci(ctx, [x + ux * (-L - SPORGE) + fx * (C + SPORGE), y + uy * (-L - SPORGE) + fy * (C + SPORGE), H - 0.2], [x + ux * (L + SPORGE) + fx * (C + SPORGE), y + uy * (L + SPORGE) + fy * (C + SPORGE), H - 0.2], 8, c.seme, tempo, alfa, 0.25);
+    ctx.globalAlpha = 1;
+  }
+
+  /** L'albero di Natale: tre palchi di rami, le lucine sparse e la stella in cima. */
+  private alberoDiNatale(ctx: CanvasRenderingContext2D, x: number, y: number, tempo: number, alfa: number): void {
+    const notte = this.P.lampioni.accesi;
+    const A = notte ? ALBERO_NATALE.notte : ALBERO_NATALE.giorno;
+    ctx.globalAlpha = alfa;
+    ctx.lineWidth = this.spessoreTratto;
+    ctx.strokeStyle = this.tratto;
+    const base = metriInIso(x, y, 0);
+    // L'ombra a terra e il tronco.
+    ctx.fillStyle = 'rgba(40, 30, 20, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(base.sx, base.sy, 3, 1.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const t1 = metriInIso(x, y, 1.4);
+    ctx.fillStyle = A.tronco;
+    ctx.fillRect(base.sx - 0.35, t1.sy, 0.7, base.sy - t1.sy);
+    const palchi = [
+      { da: 1.1, a: 5.2, r: 3.1 },
+      { da: 3.9, a: 7.8, r: 2.4 },
+      { da: 6.5, a: 10.2, r: 1.6 },
+    ];
+    let k = 0;
+    for (const p of palchi) {
+      const giu = metriInIso(x, y, p.da);
+      const su = metriInIso(x, y, p.a);
+      // Metà in luce (a sinistra, verso ovest) e metà in ombra.
+      ctx.fillStyle = A.ombra;
+      ctx.beginPath();
+      ctx.moveTo(su.sx, su.sy);
+      ctx.lineTo(giu.sx + p.r, giu.sy);
+      ctx.quadraticCurveTo(giu.sx, giu.sy + p.r * 0.45, giu.sx - p.r, giu.sy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = A.luce;
+      ctx.beginPath();
+      ctx.moveTo(su.sx, su.sy);
+      ctx.lineTo(giu.sx - p.r, giu.sy);
+      ctx.quadraticCurveTo(giu.sx - p.r * 0.5, giu.sy + p.r * 0.38, giu.sx - p.r * 0.05, giu.sy + p.r * 0.45);
+      ctx.closePath();
+      ctx.fill();
+      // Le lucine: due giri a spirale sul palco.
+      for (let i = 0; i < 9; i++) {
+        const t = (i + 0.5) / 9;
+        const h = t * 0.8;
+        const ang = t * Math.PI * 2.2 + p.r;
+        const lato = Math.cos(ang);
+        if (Math.sin(ang) < -0.2) continue;
+        const qx = giu.sx + (su.sx - giu.sx) * h + lato * p.r * (1 - h) * 0.92;
+        const qy = giu.sy + (su.sy - giu.sy) * h + Math.sin(ang) * p.r * (1 - h) * 0.3;
+        const { colore, forza } = this.lucina(k++, 7, tempo);
+        if (notte) {
+          ctx.globalAlpha = alfa * 0.35 * forza;
+          ctx.fillStyle = colore;
+          ctx.beginPath();
+          ctx.arc(qx, qy, 0.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = alfa * (notte ? 1 : 0.65 + 0.35 * forza);
+        ctx.fillStyle = colore;
+        ctx.beginPath();
+        ctx.arc(qx, qy, 0.24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = alfa;
+      }
+    }
+    // La stella in cima.
+    const cima = metriInIso(x, y, 10.6);
+    ctx.fillStyle = A.stella;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 === 0 ? 0.95 : 0.4;
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      ctx.lineTo(cima.sx + Math.cos(a) * r, cima.sy + Math.sin(a) * r);
+    }
+    ctx.closePath();
+    if (notte) {
+      ctx.save();
+      ctx.shadowColor = A.stella;
+      ctx.shadowBlur = 8;
+      ctx.fill();
+      ctx.restore();
+    } else ctx.fill();
+    ctx.globalAlpha = 1;
   }
 
   /** Le fontane in vista e chi ci sta attorno, aggiunti ai mobili. */
