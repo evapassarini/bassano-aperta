@@ -112,13 +112,20 @@ export interface StatoDisegno {
 /** Quello che «A 15 minuti a piedi» disegna sulla mappa, in metri locali. */
 export interface AreaQuindici {
   partenza: Metri;
-  /** Linee piatte [x0, y0, x1, y1, ...]. */
-  tratti: number[][];
-  servizi: Metri[];
+  /**
+   * Le strade per fasce di tempo, dalla più vicina: entro 5, entro 10, entro 15 minuti. Ogni
+   * fascia contiene anche le precedenti. Linee piatte [x0, y0, x1, y1, ...].
+   */
+  fasce: number[][][];
+  /** I servizi raggiungibili, con il loro colore; `vicino` per il più vicino del suo tipo. */
+  servizi: (Metri & { colore: string; vicino?: boolean })[];
 }
 
-/** Il colore delle strade a 15 minuti: un verde acqua che si stacca da tetti, prati e fiume. */
-const COLORE_QUINDICI = '#1f7a68';
+/** Le strade a 15 minuti: un verde acqua, più scuro vicino alla partenza. */
+const COLORI_QUINDICI = ['#16614f', '#2f8f78', '#7cc2ae'] as const;
+const COLORE_QUINDICI = COLORI_QUINDICI[0];
+/** Quanta mappa resta chiara intorno a ogni strada raggiungibile, in metri. */
+const ALONE_QUINDICI = 45;
 
 /** Le tappe di un giro da disegnare sulla mappa. */
 export interface PercorsoGiro {
@@ -1203,30 +1210,78 @@ export class Disegnatore {
 
   // --- 15 minuti a piedi -----------------------------------------------------------
 
-  private stradeQuindici(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
-    const q = s.quindici;
-    if (!q || q.tratti.length === 0) return;
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
+  /** Il velo che sbiadisce la mappa fuori dall'area dei 15 minuti: una tela a parte, riusata. */
+  private veloQuindici: HTMLCanvasElement | null = null;
+
+  /** Un percorso con tutte le linee, in pixel. */
+  private percorsoQuindici(linee: number[][], s: StatoDisegno): Path2D {
     const percorso = new Path2D();
-    for (const t of q.tratti) {
+    for (const t of linee) {
       for (let i = 0; i < t.length; i += 2) {
         const c = metriInSchermo(t[i], t[i + 1], 0, s.camera, s.vista);
         if (i === 0) percorso.moveTo(c.px, c.py);
         else percorso.lineTo(c.px, c.py);
       }
     }
-    // Più larga quando ci si avvicina, ma sempre leggibile da lontano.
-    const larghezza = Math.min(6, Math.max(1.8, s.camera.zoom * 2.5));
-    ctx.globalAlpha = 0.75;
-    ctx.lineWidth = larghezza + 2;
+    return percorso;
+  }
+
+  private stradeQuindici(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    const q = s.quindici;
+    if (!q || q.fasce.length === 0) return;
+    const percorsi = q.fasce.map((f) => this.percorsoQuindici(f, s));
+    const tutte = percorsi[percorsi.length - 1];
+    // Quanti pixel fa un metro a terra, a questo zoom (in media fra i due assi).
+    const o = metriInSchermo(0, 0, 0, s.camera, s.vista);
+    const e = metriInSchermo(100, 0, 0, s.camera, s.vista);
+    const n = metriInSchermo(0, 100, 0, s.camera, s.vista);
+    const pxMetro = (Math.hypot(e.px - o.px, e.py - o.py) + Math.hypot(n.px - o.px, n.py - o.py)) / 200;
+
+    // 1. Il velo: la mappa fuori dall'area si sbiadisce, dentro resta com'è.
+    const tela = ctx.canvas;
+    const velo = (this.veloQuindici ??= document.createElement('canvas'));
+    if (velo.width !== tela.width || velo.height !== tela.height) {
+      velo.width = tela.width;
+      velo.height = tela.height;
+    }
+    const v = velo.getContext('2d');
+    if (v) {
+      v.setTransform(1, 0, 0, 1, 0, 0);
+      v.clearRect(0, 0, velo.width, velo.height);
+      v.fillStyle = this.P.carta;
+      v.globalAlpha = this.luceAttiva === 'notte' ? 0.55 : 0.5;
+      v.fillRect(0, 0, velo.width, velo.height);
+      v.globalAlpha = 1;
+      v.setTransform(ctx.getTransform());
+      v.globalCompositeOperation = 'destination-out';
+      v.lineCap = 'round';
+      v.lineJoin = 'round';
+      v.lineWidth = Math.max(18, ALONE_QUINDICI * 2 * pxMetro);
+      v.filter = `blur(${Math.max(4, ALONE_QUINDICI * 0.5 * pxMetro)}px)`;
+      v.stroke(tutte);
+      v.filter = 'none';
+      v.globalCompositeOperation = 'source-over';
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(velo, 0, 0);
+      ctx.restore();
+    }
+
+    // 2. Le strade: un bordo chiaro sotto, poi le fasce dalla più lontana alla più vicina.
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const larghezza = Math.min(5, Math.max(1.6, s.camera.zoom * 2.2));
+    ctx.lineWidth = larghezza + 2.5;
     ctx.strokeStyle = this.P.etichettaAlone;
-    ctx.stroke(percorso);
-    ctx.globalAlpha = 0.9;
+    ctx.globalAlpha = 0.85;
+    ctx.stroke(tutte);
+    ctx.globalAlpha = 1;
     ctx.lineWidth = larghezza;
-    ctx.strokeStyle = COLORE_QUINDICI;
-    ctx.stroke(percorso);
+    for (let i = percorsi.length - 1; i >= 0; i--) {
+      ctx.strokeStyle = COLORI_QUINDICI[Math.min(i, COLORI_QUINDICI.length - 1)];
+      ctx.stroke(percorsi[i]);
+    }
     ctx.restore();
   }
 
@@ -1234,19 +1289,33 @@ export class Disegnatore {
     const q = s.quindici;
     if (!q) return;
     ctx.save();
-    for (const m of q.servizi) {
+    // Prima i servizi comuni, poi i più vicini di ogni tipo, più grandi e sopra.
+    const ordinati = [...q.servizi].sort((a, b) => Number(a.vicino ?? false) - Number(b.vicino ?? false));
+    for (const m of ordinati) {
       const c = metriInSchermo(m.x, m.y, 0, s.camera, s.vista);
-      if (c.px < -6 || c.px > s.vista.larghezza + 6 || c.py < -6 || c.py > s.vista.altezza + 6) continue;
+      if (c.px < -10 || c.px > s.vista.larghezza + 10 || c.py < -10 || c.py > s.vista.altezza + 10) continue;
+      // Gli altri sono piccoli e senza bordo: si vedono, ma non affollano.
+      const r = m.vicino ? 6.5 : 2.6;
       ctx.beginPath();
-      ctx.arc(c.px, c.py, 4, 0, Math.PI * 2);
-      ctx.fillStyle = this.P.etichettaAlone;
+      ctx.arc(c.px, c.py, r, 0, Math.PI * 2);
+      ctx.fillStyle = m.colore;
+      ctx.globalAlpha = m.vicino ? 1 : 0.8;
       ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = COLORE_QUINDICI;
-      ctx.stroke();
+      ctx.globalAlpha = 1;
+      if (m.vicino) {
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = this.P.etichettaAlone;
+        ctx.stroke();
+      }
     }
-    // La partenza: un tondo pieno con il bordo chiaro.
+    // La partenza: un anello largo e chiaro, poi un tondo pieno con il bordo bianco.
     const p = metriInSchermo(q.partenza.x, q.partenza.y, 0, s.camera, s.vista);
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, 17, 0, Math.PI * 2);
+    ctx.fillStyle = COLORE_QUINDICI;
+    ctx.globalAlpha = 0.18;
+    ctx.fill();
+    ctx.globalAlpha = 1;
     ctx.beginPath();
     ctx.arc(p.px, p.py, 9, 0, Math.PI * 2);
     ctx.fillStyle = COLORE_QUINDICI;
@@ -1254,6 +1323,10 @@ export class Disegnatore {
     ctx.lineWidth = 3;
     ctx.strokeStyle = this.P.etichettaAlone;
     ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, 3, 0, Math.PI * 2);
+    ctx.fillStyle = this.P.etichettaAlone;
+    ctx.fill();
     ctx.restore();
   }
 

@@ -18,21 +18,23 @@ export type IdServizio =
 export interface ServizioDati {
   /** Categoria. */
   c: IdServizio;
-  /** Nome, se OpenStreetMap lo dà. */
+  /** Nome, se la fonte lo dà. */
   n: string | null;
   x: number;
   y: number;
   /** Il nodo della rete più vicino e i metri in linea d'aria fino a lì. */
   nodo: number;
   fuori: number;
-  /** L'elemento OpenStreetMap, per esempio "node/123". */
-  osm: string;
+  /** L'elemento OpenStreetMap, per esempio "node/123", se viene da lì. */
+  osm?: string;
+  /** Il codice nelle liste dei Ministeri (farmacia o scuola), se c'è. */
+  min?: string;
 }
 
 /** public/data/servizi.json */
 export interface DatiServizi {
   generato: string;
-  fonte: { nome: string; url: string; licenza: string };
+  fonti: { nome: string; url: string; licenza: string }[];
   /** Nodi della rete in metri locali, piatti: [x0, y0, x1, y1, ...]. */
   nodi: number[];
   /** Tratti: [nodo a, nodo b, metri, ...punti in mezzo piatti]. */
@@ -41,18 +43,27 @@ export interface DatiServizi {
 }
 
 /** Le categorie, nell'ordine della scheda: il nome della riga e come si dice «nessuno». */
-export const CATEGORIE_SERVIZI: readonly { id: IdServizio; nome: string }[] = [
-  { id: 'farmacia', nome: 'Farmacia' },
-  { id: 'medico', nome: 'Medico o ambulatorio' },
-  { id: 'ospedale', nome: 'Ospedale' },
-  { id: 'infanzia', nome: 'Nido o scuola dell’infanzia' },
-  { id: 'scuola', nome: 'Scuola' },
-  { id: 'supermercato', nome: 'Supermercato' },
-  { id: 'alimentari', nome: 'Alimentari, forno, frutta' },
-  { id: 'parco', nome: 'Parco' },
-  { id: 'fermata', nome: 'Fermata del bus' },
-  { id: 'posta', nome: 'Ufficio postale' },
+/** Ogni tipo ha un colore, lo stesso sulla mappa e nella lista. */
+export const CATEGORIE_SERVIZI: readonly { id: IdServizio; nome: string; colore: string }[] = [
+  { id: 'farmacia', nome: 'Farmacia', colore: '#178f6b' },
+  { id: 'medico', nome: 'Medico o ambulatorio', colore: '#2f6fb3' },
+  { id: 'ospedale', nome: 'Ospedale', colore: '#c23b3b' },
+  { id: 'infanzia', nome: 'Nido o scuola dell’infanzia', colore: '#e0882a' },
+  { id: 'scuola', nome: 'Scuola', colore: '#7b52ad' },
+  { id: 'supermercato', nome: 'Supermercato', colore: '#0f6f8c' },
+  { id: 'alimentari', nome: 'Alimentari, forno, frutta', colore: '#a8612a' },
+  { id: 'parco', nome: 'Parco', colore: '#5f9e3a' },
+  { id: 'fermata', nome: 'Fermata del bus', colore: '#4a5563' },
+  { id: 'posta', nome: 'Ufficio postale', colore: '#c49a00' },
 ];
+
+/** Il colore di un tipo di servizio. */
+export function coloreServizio(id: IdServizio): string {
+  return CATEGORIE_SERVIZI.find((c) => c.id === id)?.colore ?? '#4a5563';
+}
+
+/** Le tre fasce di tempo con cui si colorano le strade: entro 5, 10 e 15 minuti. */
+export const FASCE = [5, 10, 15] as const;
 
 /** Metri al minuto: 4,8 km/h il passo normale, 3,6 km/h quello lento (come Roma Quartieri). */
 export const PASSO = { normale: 80, lento: 60 } as const;

@@ -1,0 +1,446 @@
+{
+ "generato": "2026-12-21T11:55:27.850Z",
+ "fonti": [
+  {
+   "nome": "Ministero della Salute, elenco delle farmacie",
+   "url": "https://www.dati.salute.gov.it/it/dataset/farmacie/",
+   "file": "FRM_FARMA_5_20261221.csv",
+   "licenza": "IODL 2.0"
+  },
+  {
+   "nome": "Ministero dell'Istruzione e del Merito, anagrafe delle scuole",
+   "url": "https://dati.istruzione.it/opendata/opendata/catalogo/elements1/?area=Scuole",
+   "file": [
+    "SCUANAGRAFESTAT20262720260901.csv",
+    "SCUANAGRAFEPAR20262720260901.csv"
+   ],
+   "licenza": "IODL 2.0"
+  }
+ ],
+ "servizi": [
+  {
+   "c": "farmacia",
+   "n": "Farmacia, Via del Cristo 96",
+   "lat": 45.7738975669333,
+   "lon": 11.7073309164442,
+   "fonte": "salute",
+   "codice": "4353"
+  },
+  {
+   "c": "farmacia",
+   "n": "Farmacia, Via Passalacqua 10",
+   "lat": 45.7710631,
+   "lon": 11.74116515,
+   "fonte": "salute",
+   "codice": "4354"
+  },
+  {
+   "c": "farmacia",
+   "n": "Farmacia, Piazza Giuseppe Garibaldi 13",
+   "lat": 45.76700385,
+   "lon": 11.7356539,
+   "fonte": "salute",
+   "codice": "4355"
+  },
+  {
+   "c": "farmacia",
+   "n": "Farmacia, Piazza Libertà 40",
+   "lat": 45.7667810275178,
+   "lon": 11.734351263641,
+   "fonte": "salute",
+   "codice": "4356"
+  },
+  {
+   "c": "farmacia",
+   "n": "Farmacia, Via Roma 9/11",
+   "lat": 45.76458565,
+   "lon": 11.73623895,
+   "fonte": "salute",
+   "codice": "4357"
+  },
+  {
+   "c": "farmacia",
+   "n": "Farmacia, Via Jacopo da Ponte 76",
+   "lat": 45.7738975669333,
+   "lon": 11.7073309164442,
+   "fonte": "salute",
+   "codice": "4358"
+  },
+  {
+   "c": "farmacia",
+   "n": "Farmacia, Via Scalabrini 102",
+   "lat": 45.765948,
+   "lon": 11.7273218,
+   "fonte": "salute",
+   "codice": "4359"
+  },
+  {
+   "c": "farmacia",
+   "n": "Farmacia, Viale San Giuseppe 106",
+   "lat": 45.7686689,
+   "lon": 11.7408359,
+   "fonte": "salute",
+   "codice": "4362"
+  },
+  {
+   "c": "farmacia",
+   "n": "Farmacia, Via San G.B. La Salle 26",
+   "lat": 45.7896524389216,
+   "lon": 11.7649850370619,
+   "fonte": "salute",
+   "codice": "4376"
+  },
+  {
+   "c": "farmacia",
+   "n": "Farmacia, Viale Vicenza 85",
+   "lat": 45.764697602321,
+   "lon": 11.718306526867,
+   "fonte": "salute",
+   "codice": "4385"
+  },
+  {
+   "c": "farmacia",
+   "n": "Farmacia, Via Cà Dolfin 50",
+   "lat": 45.7398832135483,
+   "lon": 11.7400837818235,
+   "fonte": "salute",
+   "codice": "4386"
+  },
+  {
+   "c": "farmacia",
+   "n": "Farmacia, Piazzale Cadorna 48",
+   "lat": 45.7638016481711,
+   "lon": 11.7337059304313,
+   "fonte": "salute",
+   "codice": "4388"
+  },
+  {
+   "c": "farmacia",
+   "n": "Farmacia, Via Cà Baroncello 60",
+   "lat": 45.7601955185677,
+   "lon": 11.7557355794789,
+   "fonte": "salute",
+   "codice": "4394"
+  },
+  {
+   "c": "farmacia",
+   "n": "Farmacia, Via Giovanni XXIII 18/a",
+   "lat": 45.7738755809641,
+   "lon": 11.7388701025796,
+   "fonte": "salute",
+   "codice": "17723"
+  },
+  {
+   "c": "farmacia",
+   "n": "Farmacia",
+   "lat": 45.7738975669333,
+   "lon": 11.7073309164442,
+   "fonte": "salute",
+   "codice": "17724"
+  },
+  {
+   "c": "farmacia",
+   "n": "Farmacia, Via Cà Dolfin 1",
+   "lat": 45.7474974350926,
+   "lon": 11.7390605981756,
+   "fonte": "salute",
+   "codice": "18318"
+  },
+  {
+   "c": "farmacia",
+   "n": "Farmacia, Via Monte Asolon 5",
+   "lat": 45.7529837301484,
+   "lon": 11.7642045220983,
+   "fonte": "salute",
+   "codice": "18332"
+  },
+  {
+   "c": "infanzia",
+   "n": "Scuola dell'infanzia Calibri",
+   "lat": 45.7648867,
+   "lon": 11.7579153,
+   "fonte": "istruzione",
+   "codice": "VIAA85802L"
+  },
+  {
+   "c": "scuola",
+   "n": "Scuola primaria Rondò Brenta",
+   "lat": 45.7594931,
+   "lon": 11.7133765,
+   "fonte": "istruzione",
+   "codice": "VIEE881052"
+  },
+  {
+   "c": "scuola",
+   "n": "Istituto tecnico E. Fermi",
+   "lat": 45.7503572,
+   "lon": 11.7363052,
+   "fonte": "istruzione",
+   "codice": "VITF05000Q"
+  },
+  {
+   "c": "scuola",
+   "n": "Scuola primaria Pio X",
+   "lat": 45.7618284,
+   "lon": 11.7615462,
+   "fonte": "istruzione",
+   "codice": "VIEE85803V"
+  },
+  {
+   "c": "scuola",
+   "n": "Scuola media Bellavitis 2",
+   "lat": 45.747856,
+   "lon": 11.7261093,
+   "fonte": "istruzione",
+   "codice": "VIMM88201L"
+  },
+  {
+   "c": "scuola",
+   "n": "Istituto professionale Alberto Parolini",
+   "lat": 45.7861238,
+   "lon": 11.7276981,
+   "fonte": "istruzione",
+   "codice": "VIRA014015"
+  },
+  {
+   "c": "infanzia",
+   "n": "Scuola dell'infanzia Domenico Rico Tessarolo",
+   "lat": 45.7406172,
+   "lon": 11.7103547,
+   "fonte": "istruzione",
+   "codice": "VIAA88202D"
+  },
+  {
+   "c": "scuola",
+   "n": "Istituto superiore G.A. Remondini",
+   "lat": 45.7382209,
+   "lon": 11.7357926,
+   "fonte": "istruzione",
+   "codice": "VIIS01700L"
+  },
+  {
+   "c": "scuola",
+   "n": "Scuola primaria Angarano - Montessori",
+   "lat": 45.7663955,
+   "lon": 11.7237444,
+   "fonte": "istruzione",
+   "codice": "VIEE88101T"
+  },
+  {
+   "c": "scuola",
+   "n": "Scuola primaria S. Eusebio",
+   "lat": 45.7821592,
+   "lon": 11.7200916,
+   "fonte": "istruzione",
+   "codice": "VIEE881063"
+  },
+  {
+   "c": "scuola",
+   "n": "Scuola primaria G.Mazzini",
+   "lat": 45.7656069,
+   "lon": 11.7380372,
+   "fonte": "istruzione",
+   "codice": "VIEE88801L"
+  },
+  {
+   "c": "scuola",
+   "n": "Scuola primaria Don M.Cremona",
+   "lat": 45.7581986,
+   "lon": 11.7354747,
+   "fonte": "istruzione",
+   "codice": "VIEE88201N"
+  },
+  {
+   "c": "scuola",
+   "n": "Scuola primaria A.Campesano",
+   "lat": 45.766237,
+   "lon": 11.7479465,
+   "fonte": "istruzione",
+   "codice": "VIEE88802N"
+  },
+  {
+   "c": "infanzia",
+   "n": "Scuola dell'infanzia Rondò Brenta - Montessori",
+   "lat": 45.7585087,
+   "lon": 11.7120252,
+   "fonte": "istruzione",
+   "codice": "VIAA88103P"
+  },
+  {
+   "c": "scuola",
+   "n": "Scuola primaria G. Marconi",
+   "lat": 45.7406172,
+   "lon": 11.7103547,
+   "fonte": "istruzione",
+   "codice": "VIEE88203Q"
+  },
+  {
+   "c": "scuola",
+   "n": "Scuola media G.Marconi",
+   "lat": 45.7581843,
+   "lon": 11.7627575,
+   "fonte": "istruzione",
+   "codice": "VIMM85801Q"
+  },
+  {
+   "c": "scuola",
+   "n": "Scuola media Bellavitis",
+   "lat": 45.7696614,
+   "lon": 11.7273453,
+   "fonte": "istruzione",
+   "codice": "VIMM88101R"
+  },
+  {
+   "c": "scuola",
+   "n": "Scuola primaria San Giacomo",
+   "lat": 45.7797018,
+   "lon": 11.7639038,
+   "fonte": "istruzione",
+   "codice": "VIEE88904G"
+  },
+  {
+   "c": "scuola",
+   "n": "Scuola media Vittorelli",
+   "lat": 45.7657479,
+   "lon": 11.7379143,
+   "fonte": "istruzione",
+   "codice": "VIMM88801G"
+  },
+  {
+   "c": "scuola",
+   "n": "Scuola primaria G. Giardino",
+   "lat": 45.7748648,
+   "lon": 11.7459992,
+   "fonte": "istruzione",
+   "codice": "VIEE88803P"
+  },
+  {
+   "c": "scuola",
+   "n": "Scuola media Monte Grappa",
+   "lat": 45.7812679,
+   "lon": 11.7634134,
+   "fonte": "istruzione",
+   "codice": "VIMM88901B"
+  },
+  {
+   "c": "scuola",
+   "n": "Liceo classico G.B. Brocchi",
+   "lat": 45.7609079,
+   "lon": 11.7375748,
+   "fonte": "istruzione",
+   "codice": "VIPC04000X"
+  },
+  {
+   "c": "scuola",
+   "n": "Istituto tecnico Luigi Einaudi",
+   "lat": 45.7528469,
+   "lon": 11.7339772,
+   "fonte": "istruzione",
+   "codice": "VITD05000D"
+  },
+  {
+   "c": "infanzia",
+   "n": "Scuola dell'infanzia Ca' Baroncello",
+   "lat": 45.7597773,
+   "lon": 11.7477298,
+   "fonte": "istruzione",
+   "codice": "VIAA88801B"
+  },
+  {
+   "c": "infanzia",
+   "n": "Scuola dell'infanzia S. Eusebio",
+   "lat": 45.7821592,
+   "lon": 11.7200916,
+   "fonte": "istruzione",
+   "codice": "VIAA88101L"
+  },
+  {
+   "c": "infanzia",
+   "n": "Scuola dell'infanzia A. Graziani",
+   "lat": 45.755633,
+   "lon": 11.7440845,
+   "fonte": "istruzione",
+   "codice": "VI1A206006"
+  },
+  {
+   "c": "infanzia",
+   "n": "Scuola dell'infanzia San Giuseppe",
+   "lat": 45.7674527,
+   "lon": 11.7231739,
+   "fonte": "istruzione",
+   "codice": "VI1A20200V"
+  },
+  {
+   "c": "infanzia",
+   "n": "Scuola dell'infanzia Madonna della Salute",
+   "lat": 45.7744156,
+   "lon": 11.7502454,
+   "fonte": "istruzione",
+   "codice": "VI1A115004"
+  },
+  {
+   "c": "infanzia",
+   "n": "Scuola dell'infanzia Fondazione Pirani Cremona",
+   "lat": 45.7581986,
+   "lon": 11.7354747,
+   "fonte": "istruzione",
+   "codice": "VI1A136005"
+  },
+  {
+   "c": "scuola",
+   "n": "Scuola media San Giuseppe",
+   "lat": 45.7674527,
+   "lon": 11.7231739,
+   "fonte": "istruzione",
+   "codice": "VI1M01500A"
+  },
+  {
+   "c": "scuola",
+   "n": "Scuola media Antonio Graziani",
+   "lat": 45.7573278,
+   "lon": 11.7425893,
+   "fonte": "istruzione",
+   "codice": "VI1M01300P"
+  },
+  {
+   "c": "infanzia",
+   "n": "Scuola dell'infanzia M.Immacolata",
+   "lat": 45.7494477,
+   "lon": 11.73493,
+   "fonte": "istruzione",
+   "codice": "VI1A058005"
+  },
+  {
+   "c": "scuola",
+   "n": "Scuola primaria Fondazione Elisabetta Vendramin",
+   "lat": 45.7727358,
+   "lon": 11.7535261,
+   "fonte": "istruzione",
+   "codice": "VI1E007006"
+  },
+  {
+   "c": "scuola",
+   "n": "Scuola primaria A. Graziani",
+   "lat": 45.755633,
+   "lon": 11.7440845,
+   "fonte": "istruzione",
+   "codice": "VI1E00600A"
+  },
+  {
+   "c": "infanzia",
+   "n": "Scuola dell'infanzia Gaetana Sterni",
+   "lat": 45.7669667,
+   "lon": 11.7488746,
+   "fonte": "istruzione",
+   "codice": "VI1A135009"
+  },
+  {
+   "c": "infanzia",
+   "n": "Scuola dell'infanzia Fondazione E.Vendramini",
+   "lat": 45.7727358,
+   "lon": 11.7535261,
+   "fonte": "istruzione",
+   "codice": "VI1A13400D"
+  }
+ ]
+}

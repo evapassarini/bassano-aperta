@@ -20,6 +20,7 @@ import { RIQUADRO, centroide, inMetri, semplificaLinea } from './lib/geo.mjs';
 
 const RADICE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const USCITA = join(RADICE, 'public', 'data', 'servizi.json');
+const UFFICIALI = join(RADICE, 'public', 'data', 'servizi-ufficiali.json');
 const CACHE = process.env.OSM_CACHE || null;
 
 const SPECCHI = [
@@ -242,6 +243,44 @@ export function nomeDi(t, categoria) {
   return nome;
 }
 
+/** Entro quanti metri un servizio delle liste ufficiali e uno di OpenStreetMap sono lo stesso. */
+const STESSO_POSTO = 120;
+
+/**
+ * Unisce ai servizi di OpenStreetMap quelli delle liste dei Ministeri (già in metri, con `x`, `y`).
+ * - Uno ufficiale vicino a uno di OSM della stessa categoria: è lo stesso, si tiene quello di OSM
+ *   (ha il nome dell'insegna) con il codice ufficiale.
+ * - Uno ufficiale senza gemello: si aggiunge.
+ * - Farmacie: l'elenco del Ministero è completo, quindi una farmacia OSM senza gemello ufficiale
+ *   (chiusa, o un'erboristeria segnata male) si toglie.
+ */
+export function unisciUfficiali(serviziOsm, ufficiali) {
+  const uniti = serviziOsm.map((s) => ({ ...s }));
+  const presi = new Set();
+  for (const u of ufficiali) {
+    let migliore = -1;
+    let distanza = STESSO_POSTO;
+    uniti.forEach((s, i) => {
+      if (s.c !== u.c || presi.has(i)) return;
+      const d = Math.hypot(s.x - u.x, s.y - u.y);
+      if (d <= distanza) {
+        distanza = d;
+        migliore = i;
+      }
+    });
+    if (migliore >= 0) {
+      presi.add(migliore);
+      uniti[migliore].min = u.min;
+      if (!uniti[migliore].n) uniti[migliore].n = u.n;
+    } else {
+      presi.add(uniti.length);
+      uniti.push({ ...u });
+    }
+  }
+  const farmacieUfficiali = ufficiali.some((u) => u.c === 'farmacia');
+  return uniti.filter((s) => !(farmacieUfficiali && s.c === 'farmacia' && !s.min));
+}
+
 async function principale() {
   console.log(`Riquadro: ${BBOX}`);
   const [vieOsm, serviziOsm] = [await chiediOverpass('percorsi', INTERROGAZIONI.percorsi), await chiediOverpass('servizi', INTERROGAZIONI.servizi)];
@@ -267,6 +306,30 @@ async function principale() {
     visti.add(chiave);
     servizi.push({ c: categoria.id, n: nome, x: tondo(x), y: tondo(y), nodo, fuori: metri, osm: `${e.type}/${e.id}` });
   }
+  // Farmacie e scuole delle liste dei Ministeri (scripts/dati-ufficiali.mjs), se ci sono.
+  let fontiUfficiali = [];
+  try {
+    const uff = JSON.parse(await readFile(UFFICIALI, 'utf8'));
+    fontiUfficiali = uff.fonti.map(({ nome, url, licenza }) => ({ nome, url, licenza }));
+    const inMetriUff = uff.servizi.map((u) => {
+      const [x, y] = inMetri(u.lon, u.lat);
+      return { c: u.c, n: u.n, x: tondo(x), y: tondo(y), min: u.codice };
+    });
+    const uniti = unisciUfficiali(servizi, inMetriUff);
+    servizi.length = 0;
+    for (const s of uniti) {
+      if (s.nodo === undefined) {
+        const { nodo, metri } = agganciaANodo(rete.nodi, s.x, s.y);
+        s.nodo = nodo;
+        s.fuori = metri;
+      }
+      servizi.push(s);
+    }
+    console.log(`  liste ufficiali: ${inMetriUff.length} voci unite`);
+  } catch (errore) {
+    if (errore.code !== 'ENOENT') throw errore;
+    console.log('  liste ufficiali assenti: si usa solo OpenStreetMap');
+  }
   const conti = Object.fromEntries(CATEGORIE.map((c) => [c.id, servizi.filter((s) => s.c === c.id).length]));
   console.log('  servizi:', conti);
 
@@ -276,7 +339,7 @@ async function principale() {
 
   const uscita = {
     generato: new Date().toISOString(),
-    fonte: { nome: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright', licenza: 'ODbL 1.0' },
+    fonti: [{ nome: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright', licenza: 'ODbL 1.0' }, ...fontiUfficiali],
     nodi: rete.nodi,
     archi: rete.archi,
     servizi,

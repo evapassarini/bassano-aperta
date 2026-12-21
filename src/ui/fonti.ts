@@ -261,8 +261,8 @@ export function creaFonti(opzioni: OpzioniFonti): FinestraFonti {
   // --- 15 minuti a piedi ------------------------------------------------------
   const quindici = voce(
     'A 15 minuti a piedi',
-    'Strade, sentieri e servizi (farmacie, medici, ospedale, scuole, negozi di alimentari, parchi, fermate, uffici postali) vengono da OpenStreetMap, licenza ODbL. Il percorso a piedi si calcola sul tuo telefono lungo quelle strade, a 4,8 km/h o 3,6 km/h con il passo lento, come fa Roma Quartieri.',
-    'Non tiene conto di salite, attraversamenti difficili e orari di apertura. Un servizio che manca su OpenStreetMap manca anche qui. Gli studi e le farmacie intestati a una persona compaiono senza il nome della persona.',
+    'Strade, sentieri, medici, ospedale, negozi di alimentari, parchi, fermate e uffici postali vengono da OpenStreetMap, licenza ODbL. Le farmacie vengono dall\'elenco del Ministero della Salute, le scuole dall\'anagrafe del Ministero dell\'Istruzione e del Merito, licenza IODL 2.0; la posizione delle scuole si trova dall\'indirizzo con Nominatim di OpenStreetMap. Il percorso a piedi si calcola sul tuo telefono lungo le strade, a 4,8 km/h o 3,6 km/h con il passo lento, come fa Roma Quartieri.',
+    'Non tiene conto di salite, attraversamenti difficili e orari di apertura. Medici e negozi che mancano su OpenStreetMap mancano anche qui. Gli studi e le farmacie intestati a una persona compaiono senza il nome della persona.',
     'Se tocchi «Parti da dove sei» il sito chiede la posizione al browser: resta sul telefono, non viene salvata e non viene mandata a un server.',
   );
 

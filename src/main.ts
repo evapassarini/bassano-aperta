@@ -180,7 +180,7 @@ async function avvia(): Promise<void> {
         inMetri: (lon, lat) => lonLatInMetri({ lon, lat }),
         alCambio: (area) => mappa.mostraQuindici(area),
         // Abbastanza lontano da vedere tutta l’area dei 15 minuti, circa un chilometro intorno.
-        alVaiA: (m, libera) => mappa.vaiA(metriInLonLat(m), 0.45, libera),
+        alVaiA: (m, libera) => mappa.vaiA(metriInLonLat(m), 0.3, libera),
       },
       radice,
       storie,

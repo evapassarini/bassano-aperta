@@ -94,7 +94,7 @@ describe('15 minuti: i dati di OpenStreetMap', () => {
       expect(CATEGORIE_SERVIZI.some((c) => c.id === s.c)).toBe(true);
       expect(s.n ?? '').not.toMatch(/(^|\s)(dr|dott|dottor)(\.|\s)/i);
     }
-    expect(dati.fonte.licenza).toBe('ODbL 1.0');
+    expect(dati.fonti.map((f) => f.licenza)).toEqual(['ODbL 1.0', 'IODL 2.0', 'IODL 2.0']);
   });
 
   it('da Piazza Libertà in 15 minuti si arriva a farmacia, supermercato e fermata', () => {
@@ -104,5 +104,48 @@ describe('15 minuti: i dati di OpenStreetMap', () => {
     const d = cammina(rete, nodoVicino(rete, 0, 0), 3600);
     const v = piuVicini(dati.servizi, d, 'normale');
     for (const id of ['farmacia', 'supermercato', 'fermata'] as const) expect(v.find((x) => x.id === id)!.minuti).toBeLessThanOrEqual(MINUTI);
+  });
+});
+
+describe('liste ufficiali', () => {
+  it('rende leggibili i nomi delle scuole', async () => {
+    // @ts-ignore: modulo .mjs degli script, senza tipi
+    const { nomeScuola } = await import('../scripts/dati-ufficiali.mjs');
+    expect(nomeScuola('SC.MAT.PARITARIA."MADONNA DELLA SALUTE"', 'SCUOLA INFANZIA NON STATALE')).toBe("Scuola dell'infanzia Madonna della Salute");
+    expect(nomeScuola('BASSANO - S. EUSEBIO', 'SCUOLA PRIMARIA')).toBe('Scuola primaria S. Eusebio');
+    expect(nomeScuola('LC G.B. BROCCHI', 'LICEO CLASSICO')).toBe('Liceo classico G.B. Brocchi');
+    expect(nomeScuola('IPSCT G.A. REMONDINI SERALE', 'ISTITUTO SUPERIORE')).toBeNull();
+  });
+
+  it('sistema accenti e indirizzi', async () => {
+    // @ts-ignore: modulo .mjs degli script, senza tipi
+    const { accenti, pulisciIndirizzo, sciogliAbbreviazioni } = await import('../scripts/dati-ufficiali.mjs');
+    expect(accenti("Piazza Liberta', 40")).toBe('Piazza Libertà, 40');
+    expect(accenti("CA' BARONCELLO")).toBe("CA' BARONCELLO");
+    expect(accenti('Via CÃ\u00a0 Dolfin')).toBe('Via Cà Dolfin');
+    expect(pulisciIndirizzo('VIA GIOVANNI XXIII8')).toBe('VIA GIOVANNI XXIII 8');
+    expect(pulisciIndirizzo("VIA SS. TRINITA' N.1 - INGR. VIA FOZA N. 4")).toBe("VIA SS. TRINITA' 1");
+    expect(sciogliAbbreviazioni('VIA MONS. RODOLFI 100')).toBe('VIA Monsignor RODOLFI 100');
+  });
+
+  it('unisce le liste ufficiali a OpenStreetMap', async () => {
+    // @ts-ignore: modulo .mjs degli script, senza tipi
+    const { unisciUfficiali } = await import('../scripts/dati-servizi.mjs');
+    const osm = [
+      { c: 'farmacia', n: 'Alle due Colonne', x: 0, y: 0, nodo: 1, fuori: 3, osm: 'node/1' },
+      { c: 'farmacia', n: 'Erboristeria', x: 500, y: 0, nodo: 2, fuori: 3, osm: 'node/2' },
+      { c: 'scuola', n: 'Scuola Mazzini', x: 1000, y: 0, nodo: 3, fuori: 3, osm: 'node/3' },
+    ];
+    const ufficiali = [
+      { c: 'farmacia', n: 'Farmacia, Via Roma 9', x: 40, y: 30, min: 'F1' },
+      { c: 'infanzia', n: "Scuola dell'infanzia Calibri", x: 2000, y: 0, min: 'S1' },
+    ];
+    const uniti = unisciUfficiali(osm, ufficiali);
+    // La farmacia OSM vicina a quella ufficiale resta, con il suo nome e il codice.
+    expect(uniti.find((s: { osm?: string }) => s.osm === 'node/1')).toMatchObject({ n: 'Alle due Colonne', min: 'F1' });
+    // Quella OSM che il Ministero non conosce sparisce.
+    expect(uniti.some((s: { osm?: string }) => s.osm === 'node/2')).toBe(false);
+    // Le scuole OSM restano; quella ufficiale nuova si aggiunge.
+    expect(uniti.map((s: { c: string }) => s.c).sort()).toEqual(['farmacia', 'infanzia', 'scuola']);
   });
 });

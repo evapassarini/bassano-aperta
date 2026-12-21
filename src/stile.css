@@ -3328,8 +3328,8 @@ button.meteo-breve:hover {
 }
 
 .quindici-lento[aria-pressed='true'] {
-  border-color: #1f7a68;
-  background: #1f7a68;
+  border-color: var(--q0);
+  background: var(--q0);
   color: #fff;
 }
 
@@ -3343,13 +3343,106 @@ button.meteo-breve:hover {
   display: none;
 }
 
-.quindici-riepilogo {
-  margin-top: 16px;
-  color: var(--inchiostro);
+.quindici {
+  --q0: #16614f;
+  --q1: #2f8f78;
+  --q2: #7cc2ae;
+}
+
+.quindici-conto {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--q0) 9%, transparent);
+}
+
+.quindici-numero {
+  flex: none;
+  color: var(--q0);
   font-family: var(--titoli);
+  font-weight: 700;
+  font-size: 2.5rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.quindici-su {
+  font-size: 1rem;
   font-weight: 600;
-  font-size: 1.125rem;
-  line-height: 1.3;
+}
+
+.quindici-conto-testi {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.quindici-riepilogo {
+  color: var(--inchiostro);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.quindici-tacche {
+  display: flex;
+  gap: 3px;
+}
+
+.quindici-tacca {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--colore);
+}
+
+.quindici-tacca[data-piena='no'] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--colore);
+  opacity: 0.45;
+}
+
+.quindici-legenda {
+  display: flex;
+  gap: 14px;
+  margin-top: 12px;
+  color: var(--seppia);
+  font-size: 0.8125rem;
+}
+
+.quindici-legenda-voce {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.quindici-legenda-voce::before {
+  width: 18px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--q0);
+  content: '';
+}
+
+.quindici-legenda-voce[data-fascia='1']::before {
+  background: var(--q1);
+}
+
+.quindici-legenda-voce[data-fascia='2']::before {
+  background: var(--q2);
+}
+
+.quindici-pallino {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--carta, #fff);
+  border-radius: 50%;
+  background: var(--colore);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--colore) 40%, transparent);
 }
 
 .quindici-lista {
@@ -3389,13 +3482,24 @@ button.meteo-breve:hover {
 
 .quindici-minuti {
   flex: none;
+  min-width: 3.6em;
   padding: 3px 9px;
   border-radius: 999px;
-  background: #1f7a68;
+  background: var(--q0);
   color: #fff;
+  text-align: center;
   font-size: 0.875rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.quindici-voce[data-fascia='1'] .quindici-minuti {
+  background: var(--q1);
+}
+
+.quindici-voce[data-fascia='2'] .quindici-minuti {
+  background: var(--q2);
+  color: #0f3d33;
 }
 
 .quindici-voce[data-entro='no'] .quindici-minuti {

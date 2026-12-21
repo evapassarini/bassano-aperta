@@ -3,9 +3,10 @@
 // Il calcolo sta in src/quindici/rete.ts; qui solo la pagina e il collegamento con la mappa.
 
 import type { Metri } from '../types';
+import type { AreaQuindici } from '../map/disegno';
 import {
-  DISTANZA_MASSIMA_DALLA_RETE, MINUTI, MINUTI_MASSIMI, PASSO, cammina, nodoVicino, piuVicini, preparaRete, riepilogo,
-  serviziEntro, trattiEntro, type DatiServizi, type Passo, type Rete,
+  DISTANZA_MASSIMA_DALLA_RETE, FASCE, MINUTI, MINUTI_MASSIMI, PASSO, cammina, coloreServizio, nodoVicino, piuVicini,
+  preparaRete, riepilogo, serviziEntro, trattiEntro, type DatiServizi, type Passo, type Rete,
 } from '../quindici/rete';
 import { el, idUnico } from './dom';
 import type { PosizioneGioco } from './gioco';
@@ -21,9 +22,16 @@ export const TESTI_QUINDICI = {
   negato: 'Il browser non ha dato la posizione. Puoi toccare la mappa nel punto da cui vuoi partire.',
   imprecisa: 'La posizione non è abbastanza precisa. Tocca la mappa nel punto da cui vuoi partire.',
   fuori: 'Qui non ci sono strade vicine: tocca un punto dentro la città.',
-  nota: 'Il percorso segue strade e sentieri di OpenStreetMap, a 4,8 km/h (3,6 km/h con il passo lento). Non tiene conto di salite, attraversamenti e orari di apertura. I servizi sono quelli segnati su OpenStreetMap e possono mancarne alcuni.',
+  nota: 'Il percorso segue strade e sentieri di OpenStreetMap, a 4,8 km/h (3,6 km/h con il passo lento). Non tiene conto di salite, attraversamenti e orari di apertura. Farmacie e scuole vengono dalle liste dei Ministeri; gli altri servizi da OpenStreetMap, dove alcuni possono mancare.',
   riservatezza: 'La posizione si legge solo quando tocchi «Parti da dove sei», resta sul telefono e non viene salvata.',
 };
+
+/** In che fascia cade un tempo: 0 entro 5 minuti, 1 entro 10, 2 entro 15, 3 oltre. */
+export function fasciaDi(minuti: number | null): number {
+  if (minuti === null) return FASCE.length;
+  const i = FASCE.findIndex((f) => minuti <= f);
+  return i < 0 ? FASCE.length : i;
+}
 
 /** «6 min», «22 min» o «più di 45 min». */
 export function testoMinuti(minuti: number | null): string {
@@ -37,7 +45,7 @@ export interface OpzioniQuindici {
   /** Converte una posizione GPS in metri locali. */
   inMetri: (lon: number, lat: number) => Metri;
   /** Cosa disegnare sulla mappa; null per toglierlo. */
-  alCambio: (area: { partenza: Metri; tratti: number[][]; servizi: Metri[] } | null) => void;
+  alCambio: (area: AreaQuindici | null) => void;
   /** Porta la mappa sul punto di partenza. */
   alVaiA?: (m: Metri) => void;
 }
@@ -112,31 +120,64 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
       const distanze = cammina(rete, inizio, MINUTI_MASSIMI * metriPasso);
       const limite = MINUTI * metriPasso;
       const vicini = piuVicini(dati.servizi, distanze, passo);
+      const piuVicino = new Set(vicini.map((v) => v.servizio).filter((x) => x !== null));
       opzioni.alCambio({
         partenza: m,
-        tratti: trattiEntro(dati, distanze, limite),
-        servizi: serviziEntro(dati.servizi, distanze, limite).map((s) => ({ x: s.x, y: s.y })),
+        fasce: FASCE.map((f) => trattiEntro(dati, distanze, f * metriPasso)),
+        servizi: serviziEntro(dati.servizi, distanze, limite).map((s) => ({
+          x: s.x,
+          y: s.y,
+          colore: coloreServizio(s.c),
+          vicino: piuVicino.has(s),
+        })),
       });
       if (vola) opzioni.alVaiA?.(m);
       stato.textContent = '';
       const lista = el('ul', { class: 'quindici-lista', role: 'list' });
       for (const v of vicini) {
         const entro = v.minuti !== null && v.minuti <= MINUTI;
+        const pallino = el('span', { class: 'quindici-pallino', 'aria-hidden': 'true' });
+        pallino.style.setProperty('--colore', coloreServizio(v.id));
         lista.append(
           el(
             'li',
-            { class: 'quindici-voce', 'data-servizio': v.id, 'data-entro': entro ? 'si' : 'no' },
+            { class: 'quindici-voce', 'data-servizio': v.id, 'data-entro': entro ? 'si' : 'no', 'data-fascia': String(fasciaDi(v.minuti)) },
+            pallino,
             el(
               'span',
               { class: 'quindici-voce-testi' },
               el('span', { class: 'quindici-voce-nome' }, v.nome),
-              el('span', { class: 'quindici-voce-sotto' }, v.servizio ? (v.servizio.n ?? 'Senza nome su OpenStreetMap') : 'Nessuno vicino'),
+              el('span', { class: 'quindici-voce-sotto' }, v.servizio ? (v.servizio.n ?? 'Senza nome') : 'Nessuno vicino'),
             ),
             el('span', { class: 'quindici-minuti' }, testoMinuti(v.minuti)),
           ),
         );
       }
-      risultato.replaceChildren(el('p', { class: 'quindici-riepilogo' }, riepilogo(vicini)), lista);
+      const quanti = vicini.filter((v) => v.minuti !== null && v.minuti <= MINUTI).length;
+      // Dieci tacche, una per tipo: piene quelle che si raggiungono in 15 minuti.
+      const tacche = el('span', { class: 'quindici-tacche', 'aria-hidden': 'true' });
+      for (const v of vicini) {
+        const t = el('span', { class: 'quindici-tacca', 'data-piena': v.minuti !== null && v.minuti <= MINUTI ? 'si' : 'no' });
+        t.style.setProperty('--colore', coloreServizio(v.id));
+        tacche.append(t);
+      }
+      const legenda = el(
+        'p',
+        { class: 'quindici-legenda' },
+        el('span', { class: 'quindici-legenda-voce', 'data-fascia': '0' }, '5 min'),
+        el('span', { class: 'quindici-legenda-voce', 'data-fascia': '1' }, '10 min'),
+        el('span', { class: 'quindici-legenda-voce', 'data-fascia': '2' }, '15 min'),
+      );
+      risultato.replaceChildren(
+        el(
+          'div',
+          { class: 'quindici-conto' },
+          el('span', { class: 'quindici-numero', 'aria-label': riepilogo(vicini) }, `${quanti}`),
+          el('span', { class: 'quindici-conto-testi' }, el('span', { class: 'quindici-riepilogo' }, `tipi di servizio su ${vicini.length} a ${MINUTI} minuti a piedi`), tacche),
+        ),
+        legenda,
+        lista,
+      );
     });
   }
 
