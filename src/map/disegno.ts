@@ -1405,21 +1405,60 @@ export class Disegnatore {
     v.setTransform(1, 0, 0, 1, 0, 0);
     v.globalCompositeOperation = 'source-over';
     v.clearRect(0, 0, velo.width, velo.height);
-    v.fillStyle = this.luceAttiva === 'notte' ? '#141a2c' : '#d9c9a6';
+    const notte = this.luceAttiva === 'notte';
+    v.fillStyle = notte ? '#141a2c' : '#d6c4a0';
+    v.fillRect(0, 0, velo.width, velo.height);
+    // Il tavolo ha una luce: più chiaro al centro, più scuro verso i bordi dello schermo.
+    const vignetta = v.createRadialGradient(
+      velo.width / 2, velo.height * 0.45, Math.min(velo.width, velo.height) * 0.2,
+      velo.width / 2, velo.height * 0.45, Math.max(velo.width, velo.height) * 0.75,
+    );
+    vignetta.addColorStop(0, 'rgba(255, 248, 230, 0.25)');
+    vignetta.addColorStop(1, 'rgba(70, 45, 20, 0.28)');
+    v.fillStyle = vignetta;
     v.fillRect(0, 0, velo.width, velo.height);
     v.setTransform(ctx.getTransform());
+    // Le ombre dei tasselli sul tavolo, tutte insieme e sfumate, verso il basso a destra.
+    const ombre = new Path2D();
+    const spostaX = 5 + s.camera.zoom * 8;
+    const spostaY = 8 + s.camera.zoom * 12;
+    for (const { sotto } of pronti) ombre.addPath(forma(sotto.map((q) => ({ px: q.px + spostaX, py: q.py + spostaY }))));
+    v.filter = `blur(${Math.round(4 + s.camera.zoom * 6)}px)`;
+    v.fillStyle = notte ? 'rgba(0, 0, 0, 0.5)' : 'rgba(55, 35, 15, 0.38)';
+    v.fill(ombre);
+    v.filter = 'none';
     // I fianchi, dal fondo verso chi guarda: poi ogni piano copre i fianchi di chi gli sta dietro.
     for (const { e, centro, sopra, sotto } of pronti) {
       v.globalCompositeOperation = 'source-over';
-      // Un'ombra morbida sul tavolo, appena spostata.
-      v.fillStyle = 'rgba(60, 40, 20, 0.22)';
-      v.fill(forma(sotto.map((q) => ({ px: q.px + 3, py: q.py + 4 }))));
       for (let i = 0; i < 6; i++) {
         const k = (i + 1) % 6;
         if ((sopra[i].py + sopra[k].py) / 2 <= centro.py) continue;
         const fianco = forma([sopra[i], sopra[k], sotto[k], sotto[i]]);
-        v.fillStyle = Disegnatore.scurisci(e.colore, 0.18 + 0.12 * (i % 2));
+        // La luce viene da sinistra: il fianco che guarda a destra è più scuro. Dall'alto al
+        // basso il colore scurisce, come il bordo di una tavoletta di legno dipinta.
+        const destra = (sopra[i].px + sopra[k].px) / 2 > centro.px;
+        const base = destra ? 0.3 : 0.14;
+        const g = v.createLinearGradient(0, Math.min(sopra[i].py, sopra[k].py), 0, Math.max(sotto[i].py, sotto[k].py));
+        g.addColorStop(0, Disegnatore.scurisci(e.colore, base));
+        g.addColorStop(1, Disegnatore.scurisci(e.colore, base + 0.28));
+        v.fillStyle = g;
         v.fill(fianco);
+        // Venature: due righe sottili lungo il fianco.
+        v.strokeStyle = 'rgba(40, 22, 8, 0.12)';
+        v.lineWidth = 0.8;
+        for (const t of [0.38, 0.7]) {
+          v.beginPath();
+          v.moveTo(sopra[i].px + (sotto[i].px - sopra[i].px) * t, sopra[i].py + (sotto[i].py - sopra[i].py) * t);
+          v.lineTo(sopra[k].px + (sotto[k].px - sopra[k].px) * t, sopra[k].py + (sotto[k].py - sopra[k].py) * t);
+          v.stroke();
+        }
+        // Lo spigolo in alto prende luce.
+        v.strokeStyle = 'rgba(255, 246, 225, 0.55)';
+        v.lineWidth = 1.2;
+        v.beginPath();
+        v.moveTo(sopra[i].px, sopra[i].py);
+        v.lineTo(sopra[k].px, sopra[k].py);
+        v.stroke();
       }
       // Il piano: si buca il fondo, così sotto si vede la città dipinta.
       v.globalCompositeOperation = 'destination-out';
@@ -1439,23 +1478,60 @@ export class Disegnatore {
     for (const { e, centro, sopra } of pronti) {
       const piano = forma(sopra);
       ctx.fillStyle = e.colore;
-      ctx.globalAlpha = 0.34;
+      ctx.globalAlpha = 0.3;
       ctx.fill(piano);
       ctx.globalAlpha = 1;
       ctx.save();
       ctx.clip(piano);
+      // Luce dall'alto a sinistra sul piano, ombra in basso a destra.
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const q of sopra) {
+        minX = Math.min(minX, q.px);
+        maxX = Math.max(maxX, q.px);
+        minY = Math.min(minY, q.py);
+        maxY = Math.max(maxY, q.py);
+      }
+      const luce = ctx.createLinearGradient(minX, minY, maxX, maxY);
+      luce.addColorStop(0, 'rgba(255, 250, 235, 0.22)');
+      luce.addColorStop(0.5, 'rgba(255, 250, 235, 0)');
+      luce.addColorStop(1, 'rgba(40, 25, 10, 0.16)');
+      ctx.fillStyle = luce;
+      ctx.fill(piano);
+      // Un'ombra appena dentro il bordo, come il bordo rialzato di una tessera.
+      ctx.lineWidth = bordo * 4;
+      ctx.strokeStyle = 'rgba(40, 25, 10, 0.1)';
+      ctx.stroke(piano);
       ctx.lineWidth = bordo * 2;
       ctx.strokeStyle = e.colore;
       ctx.stroke(piano);
       ctx.restore();
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(255, 250, 238, 0.7)';
-      ctx.stroke(piano);
+      // Lo spigolo: chiaro dove prende luce (in alto), scuro dove no.
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < 6; i++) {
+        const k = (i + 1) % 6;
+        const alto = (sopra[i].py + sopra[k].py) / 2 < centro.py;
+        ctx.strokeStyle = alto ? 'rgba(255, 252, 240, 0.85)' : 'rgba(50, 30, 12, 0.35)';
+        ctx.beginPath();
+        ctx.moveTo(sopra[i].px, sopra[i].py);
+        ctx.lineTo(sopra[k].px, sopra[k].py);
+        ctx.stroke();
+      }
       if (mostraNumeri) {
         const raggio = Math.min(13, Math.max(8, s.camera.zoom * 11));
+        // Il gettone: un dischetto con la sua ombra.
+        ctx.beginPath();
+        ctx.ellipse(centro.px + 1.5, centro.py + 2.5, raggio, raggio * 0.9, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(40, 25, 10, 0.3)';
+        ctx.fill();
         ctx.beginPath();
         ctx.arc(centro.px, centro.py, raggio, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 250, 238, 0.95)';
+        const disco = ctx.createRadialGradient(centro.px - raggio * 0.4, centro.py - raggio * 0.4, 1, centro.px, centro.py, raggio);
+        disco.addColorStop(0, '#fffdf6');
+        disco.addColorStop(1, '#efe3c8');
+        ctx.fillStyle = disco;
         ctx.fill();
         ctx.lineWidth = 2;
         ctx.strokeStyle = e.colore;
