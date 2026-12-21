@@ -192,7 +192,8 @@ export function particelle(
     let v = 0;
     for (let i = 0; i < n; i++) {
       const vicina = i % 3 === 0;
-      const lunghezza = vicina ? 24 + 14 * caso(i, 1, 11) : 14 + 8 * caso(i, 1, 11);
+      // Righe corte: lunghe e tutte uguali sembrano trattini di una scritta che scorre.
+      const lunghezza = vicina ? 17 + 9 * caso(i, 1, 11) : 9 + 6 * caso(i, 1, 11);
       // Pixel al secondo lungo la riga; con la pioggia forte un poco più svelta.
       const velocita = (vicina ? 950 + 350 * caso(i, 2, 11) : 650 + 250 * caso(i, 2, 11)) * (0.9 + 0.05 * forza);
       const corsa = altezza + 2 * lunghezza;
@@ -402,21 +403,32 @@ export function disegnaParticelle(
   colori: ColoriMeteo,
   fiocco: HTMLCanvasElement | null,
 ): void {
-  const spessori = [1.1, 1.7];
-  const pesi = [0.65, 1];
+  // Ogni goccia sfuma dalla coda alla testa: tre pezzi con tre trasparenze, un tratto per pezzo.
+  // Sottili e leggere, così si legge pioggia e non righe scritte.
+  const spessori = [0.9, 1.3];
+  const pesi = [0.6, 1];
+  const pezzi = [
+    { da: 0, a: 0.4, alfa: 0.2 },
+    { da: 0.4, a: 0.75, alfa: 0.55 },
+    { da: 0.75, a: 1, alfa: 1 },
+  ];
   ctx.strokeStyle = colori.pioggia.colore;
   ctx.lineCap = 'round';
   for (let s = 0; s < 2; s++) {
     const g = p.gocce[s];
     if (g.length === 0) continue;
-    const percorso = new Path2D();
-    for (let k = 0; k + 3 < g.length; k += 4) {
-      percorso.moveTo(g[k], g[k + 1]);
-      percorso.lineTo(g[k + 2], g[k + 3]);
-    }
-    ctx.globalAlpha = colori.pioggia.alfa * pesi[s];
     ctx.lineWidth = spessori[s];
-    ctx.stroke(percorso);
+    for (const pezzo of pezzi) {
+      const percorso = new Path2D();
+      for (let k = 0; k + 3 < g.length; k += 4) {
+        const dx = g[k + 2] - g[k];
+        const dy = g[k + 3] - g[k + 1];
+        percorso.moveTo(g[k] + dx * pezzo.da, g[k + 1] + dy * pezzo.da);
+        percorso.lineTo(g[k] + dx * pezzo.a, g[k + 1] + dy * pezzo.a);
+      }
+      ctx.globalAlpha = colori.pioggia.alfa * pesi[s] * pezzo.alfa;
+      ctx.stroke(percorso);
+    }
   }
   if (fiocco) {
     const pesiNeve = [0.6, 0.82, 1];

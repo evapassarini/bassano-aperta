@@ -3,7 +3,8 @@
 import './stile.css';
 import { creaMappa } from './map/index';
 import { segnalinoInVista } from './map/nuvole';
-import { lonLatInMetri, riquadroInMetri } from './map/proiezione';
+import { lonLatInMetri, metriInLonLat, riquadroInMetri } from './map/proiezione';
+import type { DatiQuartieri, DatiServizi } from './quindici/rete';
 import { RIQUADRO } from './types';
 import type { DatiBase, DatiLampioni, DatiStrati, Landmark, LonLat, Punto, Storia } from './types';
 import { leggiAvvisi } from './live';
@@ -141,7 +142,9 @@ async function avvia(): Promise<void> {
       strati,
       landmark,
       lampioni: datiLampioni?.p,
-      alClic: (bersaglio) => {
+      alClic: (bersaglio, dove) => {
+        // Con «A 15 minuti a piedi» aperto, ogni tocco sceglie da dove partire.
+        if (ui.toccoQuindici(dove)) return;
         if (!bersaglio) return;
         if (bersaglio.storia && conosciute.has(bersaglio.storia)) ui.apriStoria(bersaglio.storia);
         else if (bersaglio.punto) ui.apriPunto(bersaglio.punto);
@@ -171,6 +174,15 @@ async function avvia(): Promise<void> {
     }
     const ui = creaUI({
       gioco: { dati: datiGioco as DatiGioco, memoria: memoriaGioco, posizione: navigator.geolocation ?? null },
+      quindici: {
+        carica: () => scarica<DatiServizi>('data/servizi.json', 'le strade e i servizi'),
+        posizione: navigator.geolocation ?? null,
+        inMetri: (lon, lat) => lonLatInMetri({ lon, lat }),
+        alCambio: (area) => mappa.mostraQuindici(area),
+        // Abbastanza lontano da vedere tutta l’area dei 15 minuti, circa un chilometro intorno.
+        alVaiA: (m, libera, zoom) => mappa.vaiA(metriInLonLat(m), zoom ?? 0.3, libera),
+        caricaQuartieri: () => scarica<DatiQuartieri>('data/quartieri.json', 'i quartieri'),
+      },
       radice,
       storie,
       strati,

@@ -105,7 +105,49 @@ export interface StatoDisegno {
    * e l'indice di quella in corso (null sulle schermate senza tappa). Senza, non si disegna nulla.
    */
   giro?: PercorsoGiro | null;
+  /** «A 15 minuti a piedi»: le strade che si fanno in 15 minuti, la partenza e i servizi. */
+  quindici?: AreaQuindici | null;
 }
+
+/** Quello che «A 15 minuti a piedi» disegna sulla mappa, in metri locali. */
+export interface AreaQuindici {
+  /** Da dove si parte; null nella vista «Tutta la città». */
+  partenza: Metri | null;
+  /**
+   * Le strade per fasce di tempo, dalla più vicina: entro 5, entro 10, entro 15 minuti. Ogni
+   * fascia contiene anche le precedenti. Linee piatte [x0, y0, x1, y1, ...].
+   */
+  fasce: number[][][];
+  /** I servizi raggiungibili, con il loro colore; `vicino` per il più vicino del suo tipo. */
+  servizi: (Metri & { colore: string; vicino?: boolean })[];
+  /** La vista «Tutta la città»: tasselli esagonali colorati e i quartieri. */
+  citta?: TasselliCitta | null;
+}
+
+/** Gli esagoni di «Tutta la città», già pronti da disegnare (in metri locali). */
+export interface TasselliCitta {
+  lato: number;
+  /** Vero quando gli esagoni si toccano e ogni quartiere è un blocco unico. */
+  blocchi?: boolean;
+  /**
+   * `etichetta` sostituisce il numero sul gettone (per esempio una media come «8,8»);
+   * `bordi` sono i lati (0–5) che danno sul vuoto, dove il blocco mostra il fianco.
+   */
+  esagoni: { x: number; y: number; colore: string; tipi: number; etichetta?: string; bordi?: number[] }[];
+  /** I confini fra quartieri, sui bordi degli esagoni: segmenti [x0, y0, x1, y1]. */
+  confini: number[][];
+  /** Un nome per quartiere, al centro dei suoi esagoni. */
+  nomi: { nome: string; x: number; y: number; etichetta?: string; colore?: string }[];
+}
+
+/** Lo spessore dei tasselli, in metri: abbastanza da sembrare pezzi di un gioco da tavolo. */
+const SPESSORE_TASSELLO = 26;
+
+/** Le strade a 15 minuti: un verde acqua, più scuro vicino alla partenza. */
+const COLORI_QUINDICI = ['#16614f', '#2f8f78', '#7cc2ae'] as const;
+const COLORE_QUINDICI = COLORI_QUINDICI[0];
+/** Quanta mappa resta chiara intorno a ogni strada raggiungibile, in metri. */
+const ALONE_QUINDICI = 45;
 
 /** Le tappe di un giro da disegnare sulla mappa. */
 export interface PercorsoGiro {
@@ -1178,11 +1220,468 @@ export class Disegnatore {
     }
 
     inPixel();
+    // Le strade a 15 minuti stanno sotto segnaposto e nomi; partenza e servizi sopra.
+    this.tasselliCitta(ctx, s);
+    this.stradeQuindici(ctx, s);
     // Il filo del giro sta sotto segnaposto e nomi, i tondi con i numeri sopra.
     const tappe = this.tappeGiro(s);
     this.filoGiro(ctx, tappe);
-    this.segnaposto(ctx, s, sprite);
+    // Sul tabellone della città i segnaposto e i nomi dei luoghi coprirebbero i quartieri.
+    if (!s.quindici?.citta) this.segnaposto(ctx, s, sprite);
     this.tondiGiro(ctx, s, tappe);
+    this.puntiQuindici(ctx, s);
+    this.nomiQuartieri(ctx, s);
+  }
+
+  // --- 15 minuti a piedi -----------------------------------------------------------
+
+  /** Il velo che sbiadisce la mappa fuori dall'area dei 15 minuti: una tela a parte, riusata. */
+  private veloQuindici: HTMLCanvasElement | null = null;
+
+  /** Un percorso con tutte le linee, in pixel. */
+  private percorsoQuindici(linee: number[][], s: StatoDisegno): Path2D {
+    const percorso = new Path2D();
+    for (const t of linee) {
+      for (let i = 0; i < t.length; i += 2) {
+        const c = metriInSchermo(t[i], t[i + 1], 0, s.camera, s.vista);
+        if (i === 0) percorso.moveTo(c.px, c.py);
+        else percorso.lineTo(c.px, c.py);
+      }
+    }
+    return percorso;
+  }
+
+  private stradeQuindici(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    const q = s.quindici;
+    if (!q || q.fasce.length === 0) return;
+    const percorsi = q.fasce.map((f) => this.percorsoQuindici(f, s));
+    const tutte = percorsi[percorsi.length - 1];
+    // Quanti pixel fa un metro a terra, a questo zoom (in media fra i due assi).
+    const o = metriInSchermo(0, 0, 0, s.camera, s.vista);
+    const e = metriInSchermo(100, 0, 0, s.camera, s.vista);
+    const n = metriInSchermo(0, 100, 0, s.camera, s.vista);
+    const pxMetro = (Math.hypot(e.px - o.px, e.py - o.py) + Math.hypot(n.px - o.px, n.py - o.py)) / 200;
+
+    // 1. Il velo: la mappa fuori dall'area si sbiadisce, dentro resta com'è.
+    const tela = ctx.canvas;
+    const velo = (this.veloQuindici ??= document.createElement('canvas'));
+    if (velo.width !== tela.width || velo.height !== tela.height) {
+      velo.width = tela.width;
+      velo.height = tela.height;
+    }
+    const v = velo.getContext('2d');
+    if (v) {
+      v.setTransform(1, 0, 0, 1, 0, 0);
+      v.clearRect(0, 0, velo.width, velo.height);
+      v.fillStyle = this.P.carta;
+      v.globalAlpha = this.luceAttiva === 'notte' ? 0.55 : 0.5;
+      v.fillRect(0, 0, velo.width, velo.height);
+      v.globalAlpha = 1;
+      v.setTransform(ctx.getTransform());
+      v.globalCompositeOperation = 'destination-out';
+      v.lineCap = 'round';
+      v.lineJoin = 'round';
+      v.lineWidth = Math.max(18, ALONE_QUINDICI * 2 * pxMetro);
+      v.filter = `blur(${Math.max(4, ALONE_QUINDICI * 0.5 * pxMetro)}px)`;
+      v.stroke(tutte);
+      v.filter = 'none';
+      v.globalCompositeOperation = 'source-over';
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(velo, 0, 0);
+      ctx.restore();
+    }
+
+    // 2. Le strade: un bordo chiaro sotto, poi le fasce dalla più lontana alla più vicina.
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const larghezza = Math.min(5, Math.max(1.6, s.camera.zoom * 2.2));
+    ctx.lineWidth = larghezza + 2.5;
+    ctx.strokeStyle = this.P.etichettaAlone;
+    ctx.globalAlpha = 0.85;
+    ctx.stroke(tutte);
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = larghezza;
+    for (let i = percorsi.length - 1; i >= 0; i--) {
+      ctx.strokeStyle = COLORI_QUINDICI[Math.min(i, COLORI_QUINDICI.length - 1)];
+      ctx.stroke(percorsi[i]);
+    }
+    ctx.restore();
+  }
+
+  private puntiQuindici(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    const q = s.quindici;
+    if (!q) return;
+    ctx.save();
+    // Prima i servizi comuni, poi i più vicini di ogni tipo, più grandi e sopra.
+    const ordinati = [...q.servizi].sort((a, b) => Number(a.vicino ?? false) - Number(b.vicino ?? false));
+    for (const m of ordinati) {
+      const c = metriInSchermo(m.x, m.y, 0, s.camera, s.vista);
+      if (c.px < -10 || c.px > s.vista.larghezza + 10 || c.py < -10 || c.py > s.vista.altezza + 10) continue;
+      // Gli altri sono piccoli e senza bordo: si vedono, ma non affollano.
+      const r = m.vicino ? 6.5 : 2.6;
+      ctx.beginPath();
+      ctx.arc(c.px, c.py, r, 0, Math.PI * 2);
+      ctx.fillStyle = m.colore;
+      ctx.globalAlpha = m.vicino ? 1 : 0.8;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      if (m.vicino) {
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = this.P.etichettaAlone;
+        ctx.stroke();
+      }
+    }
+    if (!q.partenza) {
+      ctx.restore();
+      return;
+    }
+    // La partenza: un anello largo e chiaro, poi un tondo pieno con il bordo bianco.
+    const p = metriInSchermo(q.partenza.x, q.partenza.y, 0, s.camera, s.vista);
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, 17, 0, Math.PI * 2);
+    ctx.fillStyle = COLORE_QUINDICI;
+    ctx.globalAlpha = 0.18;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, 9, 0, Math.PI * 2);
+    ctx.fillStyle = COLORE_QUINDICI;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = this.P.etichettaAlone;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, 3, 0, Math.PI * 2);
+    ctx.fillStyle = this.P.etichettaAlone;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /** Un colore più scuro dello stesso tono, per i fianchi dei tasselli. */
+  private static scurisci(hex: string, quanto: number): string {
+    const n = parseInt(hex.slice(1), 16);
+    const f = (c: number): number => Math.round(c * (1 - quanto));
+    return `rgb(${f((n >> 16) & 255)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`;
+  }
+
+  /**
+   * «Tutta la città»: la mappa si sbiadisce e sopra si posano tasselli esagonali in rilievo,
+   * colorati da quanti servizi si raggiungono a piedi. Dal fondo verso chi guarda, così quelli
+   * davanti coprono quelli dietro; fra un tassello e l'altro resta una fessura dove si vede la città.
+   */
+  private tasselliCitta(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    const c = s.quindici?.citta;
+    if (!c || c.esagoni.length === 0) return;
+    // I tasselli grandi sono anche più spessi.
+    const h = Math.max(SPESSORE_TASSELLO, c.lato * 0.11) * (c.blocchi ? 1.6 : 1);
+    // A blocchi gli esagoni si toccano; da soli resta una fessura fra l'uno e l'altro.
+    const r = c.blocchi ? c.lato * 1.003 : c.lato * 0.94;
+    const margine = c.lato * s.camera.zoom * 1.3 + 60;
+    const vertici: Metri[] = [];
+    for (let i = 0; i < 6; i++) vertici.push({ x: Math.cos((Math.PI / 3) * i), y: Math.sin((Math.PI / 3) * i) });
+    const pronti = c.esagoni
+      .map((e) => {
+        const centro = metriInSchermo(e.x, e.y, 0, s.camera, s.vista);
+        return { e, centro };
+      })
+      .filter(({ centro }) => centro.px > -margine && centro.px < s.vista.larghezza + margine && centro.py > -margine && centro.py < s.vista.altezza + margine)
+      .sort((a, b) => a.centro.py - b.centro.py)
+      .map(({ e, centro }) => ({
+        e,
+        centro,
+        // Il piano del tassello è la città vera, a terra; i fianchi scendono sotto, verso il tavolo.
+        sopra: vertici.map((v) => metriInSchermo(e.x + v.x * r, e.y + v.y * r, 0, s.camera, s.vista)),
+        sotto: vertici.map((v) => metriInSchermo(e.x + v.x * r, e.y + v.y * r, -h, s.camera, s.vista)),
+      }));
+    const forma = (punti: { px: number; py: number }[]): Path2D => {
+      const p = new Path2D();
+      punti.forEach((q, i) => (i === 0 ? p.moveTo(q.px, q.py) : p.lineTo(q.px, q.py)));
+      p.closePath();
+      return p;
+    };
+
+    // 1. Il tavolo: fuori dai tasselli la città sparisce sotto un fondo color carta scura.
+    const tela = ctx.canvas;
+    const velo = (this.veloQuindici ??= document.createElement('canvas'));
+    if (velo.width !== tela.width || velo.height !== tela.height) {
+      velo.width = tela.width;
+      velo.height = tela.height;
+    }
+    const v = velo.getContext('2d');
+    if (!v) return;
+    v.setTransform(1, 0, 0, 1, 0, 0);
+    v.globalCompositeOperation = 'source-over';
+    v.clearRect(0, 0, velo.width, velo.height);
+    const notte = this.luceAttiva === 'notte';
+    v.fillStyle = notte ? '#141a2c' : '#d6c4a0';
+    v.fillRect(0, 0, velo.width, velo.height);
+    // Il tavolo ha una luce: più chiaro al centro, più scuro verso i bordi dello schermo.
+    const vignetta = v.createRadialGradient(
+      velo.width / 2, velo.height * 0.45, Math.min(velo.width, velo.height) * 0.2,
+      velo.width / 2, velo.height * 0.45, Math.max(velo.width, velo.height) * 0.75,
+    );
+    vignetta.addColorStop(0, 'rgba(255, 248, 230, 0.25)');
+    vignetta.addColorStop(1, 'rgba(70, 45, 20, 0.28)');
+    v.fillStyle = vignetta;
+    v.fillRect(0, 0, velo.width, velo.height);
+    v.setTransform(ctx.getTransform());
+    // Le ombre dei tasselli sul tavolo, tutte insieme e sfumate, verso il basso a destra.
+    const ombre = new Path2D();
+    const spostaX = 5 + s.camera.zoom * 8;
+    const spostaY = 8 + s.camera.zoom * 12;
+    for (const { sotto } of pronti) ombre.addPath(forma(sotto.map((q) => ({ px: q.px + spostaX, py: q.py + spostaY }))));
+    v.filter = `blur(${Math.round(4 + s.camera.zoom * 6)}px)`;
+    v.fillStyle = notte ? 'rgba(0, 0, 0, 0.5)' : 'rgba(55, 35, 15, 0.38)';
+    v.fill(ombre);
+    v.filter = 'none';
+    // I fianchi, dal fondo verso chi guarda: poi ogni piano copre i fianchi di chi gli sta dietro.
+    for (const { e, centro, sopra, sotto } of pronti) {
+      v.globalCompositeOperation = 'source-over';
+      for (let i = 0; i < 6; i++) {
+        const k = (i + 1) % 6;
+        if ((sopra[i].py + sopra[k].py) / 2 <= centro.py) continue;
+        if (e.bordi && !e.bordi.includes(i)) continue;
+        const fianco = forma([sopra[i], sopra[k], sotto[k], sotto[i]]);
+        // La luce viene da sinistra: il fianco che guarda a destra è più scuro. Dall'alto al
+        // basso il colore scurisce, come il bordo di una tavoletta di legno dipinta.
+        const destra = (sopra[i].px + sopra[k].px) / 2 > centro.px;
+        const base = destra ? 0.3 : 0.14;
+        const g = v.createLinearGradient(0, Math.min(sopra[i].py, sopra[k].py), 0, Math.max(sotto[i].py, sotto[k].py));
+        g.addColorStop(0, Disegnatore.scurisci(e.colore, base));
+        g.addColorStop(1, Disegnatore.scurisci(e.colore, base + 0.28));
+        v.fillStyle = g;
+        v.fill(fianco);
+        // Venature: due righe sottili lungo il fianco.
+        v.strokeStyle = 'rgba(40, 22, 8, 0.12)';
+        v.lineWidth = 0.8;
+        for (const t of [0.38, 0.7]) {
+          v.beginPath();
+          v.moveTo(sopra[i].px + (sotto[i].px - sopra[i].px) * t, sopra[i].py + (sotto[i].py - sopra[i].py) * t);
+          v.lineTo(sopra[k].px + (sotto[k].px - sopra[k].px) * t, sopra[k].py + (sotto[k].py - sopra[k].py) * t);
+          v.stroke();
+        }
+        // Lo spigolo in alto prende luce.
+        v.strokeStyle = 'rgba(255, 246, 225, 0.55)';
+        v.lineWidth = 1.2;
+        v.beginPath();
+        v.moveTo(sopra[i].px, sopra[i].py);
+        v.lineTo(sopra[k].px, sopra[k].py);
+        v.stroke();
+      }
+      // Il piano: si buca il fondo, così sotto si vede la città dipinta.
+      v.globalCompositeOperation = 'destination-out';
+      v.fill(forma(sopra));
+    }
+    v.globalCompositeOperation = 'source-over';
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(velo, 0, 0);
+    ctx.restore();
+
+    // 2. Sopra la città: una velatura leggera del colore e un bordo pieno, come una cornice.
+    ctx.save();
+    ctx.lineJoin = 'round';
+    // I numeri appaiono quando il tassello è abbastanza grande sullo schermo.
+    const mostraNumeri = c.lato * s.camera.zoom >= 60;
+    const bordo = Math.min(6, Math.max(3, s.camera.zoom * 7));
+    for (const { e, centro, sopra } of pronti) {
+      const piano = forma(sopra);
+      if (c.blocchi) {
+        // Il blocco del quartiere: colore pieno ma trasparente, la città si vede sotto; le
+        // righe fra un esagono e l'altro restano appena accennate.
+        ctx.fillStyle = e.colore;
+        ctx.globalAlpha = 0.68;
+        ctx.fill(piano);
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 0.7;
+        ctx.strokeStyle = 'rgba(255, 252, 240, 0.32)';
+        ctx.stroke(piano);
+        for (const i of e.bordi ?? []) {
+          const k = (i + 1) % 6;
+          const alto = (sopra[i].py + sopra[k].py) / 2 < centro.py;
+          ctx.lineWidth = alto ? 1.6 : 1.2;
+          ctx.strokeStyle = alto ? 'rgba(255, 252, 240, 0.9)' : 'rgba(50, 30, 12, 0.4)';
+          ctx.beginPath();
+          ctx.moveTo(sopra[i].px, sopra[i].py);
+          ctx.lineTo(sopra[k].px, sopra[k].py);
+          ctx.stroke();
+        }
+        continue;
+      }
+      ctx.fillStyle = e.colore;
+      ctx.globalAlpha = 0.3;
+      ctx.fill(piano);
+      ctx.globalAlpha = 1;
+      ctx.save();
+      ctx.clip(piano);
+      // Luce dall'alto a sinistra sul piano, ombra in basso a destra.
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const q of sopra) {
+        minX = Math.min(minX, q.px);
+        maxX = Math.max(maxX, q.px);
+        minY = Math.min(minY, q.py);
+        maxY = Math.max(maxY, q.py);
+      }
+      const luce = ctx.createLinearGradient(minX, minY, maxX, maxY);
+      luce.addColorStop(0, 'rgba(255, 250, 235, 0.22)');
+      luce.addColorStop(0.5, 'rgba(255, 250, 235, 0)');
+      luce.addColorStop(1, 'rgba(40, 25, 10, 0.16)');
+      ctx.fillStyle = luce;
+      ctx.fill(piano);
+      // Un'ombra appena dentro il bordo, come il bordo rialzato di una tessera.
+      ctx.lineWidth = bordo * 4;
+      ctx.strokeStyle = 'rgba(40, 25, 10, 0.1)';
+      ctx.stroke(piano);
+      ctx.lineWidth = bordo * 2;
+      ctx.strokeStyle = e.colore;
+      ctx.stroke(piano);
+      ctx.restore();
+      // Lo spigolo: chiaro dove prende luce (in alto), scuro dove no.
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < 6; i++) {
+        const k = (i + 1) % 6;
+        const alto = (sopra[i].py + sopra[k].py) / 2 < centro.py;
+        ctx.strokeStyle = alto ? 'rgba(255, 252, 240, 0.85)' : 'rgba(50, 30, 12, 0.35)';
+        ctx.beginPath();
+        ctx.moveTo(sopra[i].px, sopra[i].py);
+        ctx.lineTo(sopra[k].px, sopra[k].py);
+        ctx.stroke();
+      }
+      if (mostraNumeri) {
+        const raggio = Math.min(26, Math.max(10, c.lato * s.camera.zoom * 0.11));
+        // Il gettone: un dischetto con la sua ombra.
+        ctx.beginPath();
+        ctx.ellipse(centro.px + 1.5, centro.py + 2.5, raggio, raggio * 0.9, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(40, 25, 10, 0.3)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(centro.px, centro.py, raggio, 0, Math.PI * 2);
+        const disco = ctx.createRadialGradient(centro.px - raggio * 0.4, centro.py - raggio * 0.4, 1, centro.px, centro.py, raggio);
+        disco.addColorStop(0, '#fffdf6');
+        disco.addColorStop(1, '#efe3c8');
+        ctx.fillStyle = disco;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = e.colore;
+        ctx.stroke();
+        ctx.fillStyle = Disegnatore.scurisci(e.colore, 0.45);
+        const testo = e.etichetta ?? String(e.tipi);
+        ctx.font = `700 ${Math.round(raggio * (testo.length > 2 ? 0.78 : 1.15))}px ${CARATTERE}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(testo, centro.px, centro.py + 0.5);
+      }
+    }
+    ctx.restore();
+    ctx.save();
+    // I confini fra quartieri: una riga scura sopra i tasselli.
+    if (c.confini.length > 0) {
+      const confini = new Path2D();
+      for (const [x0, y0, x1, y1] of c.confini) {
+        const a = metriInSchermo(x0, y0, 0, s.camera, s.vista);
+        const b = metriInSchermo(x1, y1, 0, s.camera, s.vista);
+        confini.moveTo(a.px, a.py);
+        confini.lineTo(b.px, b.py);
+      }
+      ctx.lineCap = 'round';
+      ctx.lineWidth = c.blocchi ? 4.5 : 3.5;
+      ctx.strokeStyle = 'rgba(255, 250, 238, 0.9)';
+      ctx.stroke(confini);
+      ctx.lineWidth = c.blocchi ? 2 : 1.8;
+      ctx.strokeStyle = '#3b2a1e';
+      ctx.stroke(confini);
+    }
+    ctx.restore();
+  }
+
+  /** I nomi dei quartieri, sopra tutto, con un alone chiaro. */
+  /** Il cartellino bianco di un quartiere: il nome e, accanto, la media in un tondino colorato. */
+  private cartellinoQuartiere(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    yTerra: number,
+    nome: string,
+    media: string,
+    colore: string,
+    misura: number,
+    occupati: { x: number; y: number; l: number; a: number }[],
+  ): void {
+    const m = Math.max(11, Math.min(misura, 14));
+    ctx.save();
+    ctx.font = `600 ${m}px ${CARATTERE}`;
+    const largoNome = ctx.measureText(nome).width;
+    ctx.font = `700 ${Math.round(m * 0.85)}px ${CARATTERE}`;
+    const largoMedia = ctx.measureText(media).width;
+    const alto = m * 2;
+    const tondo = largoMedia + m * 0.9;
+    const largo = largoNome + tondo + m * 1.6;
+    const x0 = Math.round(x - largo / 2);
+    const tocca = (yy: number): boolean =>
+      occupati.some((o) => x0 < o.x + o.l + 4 && o.x < x0 + largo + 4 && yy - alto / 2 < o.y + o.a + 3 && o.y < yy + alto / 2 + 3);
+    let y = yTerra;
+    for (const passo of [1, -1, 2, -2, 3, -3]) {
+      if (!tocca(y)) break;
+      y = yTerra + passo * (alto + 4);
+    }
+    const y0 = Math.round(y - alto / 2);
+    occupati.push({ x: x0, y: y0, l: largo, a: alto });
+    ctx.shadowColor = 'rgba(40, 25, 10, 0.28)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 2;
+    ctx.fillStyle = 'rgba(255, 253, 247, 0.97)';
+    ctx.beginPath();
+    ctx.roundRect(x0, y0, largo, alto, 6);
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#2b1f16';
+    ctx.font = `600 ${m}px ${CARATTERE}`;
+    ctx.fillText(nome, x0 + m * 0.65, y + 0.5);
+    ctx.fillStyle = colore;
+    ctx.beginPath();
+    ctx.roundRect(x0 + largo - tondo - m * 0.35, y0 + m * 0.3, tondo, alto - m * 0.6, (alto - m * 0.6) / 2);
+    ctx.fill();
+    ctx.fillStyle = '#fffdf7';
+    ctx.textAlign = 'center';
+    ctx.font = `700 ${Math.round(m * 0.85)}px ${CARATTERE}`;
+    ctx.fillText(media, x0 + largo - tondo / 2 - m * 0.35, y + 0.5);
+    ctx.restore();
+  }
+
+  private nomiQuartieri(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    const c = s.quindici?.citta;
+    if (!c || c.nomi.length === 0) return;
+    ctx.save();
+    const misura = Math.round(Math.min(19, Math.max(11, 10 + s.camera.zoom * 6 * (c.lato / 170) ** 0.5)));
+    // Il nome sta sopra il gettone del numero, che cresce con il tassello.
+    const sopra = Math.max(18, Math.min(26, Math.max(10, c.lato * s.camera.zoom * 0.11)) + misura);
+    ctx.font = `700 ${misura}px ${CARATTERE}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    // I cartellini già messi: uno nuovo che ne tocca un altro scende o sale un poco.
+    const occupati: { x: number; y: number; l: number; a: number }[] = [];
+    for (const n of c.nomi) {
+      const p = metriInSchermo(n.x, n.y, 0, s.camera, s.vista);
+      if (p.px < -100 || p.px > s.vista.larghezza + 100 || p.py < -20 || p.py > s.vista.altezza + 20) continue;
+      if (n.etichetta !== undefined) {
+        this.cartellinoQuartiere(ctx, p.px, p.py, n.nome, n.etichetta, n.colore ?? '#7a6a58', misura, occupati);
+        continue;
+      }
+      const testo = n.nome.toUpperCase();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(255, 250, 238, 0.95)';
+      ctx.strokeText(testo, p.px, p.py - sopra);
+      ctx.fillStyle = '#3b2a1e';
+      ctx.fillText(testo, p.px, p.py - sopra);
+    }
+    ctx.restore();
   }
 
   // --- giro ----------------------------------------------------------------------

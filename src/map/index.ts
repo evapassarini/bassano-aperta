@@ -3,11 +3,11 @@
 
 import { creaTasselli } from './tasselli';
 import { ORIGINE } from '../types';
-import type { AreaLibera, DatiBase, DatiStrati, IdStrato, Landmark, LonLat, Luce, Punto, StatoMeteo } from '../types';
+import type { AreaLibera, DatiBase, DatiStrati, IdStrato, Landmark, LonLat, Luce, Metri, Punto, StatoMeteo } from '../types';
 import { trovaBersaglio, ZOOM_NOMI } from './bersagli';
 import type { Colpito } from './bersagli';
 import { Disegnatore } from './disegno';
-import type { PercorsoGiro } from './disegno';
+import type { AreaQuindici, PercorsoGiro } from './disegno';
 import { Illustrazioni } from './immagini';
 import { formattaHash, hashDellaMappa, leggiHash } from './indirizzo';
 import { cadeQualcosa, codiceMeteo, creaFiocco, disegnaParticelle, particelle, QUOTA_FERMA, stessoMeteo } from './meteo';
@@ -17,6 +17,7 @@ import {
   limitaCamera,
   lonLatInMetri,
   riquadroInMetri,
+  schermoInMetri,
   spostamentoInMetri,
   zoomAttorno,
   zoomPerContenere,
@@ -30,7 +31,8 @@ export interface OpzioniMappa {
   base: DatiBase;
   strati: DatiStrati;
   landmark: Landmark[];
-  alClic: (bersaglio: { storia?: string; punto?: Punto } | null) => void;
+  /** `dove`: il punto del terreno toccato, in metri locali. */
+  alClic: (bersaglio: { storia?: string; punto?: Punto } | null, dove: Metri) => void;
   /** Lampioni in metri locali [x0, y0, ...] (DatiLampioni.p). Senza, la notte è buia ma funziona. */
   lampioni?: number[];
 }
@@ -52,6 +54,8 @@ export interface Mappa {
    * disegna piena. Con null il giro sparisce.
    */
   mostraGiro(tappe: LonLat[] | null, corrente?: number | null): void;
+  /** «A 15 minuti a piedi»: colora le strade raggiungibili. Con null sparisce. */
+  mostraQuindici(area: AreaQuindici | null): void;
   /**
    * Cambia la luce della mappa. All'avvio vale 'giorno'; con la luce già attiva non fa nulla.
    * Sul canvas resta scritto l'attributo data-luce, per chi vuole intonare la pagina.
@@ -146,6 +150,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
   const visibili: StratiVisibili = { cultura: true, ambiente: false, mobilita: false };
   let evidenziata: string | null = null;
   let giro: PercorsoGiro | null = null;
+  let quindici: AreaQuindici | null = null;
   let puntoSopra = -1;
   let landmarkSopra = -1;
 
@@ -406,6 +411,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       visibili,
       evidenziata,
       giro,
+      quindici,
       puntoSopra,
       landmarkSopra,
       area,
@@ -607,6 +613,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     pizzico = null;
     trascinando = false;
     if (eraClic) {
+      const dove = schermoInMetri(p.x, p.y, camera, vista);
       const colpito = sotto(p.x, p.y, tocco ? 10 : 3);
       if (!colpito) {
         const adesso = performance.now();
@@ -622,13 +629,13 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
           vola(zoomAttorno(camera, vista, p.x, p.y, zoom), DURATA_ZOOM);
         } else {
           clicNelVuoto = { x: p.x, y: p.y, quando: adesso };
-          alClic(null);
+          alClic(null, dove);
         }
       } else if (colpito.genere === 'landmark') {
-        alClic({ storia: scena.landmark[colpito.indice].dati.storia });
+        alClic({ storia: scena.landmark[colpito.indice].dati.storia }, dove);
       } else {
         const punto = scena.punti[colpito.indice].dati;
-        alClic(punto.storia !== undefined ? { storia: punto.storia } : { punto });
+        alClic(punto.storia !== undefined ? { storia: punto.storia } : { punto }, dove);
       }
     }
     if (e.pointerType === 'mouse') aggiornaSopra(sotto(p.x, p.y, 2));
@@ -804,6 +811,11 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       } else {
         giro = { punti: tappe.map((t) => lonLatInMetri(t)), corrente };
       }
+      richiedi();
+    },
+    mostraQuindici(area) {
+      if (!vivo) return;
+      quindici = area;
       richiedi();
     },
     mostraAvvisi(punti) {

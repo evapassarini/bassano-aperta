@@ -251,7 +251,7 @@ export const PALETTE: Palette = {
     velo: { colore: '#62707f', alfa: 0.26 },
     nebbia: { colore: '#eef0ec', alfa: 0.5 },
     ombre: { colore: '#46506a', alfa: 0.26 },
-    pioggia: { colore: '#3f546d', alfa: 0.74 },
+    pioggia: { colore: '#5d7591', alfa: 0.7 },
     neve: { colore: '#ffffff', alfa: 0.95 },
   },
 };
@@ -328,7 +328,7 @@ export const PALETTE_POMERIGGIO: Palette = {
     velo: { colore: '#6f6670', alfa: 0.26 },
     nebbia: { colore: '#f2e6d4', alfa: 0.48 },
     ombre: { colore: '#4f3f5a', alfa: 0.28 },
-    pioggia: { colore: '#4a4d68', alfa: 0.74 },
+    pioggia: { colore: '#62668a', alfa: 0.7 },
     neve: { colore: '#fff7ec', alfa: 0.95 },
   },
 };

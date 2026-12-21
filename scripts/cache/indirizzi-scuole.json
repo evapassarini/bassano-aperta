@@ -1,0 +1,343 @@
+{
+ "VIA S.PIO X . 29, 36050 CARTIGLIANO": {
+  "lat": 45.7065694,
+  "lon": 11.6965791,
+  "tipo": "city"
+ },
+ "VIA MANTEGNA 1, 36022 CASSOLA": {
+  "lat": 45.7648867,
+  "lon": 11.7579153,
+  "tipo": "residential"
+ },
+ "VIA ROMAGNA, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7594931,
+  "lon": 11.7133765,
+  "tipo": "residential"
+ },
+ "VIA S. CROCE 14, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7503572,
+  "lon": 11.7363052,
+  "tipo": "residential"
+ },
+ "VIALE SAN GIUSEPPE 65, 36067 CASSOLA": {
+  "lat": 45.7618284,
+  "lon": 11.7615462,
+  "tipo": "secondary"
+ },
+ "VIA MONS. FILIPPI 7, 36027 ROSA'": {
+  "lat": 45.726523,
+  "lon": 11.759564,
+  "tipo": "amenity"
+ },
+ "VIA MONS. RODOLFI 100, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.747856,
+  "lon": 11.7261093,
+  "tipo": "tertiary"
+ },
+ "PIAZZA SAN ZENO 19, 36022 CASSOLA": {
+  "lat": 45.7462426,
+  "lon": 11.7693988,
+  "tipo": "residential"
+ },
+ "VIA GIOVANNI XXIII 53, 36060 ROMANO D'EZZELINO": {
+  "lat": 45.7675838,
+  "lon": 11.7752637,
+  "tipo": "secondary"
+ },
+ "VIA TRAVETTORE 33, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7382209,
+  "lon": 11.7357926,
+  "tipo": "residential"
+ },
+ "VIA SAN BORTOLO 19, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7861238,
+  "lon": 11.7276981,
+  "tipo": "amenity"
+ },
+ "VIA MELAGRANI, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7406172,
+  "lon": 11.7103547,
+  "tipo": "highway"
+ },
+ "VIA CHIESA, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.804825,
+  "lon": 11.6601046,
+  "tipo": "tertiary"
+ },
+ "VIA SABBIONARA 2, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7663955,
+  "lon": 11.7237444,
+  "tipo": "residential"
+ },
+ "VIA DEI DECORATI 4, 36022 CASSOLA": null,
+ "VIA MARZAROTTO, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7821592,
+  "lon": 11.7200916,
+  "tipo": "residential"
+ },
+ "VIA MONTE NERO 33, 36027 ROSA'": {
+  "lat": 45.7031574,
+  "lon": 11.7617484,
+  "tipo": "amenity"
+ },
+ "P.LE TRENTO 21, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7656069,
+  "lon": 11.7380372,
+  "tipo": "residential"
+ },
+ "VIA GOBBI 6, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7581986,
+  "lon": 11.7354747,
+  "tipo": "tertiary"
+ },
+ "VIA A. CAMPESANO 21, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.766237,
+  "lon": 11.7479465,
+  "tipo": "residential"
+ },
+ "PIAZZA DEGLI SCALPELLINI, 36020 POVE DEL GRAPPA": {
+  "lat": 45.7999792,
+  "lon": 11.7293422,
+  "tipo": "road"
+ },
+ "VIA MONS. L.FILIPPI 1, 36027 ROSA'": {
+  "lat": 45.7248852,
+  "lon": 11.7603722,
+  "tipo": "amenity"
+ },
+ "VIA VENETO, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7585087,
+  "lon": 11.7120252,
+  "tipo": "residential"
+ },
+ "VIA RIVANA, 36061 BASSANO DEL GRAPPA": null,
+ "VIA XI FEBBRAIO, 36061 BASSANO DEL GRAPPA": null,
+ "VIA TRAVETTORE 37, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7382209,
+  "lon": 11.7357926,
+  "tipo": "residential"
+ },
+ "VIA ROLANDI, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7493292,
+  "lon": 11.6999125,
+  "tipo": "residential"
+ },
+ "VIA MONTE PERTICA 23, 36022 CASSOLA": {
+  "lat": 45.7581843,
+  "lon": 11.7627575,
+  "tipo": "secondary"
+ },
+ "VIA COLOMBARE 4, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7696614,
+  "lon": 11.7273453,
+  "tipo": "residential"
+ },
+ "VIA A.DE GASPERI, 36060 ROMANO D'EZZELINO": {
+  "lat": 45.7961422,
+  "lon": 11.7585034,
+  "tipo": "secondary"
+ },
+ "VIA VELO 65/67, 36060 ROMANO D'EZZELINO": {
+  "lat": 45.7797018,
+  "lon": 11.7639038,
+  "tipo": "tertiary"
+ },
+ "VIA 4 NOVEMBRE 18, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.8029155,
+  "lon": 11.7106443,
+  "tipo": "unclassified"
+ },
+ "VIA SATURNO 4, 36055 NOVE": {
+  "lat": 45.7253755,
+  "lon": 11.6831317,
+  "tipo": "amenity"
+ },
+ "PIAZZALE TRENTO 21, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7657479,
+  "lon": 11.7379143,
+  "tipo": "residential"
+ },
+ "VIA S.G. BOSCO 36/I, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7748648,
+  "lon": 11.7459992,
+  "tipo": "building"
+ },
+ "VIA GIOVE 1, 36055 NOVE": {
+  "lat": 45.7254544,
+  "lon": 11.6840344,
+  "tipo": "amenity"
+ },
+ "VIA ANTONIBON 24, 36055 NOVE": {
+  "lat": 45.7240392,
+  "lon": 11.6766282,
+  "tipo": "residential"
+ },
+ "VIA LEPANTO 35, 36027 ROSA'": {
+  "lat": 45.7219277,
+  "lon": 11.7577253,
+  "tipo": "amenity"
+ },
+ "VIA NUOVA 8, 36027 ROSA'": {
+  "lat": 45.7087638,
+  "lon": 11.7304821,
+  "tipo": "amenity"
+ },
+ "VIA B.MONTAGNA 7, 36050 CARTIGLIANO": {
+  "lat": 45.7106574,
+  "lon": 11.696765,
+  "tipo": "tertiary"
+ },
+ "VIA BENEDETTO MARCELLO 1/B, 36060 ROMANO D'EZZELINO": {
+  "lat": 45.7812679,
+  "lon": 11.7634134,
+  "tipo": "residential"
+ },
+ "VIALE XI FEBBRAIO 53, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7609079,
+  "lon": 11.7375748,
+  "tipo": "secondary"
+ },
+ "VIA S. TOMMASO D'AQUINO 8, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7528469,
+  "lon": 11.7339772,
+  "tipo": "amenity"
+ },
+ "VIA S. CROCE, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7503572,
+  "lon": 11.7363052,
+  "tipo": "residential"
+ },
+ "VIA LANZARINI 31/A, 36060 ROMANO D'EZZELINO": {
+  "lat": 45.7480474,
+  "lon": 11.8026907,
+  "tipo": "tertiary"
+ },
+ "VIA FRATELLI BANDIERA 3, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7597773,
+  "lon": 11.7477298,
+  "tipo": "residential"
+ },
+ "VIA CONCORDIA 3, 36027 ROSA'": {
+  "lat": 45.7309724,
+  "lon": 11.7295282,
+  "tipo": "amenity"
+ },
+ "VIALE SAN TOMMASO D AQUINO 12, 36061 BASSANO DEL GRAPPA": null,
+ "VIA CA' REZZONICO 6, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.755633,
+  "lon": 11.7440845,
+  "tipo": "secondary"
+ },
+ "VIA ALESSANDRO VOLTA 1, 36027 ROSA'": {
+  "lat": 45.7080253,
+  "lon": 11.7318569,
+  "tipo": "secondary"
+ },
+ "PIAZZA LIBERTA' 12, 36027 ROSA'": {
+  "lat": 45.7240284,
+  "lon": 11.7626908,
+  "tipo": "road"
+ },
+ "VIA SS. TRINITA' 1, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7674527,
+  "lon": 11.7231739,
+  "tipo": "residential"
+ },
+ "VIA SAN GIOVANNI BOSCO 14, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7744156,
+  "lon": 11.7502454,
+  "tipo": "tertiary"
+ },
+ "VIA MOLINO 6, 36027 ROSA'": {
+  "lat": 45.7284976,
+  "lon": 11.7274681,
+  "tipo": "residential"
+ },
+ "VIA SEGAFREDO 50, 36027 ROSA'": {
+  "lat": 45.7229522,
+  "lon": 11.7756005,
+  "tipo": "residential"
+ },
+ "VIA LANZARINI 35, 36060 ROMANO D'EZZELINO": {
+  "lat": 45.7480474,
+  "lon": 11.8026907,
+  "tipo": "tertiary"
+ },
+ "VIA GOBBI 8, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7581986,
+  "lon": 11.7354747,
+  "tipo": "tertiary"
+ },
+ "PIAZZALE CHIESA 5, 36060 ROMANO D'EZZELINO": {
+  "lat": 45.7953843,
+  "lon": 11.759426,
+  "tipo": "road"
+ },
+ "V. CA' REZZONICO 6, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7573278,
+  "lon": 11.7425893,
+  "tipo": "secondary"
+ },
+ "VIA GIOVANNI XXIII 8, 36060 ROMANO D'EZZELINO": {
+  "lat": 45.7665781,
+  "lon": 11.7752216,
+  "tipo": "secondary"
+ },
+ "PIAZZA SAN ZENO 32, 36022 CASSOLA": {
+  "lat": 45.7450654,
+  "lon": 11.7705936,
+  "tipo": "residential"
+ },
+ "VIA D.E.ZENNARI 11, 36022 CASSOLA": null,
+ "VIA ROMA 15, 36020 POVE DEL GRAPPA": {
+  "lat": 45.7984868,
+  "lon": 11.7267051,
+  "tipo": "secondary"
+ },
+ "VIA GUGLIELMO MARCONI 8, 36050 CARTIGLIANO": {
+  "lat": 45.7133102,
+  "lon": 11.7001568,
+  "tipo": "residential"
+ },
+ "PIAZZALE DEL DONATORE 5, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7495035,
+  "lon": 11.6989679,
+  "tipo": "road"
+ },
+ "VIA SANTA CROCE 34/36, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7494477,
+  "lon": 11.73493,
+  "tipo": "residential"
+ },
+ "VIA CHIESA 3, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.8052433,
+  "lon": 11.6635618,
+  "tipo": "place"
+ },
+ "VIA ANTONIBON 24/A, 36055 NOVE": {
+  "lat": 45.7240392,
+  "lon": 11.6766282,
+  "tipo": "residential"
+ },
+ "VIA COL FAGHERON 65, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7727358,
+  "lon": 11.7535261,
+  "tipo": "residential"
+ },
+ "VIA COLOSSEO 4, 36027 ROSA'": {
+  "lat": 45.69816,
+  "lon": 11.7529703,
+  "tipo": "unclassified"
+ },
+ "via Marinoni 43, 36061 BASSANO DEL GRAPPA": {
+  "lat": 45.7669667,
+  "lon": 11.7488746,
+  "tipo": "residential"
+ },
+ "VIA CAVALIERI VITTORIO VENETO 38, 36027 ROSA'": {
+  "lat": 45.7032212,
+  "lon": 11.7679407,
+  "tipo": "primary"
+ },
+ "VIA GENERALE GIARDINO 62, 36060 ROMANO D'EZZELINO": null
+}
