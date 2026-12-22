@@ -74,7 +74,7 @@ export interface OpzioniUI {
    */
   gioco?: { dati: DatiGioco; memoria?: MemoriaGioco | null; posizione?: PosizioneGioco | null };
   /** «A 15 minuti a piedi». Senza, la voce non c'è. `alVaiA` lo aggiunge l'interfaccia. */
-  quindici?: Omit<OpzioniQuindici, 'alVaiA'> & { alVaiA: (m: Metri, libera?: AreaLibera, zoom?: number) => void };
+  quindici?: Omit<OpzioniQuindici, 'alInquadra'> & { alInquadra: (punti: Metri[], libera?: AreaLibera, zoomMassimo?: number, alto?: number) => void };
 }
 
 export interface UI {
@@ -664,7 +664,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
     const q = opzioni.quindici;
     if (!q) return;
     chiudiElenco(false);
-    const scheda = creaSchedaQuindici({ ...q, alVaiA: (m, zoom) => q.alVaiA(m, areaLibera(), zoom) });
+    const scheda = creaSchedaQuindici({ ...q, alInquadra: (punti, zoom, alto) => q.alInquadra(punti, areaLibera(), zoom, alto) });
     mostraFinestra('punto', scheda.nodo, scheda.titolo, `Chiudi: ${NOME_QUINDICI}`);
     quindiciAperto = scheda;
     // Su telefono il foglio resta basso: sopra si vede la mappa da toccare.

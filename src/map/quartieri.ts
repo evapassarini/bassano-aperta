@@ -1,0 +1,596 @@
+// «Bassano in 15 minuti» sulla mappa. Tre momenti:
+// - tutta la città: ogni quartiere è un blocco di esagoni in rilievo, con un suo colore; più è
+//   alto, più servizi si raggiungono a piedi;
+// - un quartiere scelto: gli altri si abbassano a contorni, lui diventa una tessera con la città
+//   disegnata sopra e i suoi servizi;
+// - da un punto: l'area che si raggiunge si riempie, le strade crescono e i servizi compaiono.
+import type { Metri } from '../types';
+import { ICONE_SERVIZI } from '../quindici/icone';
+import type { IdServizio } from '../quindici/rete';
+import type { AreaQuindici, StatoDisegno, TasselliCitta } from './disegno';
+import { metriInSchermo } from './proiezione';
+
+/** Quanto dura l'onda dei quartieri che salgono, dal centro ai bordi, in millisecondi. */
+const DURATA_ENTRATA = 1200;
+const SALITA = 700;
+const DURATA_STRADE = 1500;
+/** Fin dove arrivano le strade che crescono: poco più di 15 minuti a piedi, in metri. */
+const RAGGIO_STRADE = 1500;
+/** Altezza dei blocchi, in metri: una base uguale per tutti e il resto secondo i servizi. */
+const BASE_BLOCCO = 40;
+const ALTEZZA_SERVIZI = 620;
+/** Lo spessore della tessera del quartiere scelto, sotto il piano della città. */
+const SPESSORE_TESSERA = 75;
+/** Quanto si riempie attorno alle strade raggiunte, in metri. */
+const ALONE = 55;
+const VERDE = '#0f6b58';
+const CARATTERE = '"Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif';
+
+type P = { px: number; py: number };
+interface Gruppo { sopra: number; sotto: number; velo: number }
+interface Prisma {
+  e: TasselliCitta['esagoni'][number];
+  g: number;
+  sopra: P[];
+  sotto: P[];
+  terra: number;
+  pe: number;
+}
+
+const VERTICI = Array.from({ length: 6 }, (_, i) => ({ x: Math.cos((Math.PI / 3) * i), y: Math.sin((Math.PI / 3) * i) }));
+
+/** Schiarisce (quanto > 0) o scurisce (quanto < 0) un colore esadecimale. */
+function tono(hex: string, quanto: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (c: number): number => Math.round(quanto >= 0 ? c + (255 - c) * quanto : c * (1 + quanto));
+  return `rgb(${f((n >> 16) & 255)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`;
+}
+
+function traccia(ctx: CanvasRenderingContext2D | Path2D, punti: P[]): void {
+  punti.forEach((q, i) => (i === 0 ? ctx.moveTo(q.px, q.py) : ctx.lineTo(q.px, q.py)));
+  ctx.closePath();
+}
+
+function dentroForma(x: number, y: number, p: P[]): boolean {
+  let d = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    if (p[i].py > y !== p[j].py > y && x < ((p[j].px - p[i].px) * (y - p[i].py)) / (p[j].py - p[i].py) + p[i].px) d = !d;
+  }
+  return d;
+}
+
+export class DisegnoQuindici {
+  /** Vero finché qualcosa si muove: chi disegna chiede un altro fotogramma. */
+  inMoto = false;
+  private tela: HTMLCanvasElement | null = null;
+  private citta = false;
+  private inizioCitta = 0;
+  private partenza: Metri | null = null;
+  private inizioStrade = 0;
+  private ultimo = 0;
+  private anima = false;
+  private gruppi = new Map<number, Gruppo>();
+  private prismi: Prisma[] = [];
+  private icone = new Map<IdServizio, Path2D>();
+
+  /** L'esagono disegnato sotto un punto dello schermo: conta il blocco che si vede, non il terreno. */
+  esagonoIn(x: number, y: number): TasselliCitta['esagoni'][number] | null {
+    for (let i = this.prismi.length - 1; i >= 0; i--) {
+      const p = this.prismi[i];
+      if (dentroForma(x, y, p.sopra)) return p.e;
+      for (const k of [0, 1, 2, 3, 4, 5]) {
+        const j = (k + 1) % 6;
+        if (dentroForma(x, y, [p.sopra[k], p.sopra[j], p.sotto[j], p.sotto[k]])) return p.e;
+      }
+    }
+    return null;
+  }
+
+  /** Sotto i segnaposto: velo, blocchi, area e strade. */
+  sotto(ctx: CanvasRenderingContext2D, s: StatoDisegno, notte: boolean): void {
+    const q = s.quindici ?? null;
+    const ora = performance.now();
+    this.anima = s.tempo !== undefined;
+    const dt = this.ultimo ? Math.min(100, ora - this.ultimo) : 16;
+    this.ultimo = ora;
+    this.inMoto = false;
+    const c = q?.citta ?? null;
+    if (c && !this.citta) {
+      this.inizioCitta = ora;
+      this.gruppi.clear();
+    }
+    this.citta = !!c;
+    const nuova = q?.partenza ?? null;
+    if (nuova && (nuova.x !== this.partenza?.x || nuova.y !== this.partenza?.y)) this.inizioStrade = ora;
+    this.partenza = nuova;
+    this.prismi = [];
+    if (c) this.blocchi(ctx, s, c, dt, notte);
+    else if (q && q.fasce.length > 0) this.area(ctx, s, q, notte);
+  }
+
+  /** Sopra tutto: servizi, partenza e nomi dei quartieri. */
+  sopra(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    const q = s.quindici;
+    if (!q) return;
+    this.servizi(ctx, s, q);
+    if (q.partenza) this.puntoPartenza(ctx, s, q.partenza);
+    if (q.citta) this.nomi(ctx, s, q.citta);
+  }
+
+  /** Una tela a parte, grande come la mappa e già pulita. */
+  private foglio(ctx: CanvasRenderingContext2D): CanvasRenderingContext2D | null {
+    const t = (this.tela ??= document.createElement('canvas'));
+    if (t.width !== ctx.canvas.width || t.height !== ctx.canvas.height) {
+      t.width = ctx.canvas.width;
+      t.height = ctx.canvas.height;
+    }
+    const v = t.getContext('2d');
+    if (!v) return null;
+    v.setTransform(1, 0, 0, 1, 0, 0);
+    v.globalCompositeOperation = 'source-over';
+    v.globalAlpha = 1;
+    v.clearRect(0, 0, t.width, t.height);
+    v.setTransform(ctx.getTransform());
+    v.lineCap = 'round';
+    v.lineJoin = 'round';
+    return v;
+  }
+
+  private posa(ctx: CanvasRenderingContext2D): void {
+    if (!this.tela) return;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(this.tela, 0, 0);
+    ctx.restore();
+  }
+
+  // --- tutta la città ------------------------------------------------------------
+
+  private blocchi(ctx: CanvasRenderingContext2D, s: StatoDisegno, c: TasselliCitta, dt: number, notte: boolean): void {
+    if (c.esagoni.length === 0) return;
+    const scelto = c.scelto ?? null;
+    const sopraCursore = s.quartiereSopra ?? -1;
+    const passo = this.anima ? 1 - Math.exp(-dt / 130) : 1;
+    const verso = (da: number, a: number, minimo: number): number => {
+      const n = da + (a - da) * passo;
+      if (Math.abs(n - a) < minimo) return a;
+      this.inMoto = true;
+      return n;
+    };
+    // Le altezze inseguono quelle volute: intere nella vista d'insieme, a terra se ne è scelto uno.
+    const visti = new Set<number>();
+    for (const e of c.esagoni) {
+      const g = e.gruppo;
+      if (visti.has(g)) continue;
+      visti.add(g);
+      const intera = BASE_BLOCCO + ALTEZZA_SERVIZI * e.quanto;
+      const voluto: Gruppo =
+        scelto === null
+          ? { sopra: intera + (g === sopraCursore ? 70 : 0), sotto: 0, velo: 0 }
+          : { sopra: 0, sotto: g === scelto ? -SPESSORE_TESSERA : 0, velo: 1 };
+      const a = this.gruppi.get(g) ?? voluto;
+      this.gruppi.set(g, { sopra: verso(a.sopra, voluto.sopra, 1), sotto: verso(a.sotto, voluto.sotto, 1), velo: verso(a.velo, voluto.velo, 0.01) });
+    }
+    const cx = c.esagoni.reduce((t, e) => t + e.x, 0) / c.esagoni.length;
+    const cy = c.esagoni.reduce((t, e) => t + e.y, 0) / c.esagoni.length;
+    const raggio = c.esagoni.reduce((t, e) => Math.max(t, Math.hypot(e.x - cx, e.y - cy)), 1);
+    const passato = performance.now() - this.inizioCitta;
+    if (this.anima && passato < DURATA_ENTRATA + 400) this.inMoto = true;
+    const r = c.lato * 1.006;
+    const margine = c.lato * s.camera.zoom * 2 + 120;
+    this.prismi = c.esagoni
+      .map((e): Prisma => {
+        const g = e.gruppo;
+        const q = this.gruppi.get(g) as Gruppo;
+        const ritardo = (Math.hypot(e.x - cx, e.y - cy) / raggio) * (DURATA_ENTRATA - SALITA);
+        const t = this.anima ? Math.min(1, Math.max(0, (passato - ritardo) / SALITA)) : 1;
+        const pe = 1 - Math.pow(1 - t, 3);
+        const alto = q.sotto + (q.sopra - q.sotto) * pe;
+        const punti = (z: number): P[] => VERTICI.map((v) => metriInSchermo(e.x + v.x * r, e.y + v.y * r, z, s.camera, s.vista));
+        return { e, g, sopra: punti(alto), sotto: punti(q.sotto), terra: metriInSchermo(e.x, e.y, 0, s.camera, s.vista).py, pe };
+      })
+      .filter((p) => p.sopra[0].px > -margine && p.sopra[0].px < s.vista.larghezza + margine && p.sotto[0].py > -margine && p.sopra[0].py < s.vista.altezza + margine)
+      .sort((a, b) => a.terra - b.terra);
+    const prismi = this.prismi;
+    const veloDi = (g: number): number => this.gruppi.get(g)?.velo ?? 0;
+    const entrata = this.anima ? Math.min(1, passato / 350) : 1;
+
+    // 1. La città attorno si schiarisce; dentro il quartiere scelto resta intera.
+    const v = this.foglio(ctx);
+    if (!v) return;
+    v.globalAlpha = (notte ? 0.62 : 0.72) * entrata;
+    v.fillStyle = notte ? '#101728' : '#f7f3ea';
+    v.fillRect(0, 0, s.vista.larghezza, s.vista.altezza);
+    v.globalAlpha = 1;
+    if (scelto !== null) {
+      const buco = new Path2D();
+      for (const p of prismi) if (p.g === scelto) traccia(buco, p.sopra);
+      v.globalCompositeOperation = 'destination-out';
+      v.globalAlpha = veloDi(scelto);
+      v.fill(buco, 'nonzero');
+    }
+    this.posa(ctx);
+
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    // 2. L'ombra a terra, in tre passate sempre più larghe: morbida senza filtri.
+    const z = s.camera.zoom;
+    for (const k of [1, 2, 3]) {
+      const ombra = new Path2D();
+      for (const p of prismi) {
+        if (scelto !== null && p.g !== scelto) continue;
+        traccia(ombra, p.sotto.map((q) => ({ px: q.px + k * z * 34 * p.pe, py: q.py + k * z * 22 * p.pe })));
+      }
+      ctx.fillStyle = notte ? 'rgba(0, 0, 0, 0.16)' : 'rgba(52, 40, 30, 0.075)';
+      ctx.fill(ombra, 'nonzero');
+    }
+
+    // 3. I blocchi, dal fondo verso chi guarda: fianchi pieni e piano pieno.
+    for (const p of prismi) {
+      if (p.pe <= 0.01) continue;
+      const { e, sopra, sotto } = p;
+      const velo = veloDi(p.g);
+      const suo = p.g === scelto;
+      const forza = suo ? 1 : 1 - velo;
+      if (forza > 0.01) {
+        ctx.globalAlpha = forza;
+        const mx = (sopra[0].px + sopra[3].px) / 2;
+        const my = (sopra[0].py + sopra[3].py) / 2;
+        for (const i of e.bordi) {
+          const k = (i + 1) % 6;
+          if ((sopra[i].py + sopra[k].py) / 2 <= my) continue;
+          // La luce viene da sinistra: tre toni netti, come un plastico.
+          const lato = ((sopra[i].px + sopra[k].px) / 2 - mx) / Math.max(1, Math.abs(sopra[0].px - sopra[3].px));
+          const colore = tono(e.colore, lato > 0.12 ? -0.42 : lato < -0.12 ? -0.2 : -0.31);
+          ctx.fillStyle = colore;
+          ctx.strokeStyle = colore;
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          traccia(ctx, [sopra[i], sopra[k], sotto[k], sotto[i]]);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      const piano = suo ? 1 - velo : forza;
+      if (piano > 0.01) {
+        ctx.globalAlpha = piano;
+        const acceso = scelto === null && p.g === sopraCursore;
+        ctx.fillStyle = acceso ? tono(e.colore, 0.16) : e.colore;
+        ctx.beginPath();
+        traccia(ctx, sopra);
+        ctx.fill();
+        // La trama degli esagoni: appena più chiara del colore.
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (const i of e.bordi) {
+          const k = (i + 1) % 6;
+          ctx.moveTo(sopra[i].px, sopra[i].py);
+          ctx.lineTo(sopra[k].px, sopra[k].py);
+        }
+        ctx.stroke();
+      }
+    }
+
+    // 4. Con un quartiere scelto: una tinta leggera e il contorno di tutti, lui per ultimo.
+    if (scelto !== null) {
+      const ordine = [...visti].sort((a, b) => Number(a === scelto) - Number(b === scelto));
+      for (const g of ordine) {
+        const suoi = prismi.filter((p) => p.g === g);
+        if (!suoi.length) continue;
+        const velo = veloDi(g);
+        const tinta = new Path2D();
+        const contorno = new Path2D();
+        for (const p of suoi) {
+          traccia(tinta, p.sopra);
+          for (const i of p.e.bordi) {
+            const k = (i + 1) % 6;
+            contorno.moveTo(p.sopra[i].px, p.sopra[i].py);
+            contorno.lineTo(p.sopra[k].px, p.sopra[k].py);
+          }
+        }
+        ctx.fillStyle = suoi[0].e.colore;
+        ctx.globalAlpha = (g === scelto ? 0.14 : g === sopraCursore ? 0.42 : 0.2) * velo;
+        ctx.fill(tinta, 'nonzero');
+        ctx.globalAlpha = velo;
+        if (g === scelto) {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 5.5;
+          ctx.stroke(contorno);
+        }
+        ctx.strokeStyle = tono(suoi[0].e.colore, -0.15);
+        ctx.lineWidth = g === scelto ? 3 : 1.6;
+        ctx.stroke(contorno);
+      }
+    }
+    ctx.restore();
+  }
+
+  /** I cartellini bianchi: il nome e, in grassetto, la media. Se si toccano, uno si sposta. */
+  private nomi(ctx: CanvasRenderingContext2D, s: StatoDisegno, c: TasselliCitta): void {
+    const passato = performance.now() - this.inizioCitta;
+    const comparsa = this.anima ? Math.min(1, Math.max(0, (passato - DURATA_ENTRATA + 250) / 250)) : 1;
+    if (comparsa <= 0) return;
+    const scelto = c.scelto ?? null;
+    const sopraCursore = s.quartiereSopra ?? -1;
+    const stretto = s.vista.larghezza < 720;
+    const m = stretto ? 10.5 : 12;
+    const alto = m * 1.9;
+    const occupati: { x: number; y: number; l: number }[] = [];
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    const peso = (g?: number): number => (g === scelto ? 2 : g === sopraCursore ? 1 : 0);
+    // A parità, prima i quartieri con più servizi: stanno in centro, dove i nomi si affollano.
+    const altezza = (g: number): number => c.esagoni.find((e) => e.gruppo === g)?.quanto ?? 0;
+    const elenco = [...c.nomi].sort((a, b) => peso(b.gruppo) - peso(a.gruppo) || altezza(b.gruppo) - altezza(a.gruppo));
+    const pronti: (() => void)[] = [];
+    for (const n of elenco) {
+      const z = this.gruppi.get(n.gruppo)?.sopra ?? 0;
+      const p = metriInSchermo(n.x, n.y, z, s.camera, s.vista);
+      if (p.px < -90 || p.px > s.vista.larghezza + 90 || p.py < -20 || p.py > s.vista.altezza + 20) continue;
+      // Il nome del quartiere scelto è già nella scheda: sulla tessera lascia posto ai servizi.
+      if (n.gruppo === scelto) continue;
+      const acceso = n.gruppo === sopraCursore;
+      const media = scelto === null ? n.etichetta : '';
+      ctx.font = `800 ${m}px ${CARATTERE}`;
+      const lMedia = media ? ctx.measureText(media).width : 0;
+      ctx.font = `600 ${m}px ${CARATTERE}`;
+      const lNome = ctx.measureText(n.nome).width;
+      // Il posto libero più vicino al centro del quartiere. Troppo lontano il nome sembrerebbe di
+      // un altro: allora resta solo il numero, e se non ci sta nemmeno quello, niente.
+      const cerca = (l: number, giri: number): { x: number; y: number } | null => {
+        let meglio = Infinity;
+        let esito: { x: number; y: number } | null = null;
+        for (let dy = -giri; dy <= giri; dy += 0.2) {
+          for (let dx = -giri; dx <= giri; dx += 0.5) {
+            // Vicino al bordo dello schermo il cartellino resta dentro.
+            const x = Math.min(Math.max(p.px - l / 2, 6), s.vista.larghezza - l - 6) + dx * alto;
+            const y = p.py - alto / 2 + dy * alto;
+            const lontano = Math.hypot(dx * 0.6, dy);
+            if (lontano >= meglio || x < 4 || x + l > s.vista.larghezza - 4) continue;
+            if (occupati.some((o) => x < o.x + o.l + 3 && o.x < x + l + 3 && y < o.y + alto + 3 && o.y < y + alto + 3)) continue;
+            meglio = lontano;
+            esito = { x: Math.round(x), y: Math.round(y) };
+          }
+        }
+        return esito;
+      };
+      let nome = n.nome;
+      let largo = lNome + (lMedia ? lMedia + m * 0.55 : 0) + m * 1.5;
+      let posto = cerca(largo, 1.4);
+      if (!posto && media) {
+        nome = '';
+        largo = lMedia + m * 1.1;
+        posto = cerca(largo, 1);
+      }
+      if (!posto) continue;
+      const { x, y } = posto;
+      occupati.push({ x, y, l: largo });
+      pronti.push(() => {
+        ctx.globalAlpha = comparsa * (scelto !== null && !acceso ? 0.85 : 1);
+        ctx.shadowColor = 'rgba(30, 22, 16, 0.26)';
+        ctx.shadowBlur = 9;
+        ctx.shadowOffsetY = 2;
+        ctx.fillStyle = acceso ? tono(n.colore, -0.12) : '#ffffff';
+        ctx.beginPath();
+        ctx.roundRect(x, y, largo, alto, 6);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.fillStyle = acceso ? '#ffffff' : '#2a211b';
+        ctx.font = `600 ${m}px ${CARATTERE}`;
+        if (nome) ctx.fillText(nome, x + m * 0.75, y + alto / 2 + 0.5);
+        if (media) {
+          ctx.font = `800 ${m}px ${CARATTERE}`;
+          ctx.fillText(media, nome ? x + m * 1.3 + lNome : x + m * 0.55, y + alto / 2 + 0.5);
+        }
+      });
+    }
+    // Al contrario: il più importante si disegna per ultimo, sopra gli altri.
+    for (const d of pronti.reverse()) d();
+    ctx.restore();
+  }
+
+  // --- da un punto -----------------------------------------------------------------
+
+  /** Quanto sono cresciute le strade dalla partenza: da 0 a 1, con una frenata alla fine. */
+  private crescita(): number {
+    if (!this.anima || !this.partenza) return 1;
+    const t = Math.min(1, (performance.now() - this.inizioStrade) / DURATA_STRADE);
+    if (t < 1) this.inMoto = true;
+    return 1 - Math.pow(1 - t, 2.2);
+  }
+
+  private area(ctx: CanvasRenderingContext2D, s: StatoDisegno, q: AreaQuindici, notte: boolean): void {
+    const percorsi = q.fasce.map((linee) => {
+      const p = new Path2D();
+      for (const t of linee) {
+        for (let i = 0; i < t.length; i += 2) {
+          const c = metriInSchermo(t[i], t[i + 1], 0, s.camera, s.vista);
+          if (i === 0) p.moveTo(c.px, c.py);
+          else p.lineTo(c.px, c.py);
+        }
+      }
+      return p;
+    });
+    const tutte = percorsi[percorsi.length - 1];
+    const crescita = this.crescita();
+    let ritaglio: Path2D | null = null;
+    if (crescita < 1 && q.partenza) {
+      ritaglio = new Path2D();
+      const giro: P[] = [];
+      for (let i = 0; i < 48; i++) {
+        const a = (Math.PI * 2 * i) / 48;
+        giro.push(metriInSchermo(q.partenza.x + Math.cos(a) * crescita * RAGGIO_STRADE, q.partenza.y + Math.sin(a) * crescita * RAGGIO_STRADE, 0, s.camera, s.vista));
+      }
+      traccia(ritaglio, giro);
+    }
+    const largo = Math.max(16, ALONE * 2 * s.camera.zoom * 0.8);
+    // Il velo chiaro con il bordo dell'area; dentro l'area la città resta intera.
+    const v = this.foglio(ctx);
+    if (!v) return;
+    v.globalAlpha = notte ? 0.55 : 0.58;
+    v.fillStyle = notte ? '#101728' : '#f7f3ea';
+    v.fillRect(0, 0, s.vista.larghezza, s.vista.altezza);
+    v.globalAlpha = 1;
+    v.save();
+    if (ritaglio) v.clip(ritaglio);
+    v.strokeStyle = '#ffffff';
+    v.lineWidth = largo + 9;
+    v.stroke(tutte);
+    v.strokeStyle = VERDE;
+    v.lineWidth = largo + 5;
+    v.stroke(tutte);
+    v.globalCompositeOperation = 'destination-out';
+    v.lineWidth = largo;
+    v.stroke(tutte);
+    v.globalCompositeOperation = 'source-over';
+    v.strokeStyle = VERDE;
+    v.globalAlpha = notte ? 0.34 : 0.26;
+    v.stroke(tutte);
+    v.restore();
+    this.posa(ctx);
+    // Le strade sopra l'area: più scure quelle vicine.
+    ctx.save();
+    if (ritaglio) ctx.clip(ritaglio);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const linea = Math.min(4.5, Math.max(1.3, s.camera.zoom * 3.4));
+    const toni = ['#0b4f41', '#178068', '#3fa88d'];
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+    ctx.lineWidth = linea + 1.8;
+    ctx.stroke(tutte);
+    ctx.lineWidth = linea;
+    for (let i = percorsi.length - 1; i >= 0; i--) {
+      ctx.strokeStyle = toni[Math.min(i, 2)];
+      ctx.stroke(percorsi[i]);
+    }
+    ctx.restore();
+  }
+
+  private puntoPartenza(ctx: CanvasRenderingContext2D, s: StatoDisegno, m: Metri): void {
+    const p = metriInSchermo(m.x, m.y, 0, s.camera, s.vista);
+    ctx.save();
+    ctx.shadowColor = 'rgba(20, 15, 10, 0.4)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 2;
+    for (const [r, colore] of [[14, '#ffffff'], [11, '#221a15'], [8, '#ffffff'], [6, '#221a15']] as const) {
+      ctx.fillStyle = colore;
+      ctx.beginPath();
+      ctx.arc(p.px, p.py, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+    }
+    ctx.restore();
+  }
+
+  // --- servizi ---------------------------------------------------------------------
+
+  private servizi(ctx: CanvasRenderingContext2D, s: StatoDisegno, q: AreaQuindici): void {
+    if (q.servizi.length === 0) return;
+    const crescita = this.crescita();
+    const raggio = crescita * RAGGIO_STRADE;
+    const stretto = s.vista.larghezza < 720;
+    const lato = stretto ? 25 : 29;
+    // Nel quartiere scelto le icone compaiono quando la tessera si è posata.
+    const scelto = q.citta?.scelto ?? null;
+    const velo = scelto === null ? 1 : (this.gruppi.get(scelto)?.velo ?? 1);
+    // Chi starebbe sopra un altro ci si unisce: una tessera con più disegni e il numero.
+    const mucchi: { x: number; y: number; tutti: { id: IdServizio; colore: string }[]; scala: number }[] = [];
+    const partenza = q.partenza ? metriInSchermo(q.partenza.x, q.partenza.y, 0, s.camera, s.vista) : null;
+    const ordinati = [...q.servizi].sort((a, b) => Number(b.vicino ?? false) - Number(a.vicino ?? false));
+    for (const m of ordinati) {
+      const c = metriInSchermo(m.x, m.y, 0, s.camera, s.vista);
+      if (c.px < -20 || c.px > s.vista.larghezza + 20 || c.py < -20 || c.py > s.vista.altezza + 20) continue;
+      let scala = 1;
+      if (q.partenza && crescita < 1) {
+        const t = (raggio - Math.hypot(m.x - q.partenza.x, m.y - q.partenza.y)) / 170;
+        if (t <= 0) continue;
+        scala = t >= 1 ? 1 : 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2);
+      }
+      // La partenza resta scoperta: chi le sta sopra si scosta di quanto basta.
+      if (partenza && Math.hypot(c.px - partenza.px, c.py - partenza.py) < lato * 0.95) {
+        const a = Math.atan2(c.py - partenza.py || -1, c.px - partenza.px);
+        c.px = partenza.px + Math.cos(a) * lato * 1.05;
+        c.py = partenza.py + Math.sin(a) * lato * 1.05;
+      }
+      const vicino = mucchi.find((k) => Math.abs(k.x - c.px) < lato * 1.02 && Math.abs(k.y - c.py) < lato * 1.02);
+      if (vicino) {
+        vicino.tutti.push({ id: m.id, colore: m.colore });
+        vicino.scala = Math.max(vicino.scala, scala);
+      } else mucchi.push({ x: c.px, y: c.py, tutti: [{ id: m.id, colore: m.colore }], scala });
+    }
+    mucchi.sort((a, b) => a.y - b.y);
+    ctx.save();
+    ctx.globalAlpha = velo;
+    for (const k of mucchi) {
+      ctx.save();
+      ctx.translate(k.x, k.y);
+      ctx.scale(k.scala, k.scala);
+      const mezzo = lato / 2;
+      const tipi = [...new Map(k.tutti.map((t) => [t.id, t])).values()];
+      ctx.shadowColor = 'rgba(30, 20, 12, 0.35)';
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetY = 2;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(-mezzo, -mezzo, lato, lato, 7);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      if (tipi.length === 1) this.disegnino(ctx, tipi[0], 0, 0, lato - 3.5);
+      else {
+        const p = lato / 2 - 3;
+        tipi.slice(0, 4).forEach((t, i) => {
+          const riga = tipi.length === 2 ? 0 : i < 2 ? -1 : 1;
+          this.disegnino(ctx, t, (i % 2 ? 1 : -1) * (p / 2 + 0.6), riga * (p / 2 + 0.6), p);
+        });
+      }
+      if (k.tutti.length > 1) {
+        const testo = String(k.tutti.length);
+        ctx.font = `800 10.5px ${CARATTERE}`;
+        const l = Math.max(16, ctx.measureText(testo).width + 9);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.roundRect(mezzo - l / 2 - 2.5, -mezzo - 9.5, l + 3, 19, 9.5);
+        ctx.fill();
+        ctx.fillStyle = '#a8322a';
+        ctx.beginPath();
+        ctx.roundRect(mezzo - l / 2 - 1, -mezzo - 8, l, 16, 8);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(testo, mezzo - 1, -mezzo + 0.5);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  /** Un quadratino colorato con il disegno bianco del servizio. */
+  private disegnino(ctx: CanvasRenderingContext2D, t: { id: IdServizio; colore: string }, x: number, y: number, lato: number): void {
+    let forma = this.icone.get(t.id);
+    if (!forma) {
+      forma = new Path2D(ICONE_SERVIZI[t.id]);
+      this.icone.set(t.id, forma);
+    }
+    ctx.fillStyle = t.colore;
+    ctx.beginPath();
+    ctx.roundRect(x - lato / 2, y - lato / 2, lato, lato, lato * 0.22);
+    ctx.fill();
+    ctx.save();
+    const k = (lato * 0.72) / 24;
+    ctx.translate(x - 12 * k, y - 12 * k);
+    ctx.scale(k, k);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = lato < 15 ? 2.8 : 2.1;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke(forma);
+    ctx.restore();
+  }
+}
