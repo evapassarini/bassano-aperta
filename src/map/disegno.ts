@@ -21,6 +21,7 @@ import {
 import type { Fontana } from './animazioni';
 import type { Casetta } from './natale';
 import type { Citta, IdServizio } from '../quindici/rete';
+import { Plastico } from './plastico';
 import { DisegnoQuindici } from './quartieri';
 import {
   CONTROLLO_OMBRE_MS,
@@ -753,6 +754,7 @@ export class Disegnatore {
   constructor(scena: Scena, illustrazioni: Illustrazioni) {
     this.scena = scena;
     this.illustrazioni = illustrazioni;
+    this.quindici = new DisegnoQuindici(new Plastico(scena, illustrazioni));
     // Anche di giorno i disegni dei luoghi simbolo prendono il loro velo, fin dal primo fotogramma.
     illustrazioni.impostaTinta(this.P.illustrazioni);
     const el = scena.elementi;
@@ -1220,7 +1222,7 @@ export class Disegnatore {
 
     inPixel();
     // Le strade a 15 minuti stanno sotto segnaposto e nomi; partenza e servizi sopra.
-    this.quindici.sotto(ctx, s, this.luceAttiva === 'notte');
+    this.quindici.sotto(ctx, s, this.luceAttiva === 'notte', this.P);
     // Il filo del giro sta sotto segnaposto e nomi, i tondi con i numeri sopra.
     const tappe = this.tappeGiro(s);
     this.filoGiro(ctx, tappe);
@@ -1233,7 +1235,7 @@ export class Disegnatore {
   // --- 15 minuti a piedi -----------------------------------------------------------
 
   /** Blocchi dei quartieri, area raggiunta, servizi: vedi quartieri.ts. */
-  readonly quindici = new DisegnoQuindici();
+  readonly quindici: DisegnoQuindici;
 
   // --- giro ----------------------------------------------------------------------
 

@@ -58,6 +58,13 @@ export interface OpzioniQuindici {
   alInquadra?: (punti: Metri[], zoomMassimo?: number, alto?: number) => void;
 }
 
+/** Gli esagoni senza le punte a ovest e a est: così la città si vede più da vicino. */
+function cuore<T extends Metri>(esagoni: T[]): T[] {
+  const ordinati = [...esagoni].sort((a, b) => a.x - a.y - (b.x - b.y));
+  const via = Math.round(ordinati.length * 0.05);
+  return ordinati.slice(via, ordinati.length - via);
+}
+
 export interface SchedaQuindici {
   nodo: HTMLElement;
   titolo: HTMLElement;
@@ -319,7 +326,7 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
     if (!citta) return;
     scelto = null;
     opzioni.alCambio({ partenza: null, fasce: [], servizi: [], citta: { ...citta.blocchi, scelto } });
-    if (vola) opzioni.alInquadra?.(contorno(citta.blocchi.esagoni), undefined, 560);
+    if (vola) opzioni.alInquadra?.(contorno(cuore(citta.blocchi.esagoni)), undefined, 560);
     come.hidden = false;
     const { quota, zone, mancanze } = datoCitta(citta.tutti);
     const piu = el('ul', { class: 'quindici-mancano', role: 'list' });

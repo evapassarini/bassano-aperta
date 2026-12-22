@@ -743,6 +743,8 @@ export function creaUI(opzioni: OpzioniUI): UI {
       return { sinistra: 0, alto: basso - sotto >= STRISCIA_MINIMA ? sotto : 0, destra: larga, basso };
     }
     const destra = Math.max(0, finestra.offsetLeft);
+    // Con «15 minuti» aperto a sinistra resta solo il nome: la città prende tutto lo spazio.
+    if (finestra.dataset.quindici) return { sinistra: 0, alto: 0, destra, basso: alta };
     const fascia: AreaLibera = { sinistra: controlli.offsetLeft + controlli.offsetWidth, alto: 0, destra, basso: alta };
     const riquadro: AreaLibera = { sinistra: 0, alto: sotto, destra, basso: inBasso.offsetTop };
     const latoCorto = (a: AreaLibera): number => Math.min(a.destra - a.sinistra, a.basso - a.alto);

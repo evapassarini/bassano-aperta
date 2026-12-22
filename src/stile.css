@@ -3696,6 +3696,11 @@ button.meteo-breve:hover {
   }
 }
 
+/* Finché è aperta, strati e bottoni non servono: la città prende il loro posto. */
+:has(> .finestra[data-quindici]) > .controlli :is(.strati, .controlli-azioni) {
+  display: none;
+}
+
 /* «Bassano in 15 minuti» nella prima pagina: una riga sua, sotto «Luoghi» e il giro. */
 .controlli-azioni {
   flex-wrap: wrap;

@@ -8,6 +8,8 @@ import type { Metri } from '../types';
 import { ICONE_SERVIZI } from '../quindici/icone';
 import type { IdServizio } from '../quindici/rete';
 import type { AreaQuindici, StatoDisegno, TasselliCitta } from './disegno';
+import type { Palette } from './palette';
+import type { Plastico } from './plastico';
 import { metriInSchermo } from './proiezione';
 
 /** Quanto dura l'onda dei quartieri che salgono, dal centro ai bordi, in millisecondi. */
@@ -34,6 +36,7 @@ interface Prisma {
   sopra: P[];
   sotto: P[];
   terra: number;
+  alto: number;
   pe: number;
 }
 
@@ -73,6 +76,8 @@ export class DisegnoQuindici {
   private prismi: Prisma[] = [];
   private icone = new Map<IdServizio, Path2D>();
 
+  constructor(private readonly plastico: Plastico) {}
+
   /** L'esagono disegnato sotto un punto dello schermo: conta il blocco che si vede, non il terreno. */
   esagonoIn(x: number, y: number): TasselliCitta['esagoni'][number] | null {
     for (let i = this.prismi.length - 1; i >= 0; i--) {
@@ -87,7 +92,7 @@ export class DisegnoQuindici {
   }
 
   /** Sotto i segnaposto: velo, blocchi, area e strade. */
-  sotto(ctx: CanvasRenderingContext2D, s: StatoDisegno, notte: boolean): void {
+  sotto(ctx: CanvasRenderingContext2D, s: StatoDisegno, notte: boolean, P: Palette): void {
     const q = s.quindici ?? null;
     const ora = performance.now();
     this.anima = s.tempo !== undefined;
@@ -104,7 +109,7 @@ export class DisegnoQuindici {
     if (nuova && (nuova.x !== this.partenza?.x || nuova.y !== this.partenza?.y)) this.inizioStrade = ora;
     this.partenza = nuova;
     this.prismi = [];
-    if (c) this.blocchi(ctx, s, c, dt, notte);
+    if (c) this.blocchi(ctx, s, c, dt, notte, P);
     else if (q && q.fasce.length > 0) this.area(ctx, s, q, notte);
   }
 
@@ -146,8 +151,9 @@ export class DisegnoQuindici {
 
   // --- tutta la città ------------------------------------------------------------
 
-  private blocchi(ctx: CanvasRenderingContext2D, s: StatoDisegno, c: TasselliCitta, dt: number, notte: boolean): void {
+  private blocchi(ctx: CanvasRenderingContext2D, s: StatoDisegno, c: TasselliCitta, dt: number, notte: boolean, P: Palette): void {
     if (c.esagoni.length === 0) return;
+    this.plastico.prepara(ctx, c, P);
     const scelto = c.scelto ?? null;
     const sopraCursore = s.quartiereSopra ?? -1;
     const passo = this.anima ? 1 - Math.exp(-dt / 130) : 1;
@@ -187,7 +193,7 @@ export class DisegnoQuindici {
         const pe = 1 - Math.pow(1 - t, 3);
         const alto = q.sotto + (q.sopra - q.sotto) * pe;
         const punti = (z: number): P[] => VERTICI.map((v) => metriInSchermo(e.x + v.x * r, e.y + v.y * r, z, s.camera, s.vista));
-        return { e, g, sopra: punti(alto), sotto: punti(q.sotto), terra: metriInSchermo(e.x, e.y, 0, s.camera, s.vista).py, pe };
+        return { e, g, sopra: punti(alto), sotto: punti(q.sotto), terra: metriInSchermo(e.x, e.y, 0, s.camera, s.vista).py, alto, pe };
       })
       .filter((p) => p.sopra[0].px > -margine && p.sopra[0].px < s.vista.larghezza + margine && p.sotto[0].py > -margine && p.sopra[0].py < s.vista.altezza + margine)
       .sort((a, b) => a.terra - b.terra);
@@ -256,12 +262,18 @@ export class DisegnoQuindici {
       if (piano > 0.01) {
         ctx.globalAlpha = piano;
         const acceso = scelto === null && p.g === sopraCursore;
-        ctx.fillStyle = acceso ? tono(e.colore, 0.16) : e.colore;
+        // Il prato del plastico ha la tinta del quartiere, chiara: sopra ci stanno il verde vero,
+        // le strade e la Brenta.
+        ctx.fillStyle = tono(e.colore, notte ? (acceso ? -0.35 : -0.52) : acceso ? 0.3 : 0.5);
         ctx.beginPath();
         traccia(ctx, sopra);
         ctx.fill();
-        // La trama degli esagoni: appena più chiara del colore.
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+        const suolo = this.plastico.suolo(s, p.alto);
+        if (suolo) {
+          ctx.fillStyle = suolo;
+          ctx.fill();
+        }
+        ctx.strokeStyle = notte ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.4)';
         ctx.lineWidth = 0.8;
         ctx.stroke();
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
@@ -273,7 +285,22 @@ export class DisegnoQuindici {
           ctx.lineTo(sopra[k].px, sopra[k].py);
         }
         ctx.stroke();
+        // Le case spuntano quando il blocco è quasi arrivato in cima.
+        this.plastico.sopraEsagono(ctx, s, e, p.alto, P, Math.min(1, Math.max(0, (p.pe - 0.75) / 0.25)));
       }
+    }
+    ctx.globalAlpha = 1;
+    const alti = scelto === null ? 1 : 1 - veloDi(scelto);
+    if (alti > 0.01 && entrata >= 1) {
+      this.plastico.simboli(ctx, s, (x, y) => {
+        let vicino: Prisma | null = null;
+        let d = c.lato;
+        for (const p of prismi) {
+          const v = Math.hypot(p.e.x - x, p.e.y - y);
+          if (v < d) [d, vicino] = [v, p];
+        }
+        return vicino && (vicino as Prisma).pe > 0.95 ? (vicino as Prisma).alto : null;
+      }, alti);
     }
 
     // 4. Con un quartiere scelto: una tinta leggera e il contorno di tutti, lui per ultimo.
@@ -305,6 +332,7 @@ export class DisegnoQuindici {
         ctx.strokeStyle = tono(suoi[0].e.colore, -0.15);
         ctx.lineWidth = g === scelto ? 3 : 1.6;
         ctx.stroke(contorno);
+        if (g === scelto) this.plastico.quartiere(ctx, s, g, P, velo);
       }
     }
     ctx.restore();
@@ -318,9 +346,13 @@ export class DisegnoQuindici {
     const scelto = c.scelto ?? null;
     const sopraCursore = s.quartiereSopra ?? -1;
     const stretto = s.vista.larghezza < 720;
-    const m = stretto ? 10.5 : 12;
-    const alto = m * 1.9;
-    const occupati: { x: number; y: number; l: number }[] = [];
+    // Da lontano i cartellini sono piccoli, e su telefono c'è solo il nome: sotto si deve vedere
+    // la città. I numeri stanno nell'elenco e tornano avvicinandosi.
+    const lontano = s.camera.zoom < 0.2;
+    const soloNome = stretto && s.camera.zoom < 0.12;
+    const m = soloNome ? 9 : lontano ? 10.5 : 12;
+    const alto = m * (lontano ? 1.6 : 1.9);
+    const occupati: { x: number; y: number; l: number; a: number }[] = scelto === null ? [...this.plastico.riquadri] : [];
     ctx.save();
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
@@ -336,7 +368,7 @@ export class DisegnoQuindici {
       // Il nome del quartiere scelto è già nella scheda: sulla tessera lascia posto ai servizi.
       if (n.gruppo === scelto) continue;
       const acceso = n.gruppo === sopraCursore;
-      const media = scelto === null ? n.etichetta : '';
+      const media = scelto === null && !soloNome ? n.etichetta : '';
       ctx.font = `800 ${m}px ${CARATTERE}`;
       const lMedia = media ? ctx.measureText(media).width : 0;
       ctx.font = `600 ${m}px ${CARATTERE}`;
@@ -351,10 +383,10 @@ export class DisegnoQuindici {
             // Vicino al bordo dello schermo il cartellino resta dentro.
             const x = Math.min(Math.max(p.px - l / 2, 6), s.vista.larghezza - l - 6) + dx * alto;
             const y = p.py - alto / 2 + dy * alto;
-            const lontano = Math.hypot(dx * 0.6, dy);
-            if (lontano >= meglio || x < 4 || x + l > s.vista.larghezza - 4) continue;
-            if (occupati.some((o) => x < o.x + o.l + 3 && o.x < x + l + 3 && y < o.y + alto + 3 && o.y < y + alto + 3)) continue;
-            meglio = lontano;
+            const quanto = Math.hypot(dx * 0.6, dy);
+            if (quanto >= meglio || x < 4 || x + l > s.vista.larghezza - 4) continue;
+            if (occupati.some((o) => x < o.x + o.l + 3 && o.x < x + l + 3 && y < o.y + o.a + 3 && o.y < y + alto + 3)) continue;
+            meglio = quanto;
             esito = { x: Math.round(x), y: Math.round(y) };
           }
         }
@@ -370,13 +402,13 @@ export class DisegnoQuindici {
       }
       if (!posto) continue;
       const { x, y } = posto;
-      occupati.push({ x, y, l: largo });
+      occupati.push({ x, y, l: largo, a: alto });
       pronti.push(() => {
         ctx.globalAlpha = comparsa * (scelto !== null && !acceso ? 0.85 : 1);
         ctx.shadowColor = 'rgba(30, 22, 16, 0.26)';
-        ctx.shadowBlur = 9;
-        ctx.shadowOffsetY = 2;
-        ctx.fillStyle = acceso ? tono(n.colore, -0.12) : '#ffffff';
+        ctx.shadowBlur = lontano ? 5 : 9;
+        ctx.shadowOffsetY = lontano ? 1 : 2;
+        ctx.fillStyle = acceso ? tono(n.colore, -0.12) : lontano ? 'rgba(255, 255, 255, 0.92)' : '#ffffff';
         ctx.beginPath();
         ctx.roundRect(x, y, largo, alto, 6);
         ctx.fill();
