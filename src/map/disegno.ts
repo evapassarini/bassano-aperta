@@ -125,7 +125,7 @@ export interface AreaQuindici {
    */
   fasce: number[][][];
   /** I servizi raggiungibili, con il loro colore; `vicino` per il più vicino del suo tipo. */
-  servizi: (Metri & { id: IdServizio; colore: string; vicino?: boolean })[];
+  servizi: (Metri & { id: IdServizio; colore: string; vicino?: boolean; /** Il posto in DatiServizi.servizi. */ i: number })[];
   /** La vista «Tutta la città»: tasselli esagonali colorati e i quartieri. */
   citta?: TasselliCitta | null;
 }

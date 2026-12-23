@@ -36,7 +36,7 @@ export interface OpzioniMappa {
   strati: DatiStrati;
   landmark: Landmark[];
   /** `dove`: il punto del terreno toccato, in metri locali. */
-  alClic: (bersaglio: { storia?: string; punto?: Punto } | null, dove: Metri) => void;
+  alClic: (bersaglio: { storia?: string; punto?: Punto; servizi?: number[] } | null, dove: Metri) => void;
   /** Lampioni in metri locali [x0, y0, ...] (DatiLampioni.p). Senza, la notte è buia ma funziona. */
   lampioni?: number[];
   /** Le casette dei mercatini di Natale nelle piazze del centro. */
@@ -64,6 +64,10 @@ export interface Mappa {
   mostraGiro(tappe: LonLat[] | null, corrente?: number | null): void;
   /** «A 15 minuti a piedi»: colora le strade raggiungibili. Con null sparisce. */
   mostraQuindici(area: AreaQuindici | null): void;
+  /** Cerchia le icone dei servizi aperti nella scheda; null per nessuno. */
+  segnaServizi(indici: readonly number[] | null): void;
+  /** Se un punto è coperto dai pannelli o fuori dallo schermo, sposta la mappa quanto basta. */
+  tieniInVista(m: Metri, libera?: AreaLibera): void;
   /**
    * Cambia la luce della mappa. All'avvio vale 'giorno'; con la luce già attiva non fa nulla.
    * Sul canvas resta scritto l'attributo data-luce, per chi vuole intonare la pagina.
@@ -784,12 +788,15 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
         const citta = quindici?.citta;
         if (citta) {
           // Sui quartieri di «15 minuti»: quello sotto il cursore si alza e accende il cartellino.
-          const g = disegnatore.quindici.esagonoIn(p.x, p.y, camera, vista)?.gruppo ?? -1;
+          const servizio = disegnatore.quindici.serviziIn(p.x, p.y, 2) !== null;
+          const g = servizio ? -1 : (disegnatore.quindici.esagonoIn(p.x, p.y, camera, vista)?.gruppo ?? -1);
           if (g !== quartiereSopra) {
             quartiereSopra = g;
             richiedi();
           }
-          canvas.style.cursor = g >= 0 ? 'pointer' : 'grab';
+          canvas.style.cursor = g >= 0 || servizio ? 'pointer' : 'grab';
+        } else if (quindici) {
+          canvas.style.cursor = disegnatore.quindici.serviziIn(p.x, p.y, 2) ? 'pointer' : 'grab';
         } else {
           if (quartiereSopra !== -1) quartiereSopra = -1;
           aggiornaSopra(sotto(p.x, p.y, 2));
@@ -850,11 +857,19 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     pizzico = null;
     trascinando = false;
     if (eraClic) {
+      // Sull'icona di un servizio si apre quel servizio; il resto della mappa sceglie un punto.
+      const servizi = quindici ? disegnatore.quindici.serviziIn(p.x, p.y, tocco ? 12 : 3) : null;
+      if (servizi) {
+        clicNelVuoto = null;
+        alClic({ servizi }, schermoInMetri(p.x, p.y, camera, vista));
+        canvas.style.cursor = tocco ? 'grab' : 'pointer';
+        return;
+      }
       // Sui blocchi alti vale il quartiere che si vede, non il terreno che c'è dietro.
       const blocco = quindici?.citta && (quindici.citta.scelto ?? null) === null ? disegnatore.quindici.esagonoIn(p.x, p.y, camera, vista) : null;
       const dove = blocco ? { x: blocco.x, y: blocco.y } : schermoInMetri(p.x, p.y, camera, vista);
-      // Sul tabellone dei quartieri i segnaposto non si vedono: un clic tocca solo il quartiere.
-      const colpito = quindici?.citta ? null : sotto(p.x, p.y, tocco ? 10 : 3);
+      // Con «15 minuti» aperto i segnaposto dei luoghi non si vedono: non si possono premere.
+      const colpito = quindici ? null : sotto(p.x, p.y, tocco ? 10 : 3);
       if (!colpito) {
         const adesso = performance.now();
         const prima = clicNelVuoto;
@@ -878,13 +893,19 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
         alClic(punto.storia !== undefined ? { storia: punto.storia } : { punto }, dove);
       }
     }
-    if (e.pointerType === 'mouse') aggiornaSopra(sotto(p.x, p.y, 2));
+    if (e.pointerType === 'mouse' && !quindici) aggiornaSopra(sotto(p.x, p.y, 2));
     else canvas.style.cursor = 'grab';
     pianificaHash();
   };
 
   const esce = (): void => {
-    if (puntatori.size === 0) aggiornaSopra(null);
+    if (puntatori.size > 0) return;
+    // Fuori dalla mappa nessun quartiere resta alzato.
+    if (quartiereSopra !== -1) {
+      quartiereSopra = -1;
+      richiedi();
+    }
+    aggiornaSopra(null);
   };
 
   // --- rotella ----------------------------------------------------------------
@@ -1089,6 +1110,22 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       // Chiusa la vista dei quartieri, che sta molto lontana, si torna dove si era prima.
       if (primaCitta && !area) vola(cameraPrima ?? camera);
       richiedi();
+    },
+    segnaServizi(indici) {
+      if (!vivo) return;
+      disegnatore.quindici.aperti = new Set(indici ?? []);
+      richiedi();
+    },
+    tieniInVista(m, libera) {
+      if (!vivo) return;
+      const da = volo ? volo.a : camera;
+      const a = libera ?? { sinistra: 0, alto: 0, destra: vista.larghezza, basso: vista.altezza };
+      const q = metriInSchermo(m.x, m.y, 0, da, vista);
+      const bordo = Math.min(48, (a.destra - a.sinistra) / 4, (a.basso - a.alto) / 4);
+      const px = Math.min(a.destra - bordo, Math.max(a.sinistra + bordo, q.px));
+      const py = Math.min(a.basso - bordo, Math.max(a.alto + bordo, q.py));
+      if (Math.abs(px - q.px) < 1 && Math.abs(py - q.py) < 1) return;
+      vola(cameraConPuntoSotto(m, da.zoom, vista, px, py), 420);
     },
     mostraAvvisi(punti) {
       if (!vivo) return;
