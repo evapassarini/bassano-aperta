@@ -117,9 +117,12 @@ export class DisegnoQuindici {
   sopra(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
     const q = s.quindici;
     if (!q) return;
+    // Con un quartiere scelto i nomi degli altri stanno sotto le icone, non sopra.
+    const scelto = q.citta != null && (q.citta.scelto ?? null) !== null;
+    if (q.citta && scelto) this.nomi(ctx, s, q.citta);
     this.servizi(ctx, s, q);
     if (q.partenza) this.puntoPartenza(ctx, s, q.partenza);
-    if (q.citta) this.nomi(ctx, s, q.citta);
+    if (q.citta && !scelto) this.nomi(ctx, s, q.citta);
   }
 
   /** Una tela a parte, grande come la mappa e già pulita. */
@@ -527,7 +530,7 @@ export class DisegnoQuindici {
     const crescita = this.crescita();
     const raggio = crescita * RAGGIO_STRADE;
     const stretto = s.vista.larghezza < 720;
-    const lato = stretto ? 25 : 29;
+    const lato = stretto ? 18 : 29;
     // Nel quartiere scelto le icone compaiono quando la tessera si è posata.
     const scelto = q.citta?.scelto ?? null;
     const velo = scelto === null ? 1 : (this.gruppi.get(scelto)?.velo ?? 1);
@@ -570,12 +573,12 @@ export class DisegnoQuindici {
       ctx.shadowOffsetY = 2;
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.roundRect(-mezzo, -mezzo, lato, lato, 7);
+      ctx.roundRect(-mezzo, -mezzo, lato, lato, lato * 0.24);
       ctx.fill();
       ctx.shadowColor = 'transparent';
-      if (tipi.length === 1) this.disegnino(ctx, tipi[0], 0, 0, lato - 3.5);
+      if (tipi.length === 1) this.disegnino(ctx, tipi[0], 0, 0, lato - (stretto ? 2.5 : 3.5));
       else {
-        const p = lato / 2 - 3;
+        const p = lato / 2 - (stretto ? 1.6 : 3);
         tipi.slice(0, 4).forEach((t, i) => {
           const riga = tipi.length === 2 ? 0 : i < 2 ? -1 : 1;
           this.disegnino(ctx, t, (i % 2 ? 1 : -1) * (p / 2 + 0.6), riga * (p / 2 + 0.6), p);
@@ -583,6 +586,11 @@ export class DisegnoQuindici {
       }
       if (k.tutti.length > 1) {
         const testo = String(k.tutti.length);
+        if (stretto) {
+          ctx.translate(mezzo, -mezzo);
+          ctx.scale(0.76, 0.76);
+          ctx.translate(-mezzo, mezzo);
+        }
         ctx.font = `800 10.5px ${CARATTERE}`;
         const l = Math.max(16, ctx.measureText(testo).width + 9);
         ctx.fillStyle = '#ffffff';

@@ -61,7 +61,8 @@ export interface OpzioniQuindici {
 /** Gli esagoni senza le punte a ovest e a est: così la città si vede più da vicino. */
 function cuore<T extends Metri>(esagoni: T[]): T[] {
   const ordinati = [...esagoni].sort((a, b) => a.x - a.y - (b.x - b.y));
-  const via = Math.round(ordinati.length * 0.05);
+  // Su telefono la mappa è stretta e alta: si taglia un poco di più, il resto si trascina.
+  const via = Math.round(ordinati.length * (window.innerWidth < 720 ? 0.13 : 0.05));
   return ordinati.slice(via, ordinati.length - via);
 }
 
@@ -98,6 +99,7 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
   const come = el('p', { class: 'scheda-nota quindici-come' }, TESTI_QUINDICI.come);
   const scegliVista = (v: 'punto' | 'citta'): void => {
     vista = v;
+    nodo.dataset.vista = v;
     bottonePunto.setAttribute('aria-pressed', String(v === 'punto'));
     bottoneCitta.setAttribute('aria-pressed', String(v === 'citta'));
     come.textContent = v === 'punto' ? TESTI_QUINDICI.come : TESTI_QUINDICI.citta;
@@ -129,7 +131,7 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
 
   const nodo = el(
     'article',
-    { class: 'scheda quindici', 'aria-labelledby': idTitolo },
+    { class: 'scheda quindici', 'aria-labelledby': idTitolo, 'data-vista': 'punto' },
     titolo,
     el('div', { class: 'quindici-viste', role: 'group', 'aria-label': 'Vista' }, bottonePunto, bottoneCitta),
     come,
@@ -390,7 +392,7 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
       opzioni.alInquadra?.(contorno(suoi), 0.8);
     }
     come.hidden = true;
-    const indietro = el('button', { type: 'button', class: 'bottone quindici-indietro' }, icona('indietro', 16), 'Vista d’insieme');
+    const indietro = el('button', { type: 'button', class: 'bottone quindici-indietro' }, icona('indietro', 16), el('span', {}, 'Vista d’insieme'));
     indietro.addEventListener('click', () => vistaDInsieme(true));
     const centro = citta.blocchi.nomi.find((n) => n.gruppo === g);
     const daQui = el('button', { type: 'button', class: 'bottone bottone-pieno' }, '15 minuti dal centro');
@@ -427,10 +429,14 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
       );
     }
     risultato.replaceChildren(
-      indietro,
-      el('p', { class: 'quindici-occhiello' }, 'Quartiere'),
-      el('h3', { class: 'quindici-quartiere-nome' }, riga.nome),
-      dato(conVirgola(riga.media), `servizi su ${CATEGORIE_SERVIZI.length}, in media, a ${MINUTI} minuti a piedi`),
+      el(
+        'div',
+        { class: 'quindici-testa' },
+        indietro,
+        el('p', { class: 'quindici-occhiello' }, 'Quartiere'),
+        el('h3', { class: 'quindici-quartiere-nome' }, riga.nome),
+        dato(conVirgola(riga.media), `servizi su ${CATEGORIE_SERVIZI.length}, in media, a ${MINUTI} minuti a piedi`),
+      ),
       el('p', { class: 'quindici-azioni' }, daQui),
       el('h3', { class: 'quindici-sottotitolo' }, 'Dentro il quartiere'),
       griglia,

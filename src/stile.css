@@ -1070,7 +1070,8 @@ button.meteo-breve:hover {
   margin-right: auto;
 }
 
-.finestra-maniglia {
+.finestra-maniglia,
+.finestra-alza {
   display: none;
 }
 
@@ -3688,11 +3689,233 @@ button.meteo-breve:hover {
 /* Su telefono il foglio di «A 15 minuti a piedi» resta basso: sopra c'è la mappa da toccare. */
 @media (max-width: 719px) {
   .finestra[data-quindici] {
-    height: min(46dvh, 26rem);
+    height: 72dvh;
+    max-height: 72dvh;
+  }
+
+  .finestra[data-quindici='basso'] {
+    height: calc(10.4rem + env(safe-area-inset-bottom, 0px));
+    touch-action: none;
+  }
+
+  /* Prima di scegliere il punto si legge tutta l'istruzione. */
+  .finestra[data-quindici='basso']:has(.quindici[data-vista='punto'] .quindici-come:not([hidden])) {
+    height: calc(14.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .finestra[data-quindici='basso'] .finestra-corpo {
+    overflow: hidden;
+  }
+
+  .finestra[data-quindici] .finestra-barra {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 52px;
+    background: var(--foglio);
+    border-radius: 14px 14px 0 0;
+    touch-action: none;
+  }
+
+  .finestra[data-quindici] .finestra-alza {
+    display: grid;
+  }
+
+  .finestra-alza .icona {
+    transform: rotate(-90deg);
+  }
+
+  .finestra[data-quindici='alto'] .finestra-alza .icona {
+    transform: rotate(90deg);
+  }
+
+  .finestra[data-quindici] .finestra-corpo {
+    margin-top: 52px;
+    padding-inline: 14px;
+  }
+
+  /* Il titolo sta nella barra, a sinistra delle due icone. */
+  .quindici .scheda-nome {
+    position: absolute;
+    z-index: 2;
+    top: 17px;
+    left: 16px;
+    margin: 0;
+    font-size: 1.125rem;
+    pointer-events: none;
+  }
+
+  .quindici {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.875rem;
+  }
+
+  .quindici-viste {
+    margin-top: 0;
+    padding: 3px;
+    border-radius: 10px;
+  }
+
+  .quindici-vista {
+    min-height: 38px;
+    padding: 4px 10px;
+    font-size: 0.875rem;
+  }
+
+  .quindici .scheda-nota,
+  .quindici .scheda-sotto {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  .quindici-azioni {
+    order: 1;
+    margin-top: 10px;
+  }
+
+  .quindici .bottone {
+    font-size: 0.875rem;
+  }
+
+  .quindici-metodo {
+    order: 2;
+    margin-top: 16px;
+  }
+
+  .finestra[data-quindici='basso'] .quindici-azioni {
+    order: 0;
+  }
+
+  .finestra[data-quindici='basso'] .quindici[data-vista='punto'] .quindici-azioni {
+    order: -1;
+  }
+
+  .finestra[data-quindici='basso'] .quindici[data-vista='punto'] .quindici-viste {
+    order: -2;
+  }
+
+  .finestra[data-quindici='basso'] .quindici[data-vista='citta'] .quindici-come {
+    display: none;
+  }
+
+  /* Numero e frase sulla stessa riga. */
+  .quindici-dato {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
   }
 
   .quindici-dato-numero {
-    font-size: 2.75rem;
+    flex: none;
+    font-size: 1.875rem;
+  }
+
+  .quindici-dato-frase {
+    margin-top: 0;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+  }
+
+  /* Il quartiere: freccia per tornare, nome, numero. */
+  .quindici-testa {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 10px;
+    margin-top: 8px;
+  }
+
+  .quindici-indietro {
+    grid-row: 1 / 3;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+  }
+
+  .quindici-indietro span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .quindici-occhiello {
+    display: none;
+  }
+
+  .quindici-quartiere-nome {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+
+  .quindici-testa .quindici-dato {
+    gap: 6px;
+    margin-top: 2px;
+  }
+
+  .quindici-testa .quindici-dato-numero {
+    font-size: 1.125rem;
+  }
+
+  .quindici-sottotitolo {
+    margin-top: 16px;
+    font-size: 0.9375rem;
+  }
+
+  .quindici-riquadro {
+    margin-top: 12px;
+    padding: 10px 12px 12px;
+  }
+
+  .quindici-tessera {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+  }
+
+  .quindici-tessera svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .quindici-manca-quota {
+    margin-top: 4px;
+    font-size: 1rem;
+  }
+
+  .quindici-manca-nome,
+  .quindici-voce-sotto,
+  .quindici-casella-nome,
+  .quindici-posto,
+  .quindici-altri {
+    font-size: 0.8125rem;
+  }
+
+  .quindici-voce {
+    gap: 10px;
+    padding: 9px 0;
+  }
+
+  .quindici-colore {
+    width: 15px;
+    height: 13px;
+    margin-top: 3px;
+  }
+
+  .quindici-media,
+  .quindici-casella-numero {
+    font-size: 0.9375rem;
+  }
+
+  .quindici-griglia {
+    gap: 8px 14px;
   }
 }
 

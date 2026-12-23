@@ -549,6 +549,8 @@ export function creaUI(opzioni: OpzioniUI): UI {
   // In testa alla barra c'è il posto del giro: «Tappa 3 di 10» su una tappa, «Torna al giro»
   // sulle altre finestre aperte mentre il giro è in corso. Fuori dal giro resta vuoto.
   const finestraGiro = el('div', { class: 'finestra-giro' });
+  // Solo per «15 minuti» su telefono: la scheda parte bassa e questa freccia la alza.
+  const finestraAlza = el('button', { type: 'button', class: 'bottone-tondo finestra-alza', 'aria-expanded': 'false', 'aria-label': 'Mostra tutti i dati' }, icona('avanti', 20));
   const finestra = el(
     'section',
     { class: 'finestra', role: 'dialog', 'aria-modal': 'false', hidden: true },
@@ -557,10 +559,61 @@ export function creaUI(opzioni: OpzioniUI): UI {
       { class: 'finestra-barra' },
       finestraGiro,
       el('span', { class: 'finestra-maniglia', 'aria-hidden': 'true' }),
+      finestraAlza,
       finestraChiudi,
     ),
     finestraCorpo,
   );
+
+  const alzaFoglio = (alto: boolean): void => {
+    if (!finestra.dataset.quindici) return;
+    finestra.dataset.quindici = alto ? 'alto' : 'basso';
+    finestraAlza.setAttribute('aria-expanded', String(alto));
+    finestraAlza.setAttribute('aria-label', alto ? 'Torna alla mappa' : 'Mostra tutti i dati');
+    if (!alto) finestraCorpo.scrollTop = 0;
+  };
+  finestraAlza.addEventListener('click', () => alzaFoglio(finestra.dataset.quindici !== 'alto'));
+  // La scheda si tira anche con il dito: da bassa in qualunque punto, da alta dalla barra.
+  let tiro: { id: number; y: number; altezza: number; mosso: boolean } | null = null;
+  finestra.addEventListener('pointerdown', (e) => {
+    const stato = finestra.dataset.quindici;
+    if (!stato || finestra.offsetWidth < radice.clientWidth - 1) return;
+    if (stato === 'alto' && finestraCorpo.contains(e.target as Node)) return;
+    tiro = { id: e.pointerId, y: e.clientY, altezza: finestra.offsetHeight, mosso: false };
+  });
+  finestra.addEventListener('pointermove', (e) => {
+    if (!tiro || e.pointerId !== tiro.id) return;
+    const dy = e.clientY - tiro.y;
+    if (!tiro.mosso) {
+      if (Math.abs(dy) < 8) return;
+      tiro.mosso = true;
+      finestra.setPointerCapture(e.pointerId);
+    }
+    finestra.style.setProperty('height', `${Math.max(90, Math.min(radice.clientHeight * 0.8, tiro.altezza - dy))}px`);
+  });
+  const fineTiro = (e: PointerEvent): void => {
+    if (!tiro || e.pointerId !== tiro.id) return;
+    const dy = e.clientY - tiro.y;
+    const mosso = tiro.mosso;
+    tiro = null;
+    if (!mosso) return;
+    finestra.style.removeProperty('height');
+    if (e.type === 'pointerup' && Math.abs(dy) > 24) alzaFoglio(dy < 0);
+    // Il tocco che chiude il gesto non deve premere un bottone.
+    const ferma = (c: Event): void => {
+      c.stopPropagation();
+      c.preventDefault();
+    };
+    finestra.addEventListener('click', ferma, { capture: true, once: true });
+    setTimeout(() => finestra.removeEventListener('click', ferma, { capture: true }), 60);
+  };
+  finestra.addEventListener('pointerup', fineTiro);
+  finestra.addEventListener('pointercancel', fineTiro);
+  // Con la tastiera: se si arriva su qualcosa che la scheda bassa nasconde, la scheda si alza.
+  finestraCorpo.addEventListener('focusin', (e) => {
+    if (finestra.dataset.quindici !== 'basso' || finestra.offsetWidth < radice.clientWidth - 1) return;
+    if ((e.target as HTMLElement).getBoundingClientRect().top > radice.getBoundingClientRect().bottom - 24) alzaFoglio(true);
+  });
 
   let raccontoAperto: Racconto | null = null;
   let giocoAperto: { distruggi(): void } | null = null;
@@ -664,11 +717,19 @@ export function creaUI(opzioni: OpzioniUI): UI {
     const q = opzioni.quindici;
     if (!q) return;
     chiudiElenco(false);
-    const scheda = creaSchedaQuindici({ ...q, alInquadra: (punti, zoom, alto) => q.alInquadra(punti, areaLibera(), zoom, alto) });
+    const scheda = creaSchedaQuindici({
+      ...q,
+      alInquadra: (punti, zoom, alto) => {
+        // La mappa sta per muoversi: la scheda si abbassa, così si vede dove va.
+        alzaFoglio(false);
+        q.alInquadra(punti, areaLibera(), zoom, alto);
+      },
+    });
     mostraFinestra('punto', scheda.nodo, scheda.titolo, `Chiudi: ${NOME_QUINDICI}`);
     quindiciAperto = scheda;
     // Su telefono il foglio resta basso: sopra si vede la mappa da toccare.
-    finestra.dataset.quindici = 'si';
+    finestra.dataset.quindici = 'basso';
+    alzaFoglio(false);
     radice.dispatchEvent(new CustomEvent('ba:punto', { detail: { id: 'quindici' } }));
     if (citta) scheda.vediCitta();
   }
