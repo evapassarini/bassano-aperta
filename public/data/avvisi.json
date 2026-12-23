@@ -1,5 +1,5 @@
 {
-  "generato": "2026-12-23T13:53:22.161Z",
+  "generato": "2026-12-23T23:00:07.351Z",
   "fonti": [
     {
       "nome": "CCISS Viaggiare Informati",
@@ -13,6 +13,23 @@
     }
   ],
   "avvisi": [
+    {
+      "tipo": "evento",
+      "strada": "SP71 (VI) Rameston",
+      "testo": "Senso unico alternato causa lavori dalle 08:30 del 11 alle 16:30 del 22 gennaio 2027 tra Incrocio SP95 - Xausa e Incrocio Vallonara",
+      "quando": "2026-12-23T19:45:00.000Z",
+      "fonte": "CCISS Viaggiare Informati",
+      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
+      "attivo": true,
+      "inizio": {
+        "lon": 11.59861,
+        "lat": 45.78468
+      },
+      "fine": {
+        "lon": 11.64527,
+        "lat": 45.76197
+      }
+    },
     {
       "tipo": "evento",
       "strada": "SP72 (VI) Fratellanza",
