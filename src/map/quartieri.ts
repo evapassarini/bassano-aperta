@@ -11,7 +11,7 @@ import type { AreaQuindici, StatoDisegno, TasselliCitta } from './disegno';
 import type { Palette } from './palette';
 import type { Plastico } from './plastico';
 import { postoFoto } from './foto';
-import { metriInSchermo, type Camera, type Vista } from './proiezione';
+import { metriInIso, metriInSchermo, type Camera, type Vista } from './proiezione';
 
 /** Quanto dura l'onda dei quartieri che salgono, dal centro ai bordi, in millisecondi. */
 const DURATA_ENTRATA = 1200;
@@ -29,7 +29,12 @@ const ALONE = 55;
 const VERDE = '#0f6b58';
 const CARATTERE = '"Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif';
 
+/** Di quanto si alza il quartiere sotto il cursore, in metri. */
+const ALZATA_CURSORE = 110;
+
 type P = { px: number; py: number };
+/** Un ritaglio della foto e il suo posto lì dentro, in pixel CSS. */
+interface Pezzo { tela: HTMLCanvasElement; x: number; y: number; l: number; h: number }
 interface Gruppo { sopra: number; sotto: number; velo: number }
 interface Prisma {
   e: TasselliCitta['esagoni'][number];
@@ -49,6 +54,9 @@ function tono(hex: string, quanto: number): string {
   const f = (c: number): number => Math.round(quanto >= 0 ? c + (255 - c) * quanto : c * (1 + quanto));
   return `rgb(${f((n >> 16) & 255)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`;
 }
+
+/** Quanti pixel sullo schermo fa una quota in metri. */
+const quotaInPixel = (metri: number, zoom: number): number => -metriInIso(0, 0, metri).sy * zoom;
 
 /** Senza `chiudi` per le forme solo riempite, che si chiudono da sé: con tanti esagoni costa molto meno. */
 function traccia(ctx: CanvasRenderingContext2D | Path2D, punti: P[], chiudi = true): void {
@@ -77,9 +85,14 @@ export class DisegnoQuindici {
   private prismi: Prisma[] = [];
   private icone = new Map<IdServizio, Path2D>();
   /** Da dove è stata fatta l'ultima foto: lì valgono le posizioni di `prismi`. */
-  private ripresa: { camera: Camera; vista: Vista } | null = null;
-  /** Il quartiere acceso sotto il cursore, già ritagliato da quelli che gli stanno davanti. */
-  private luce: { tela: HTMLCanvasElement; g: number } | null = null;
+  private ripresa: { camera: Camera; vista: Vista; tela: HTMLCanvasElement } | null = null;
+  /** I quartieri che si stanno alzando o abbassando sotto il cursore: quanto (0-1) e il loro pezzo di foto. */
+  private alzati = new Map<number, { h: number; pezzo: Pezzo | null }>();
+  private ultimaAlzata = 0;
+  /** Dove stanno sullo schermo le icone dei servizi disegnate per ultime. */
+  private posti: { x: number; y: number; mezzo: number; indici: number[] }[] = [];
+  /** I servizi aperti nella scheda: la loro icona è cerchiata. */
+  aperti: ReadonlySet<number> = new Set();
   /** Da 0 a 1 mentre la foto nuova prende il posto della vecchia: icone e nomi la seguono. */
   comparsa = 1;
   /** true dall'ingresso dei blocchi finché la foto con la città non li ha coperti. */
@@ -116,8 +129,8 @@ export class DisegnoQuindici {
     this.partenza = nuova;
     this.anima = false;
     this.prismi = [];
-    this.luce = null;
-    this.ripresa = { camera: s.camera, vista: s.vista };
+    for (const a of this.alzati.values()) a.pezzo = null;
+    this.ripresa = { camera: s.camera, vista: s.vista, tela: ctx.canvas };
     if (c) this.blocchi(ctx, s, c, notte, P, false);
     else if (q) this.area(ctx, s, q, notte);
   }
@@ -127,7 +140,9 @@ export class DisegnoQuindici {
     this.citta = false;
     this.partenza = null;
     this.ripresa = null;
-    this.luce = null;
+    this.alzati.clear();
+    this.posti = [];
+    this.aperti = new Set();
     this.prismi = [];
   }
 
@@ -167,45 +182,104 @@ export class DisegnoQuindici {
     this.inMoto = false;
     // Con un quartiere scelto i nomi degli altri stanno sotto le icone, non sopra.
     const scelto = q.citta != null && (q.citta.scelto ?? null) !== null;
-    if (q.citta && !scelto) this.accendi(ctx, s);
+    this.posti = [];
+    if (q.citta && !scelto) this.alza(ctx, s);
+    else this.alzati.clear();
     if (q.citta && scelto) this.nomi(ctx, s, q.citta);
     this.servizi(ctx, s, q);
     if (q.partenza) this.puntoPartenza(ctx, s, q.partenza);
     if (q.citta && !scelto) this.nomi(ctx, s, q.citta);
   }
 
-  /** Il quartiere sotto il cursore si schiarisce. */
-  private accendi(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
-    const g = s.quartiereSopra ?? -1;
-    if (g < 0 || !this.ripresa || this.comparsa < 1) return;
-    const { vista } = this.ripresa;
-    if (this.luce?.g !== g) {
-      const tela = this.luce?.tela ?? document.createElement('canvas');
-      tela.width = Math.ceil(vista.larghezza);
-      tela.height = Math.ceil(vista.altezza);
-      const v = tela.getContext('2d');
-      if (!v) return;
-      // Dal fondo verso chi guarda: i blocchi degli altri cancellano quello che coprono.
-      for (const p of this.prismi) {
-        const forma = new Path2D();
-        traccia(forma, p.sopra);
-        const my = (p.sopra[0].py + p.sopra[3].py) / 2;
-        for (const i of p.e.bordi) {
-          const k = (i + 1) % 6;
-          if ((p.sopra[i].py + p.sopra[k].py) / 2 > my) traccia(forma, [p.sopra[i], p.sopra[k], p.sotto[k], p.sotto[i]]);
-        }
-        const suo = p.g === g;
-        v.globalCompositeOperation = suo ? 'source-over' : 'destination-out';
-        v.fillStyle = '#ffffff';
-        v.fill(forma, 'nonzero');
-      }
-      this.luce = { tela, g };
-    }
+  /**
+   * Il quartiere sotto il cursore si alza un poco, e quando il cursore se ne va torna giù. È il suo
+   * pezzo di foto spostato in su: sotto restano i fianchi della foto, che così sembrano allungarsi.
+   */
+  private alza(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    if (!this.ripresa || this.comparsa < 1) return;
+    const sopra = s.quartiereSopra ?? -1;
+    if (sopra >= 0 && !this.alzati.has(sopra)) this.alzati.set(sopra, { h: 0, pezzo: null });
+    if (this.alzati.size === 0) return;
+    const ora = performance.now();
+    const passo = this.anima ? 1 - Math.exp(-Math.min(50, ora - this.ultimaAlzata) / 80) : 1;
+    this.ultimaAlzata = ora;
     const f = postoFoto(this.ripresa, s.camera, s.vista);
     ctx.save();
-    ctx.globalAlpha = 0.26;
-    ctx.drawImage(this.luce.tela, f.x, f.y, this.luce.tela.width * f.scala, this.luce.tela.height * f.scala);
+    for (const [g, a] of this.alzati) {
+      const voluto = g === sopra ? 1 : 0;
+      a.h += (voluto - a.h) * passo;
+      if (Math.abs(voluto - a.h) < 0.02) a.h = voluto;
+      else this.inMoto = true;
+      if (a.h === 0) {
+        if (voluto === 0) this.alzati.delete(g);
+        continue;
+      }
+      a.pezzo ??= this.ritaglia(g);
+      if (!a.pezzo) continue;
+      const { tela, x, y, l, h } = a.pezzo;
+      const su = quotaInPixel(ALZATA_CURSORE * a.h, s.camera.zoom);
+      const dove = [f.x + x * f.scala, f.y + y * f.scala - su, l * f.scala, h * f.scala] as const;
+      ctx.drawImage(tela, ...dove);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.1 * a.h;
+      ctx.drawImage(tela, ...dove);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+    }
     ctx.restore();
+  }
+
+  /** La parte che si vede di un quartiere, ritagliata dalla foto. */
+  private ritaglia(g: number): Pezzo | null {
+    const r = this.ripresa;
+    if (!r) return null;
+    const suoi = this.prismi.filter((p) => p.g === g);
+    if (suoi.length === 0) return null;
+    const punti = suoi.flatMap((p) => [...p.sopra, ...p.sotto]);
+    const x = Math.max(0, Math.floor(Math.min(...punti.map((q) => q.px)) - 1));
+    const y = Math.max(0, Math.floor(Math.min(...punti.map((q) => q.py)) - 1));
+    const l = Math.min(r.vista.larghezza, Math.ceil(Math.max(...punti.map((q) => q.px)) + 1)) - x;
+    const h = Math.min(r.vista.altezza, Math.ceil(Math.max(...punti.map((q) => q.py)) + 1)) - y;
+    if (l < 2 || h < 2) return null;
+    const k = r.tela.width / r.vista.larghezza;
+    const tela = document.createElement('canvas');
+    tela.width = Math.round(l * k);
+    tela.height = Math.round(h * k);
+    const v = tela.getContext('2d');
+    if (!v) return null;
+    v.setTransform(k, 0, 0, k, -x * k, -y * k);
+    // Dal fondo verso chi guarda: i blocchi degli altri cancellano quello che coprono.
+    for (const p of this.prismi) {
+      const forma = new Path2D();
+      traccia(forma, p.sopra);
+      const my = (p.sopra[0].py + p.sopra[3].py) / 2;
+      for (const i of p.e.bordi) {
+        const j = (i + 1) % 6;
+        if ((p.sopra[i].py + p.sopra[j].py) / 2 > my) traccia(forma, [p.sopra[i], p.sopra[j], p.sotto[j], p.sotto[i]]);
+      }
+      v.globalCompositeOperation = p.g === g ? 'source-over' : 'destination-out';
+      v.fill(forma, 'nonzero');
+      if (p.g === g) v.stroke(forma);
+    }
+    v.globalCompositeOperation = 'source-in';
+    v.setTransform(1, 0, 0, 1, 0, 0);
+    v.drawImage(r.tela, -Math.round(x * k), -Math.round(y * k));
+    return { tela, x, y, l, h };
+  }
+
+  /** I servizi sotto un punto dello schermo (indici in `DatiServizi.servizi`), oppure null. */
+  serviziIn(x: number, y: number, agio: number): number[] | null {
+    let meglio: number[] | null = null;
+    let d = Infinity;
+    for (const k of this.posti) {
+      const fuori = Math.max(Math.abs(k.x - x), Math.abs(k.y - y)) - k.mezzo;
+      const v = Math.hypot(k.x - x, k.y - y);
+      if (fuori <= agio && v < d) {
+        d = v;
+        meglio = k.indici;
+      }
+    }
+    return meglio;
   }
 
   /** Una tela a parte, grande come la mappa e già pulita. */
@@ -444,7 +518,7 @@ export class DisegnoQuindici {
     const elenco = [...c.nomi].sort((a, b) => peso(b.gruppo) - peso(a.gruppo) || altezza(b.gruppo) - altezza(a.gruppo));
     const pronti: (() => void)[] = [];
     for (const n of elenco) {
-      const z = this.gruppi.get(n.gruppo)?.sopra ?? 0;
+      const z = (this.gruppi.get(n.gruppo)?.sopra ?? 0) + ALZATA_CURSORE * (this.alzati.get(n.gruppo)?.h ?? 0);
       const p = metriInSchermo(n.x, n.y, z, s.camera, s.vista);
       if (p.px < -90 || p.px > s.vista.larghezza + 90 || p.py < -20 || p.py > s.vista.altezza + 20) continue;
       // Il nome del quartiere scelto è già nella scheda: sulla tessera lascia posto ai servizi.
@@ -600,7 +674,7 @@ export class DisegnoQuindici {
     // Le icone compaiono insieme alla foto nuova.
     const velo = this.comparsa;
     // Chi starebbe sopra un altro ci si unisce: una tessera con più disegni e il numero.
-    const mucchi: { x: number; y: number; tutti: { id: IdServizio; colore: string }[]; scala: number }[] = [];
+    const mucchi: { x: number; y: number; tutti: { id: IdServizio; colore: string }[]; indici: number[]; scala: number }[] = [];
     const partenza = q.partenza ? metriInSchermo(q.partenza.x, q.partenza.y, 0, s.camera, s.vista) : null;
     const ordinati = [...q.servizi].sort((a, b) => Number(b.vicino ?? false) - Number(a.vicino ?? false));
     for (const m of ordinati) {
@@ -621,17 +695,28 @@ export class DisegnoQuindici {
       const vicino = mucchi.find((k) => Math.abs(k.x - c.px) < lato * 1.02 && Math.abs(k.y - c.py) < lato * 1.02);
       if (vicino) {
         vicino.tutti.push({ id: m.id, colore: m.colore });
+        vicino.indici.push(m.i);
         vicino.scala = Math.max(vicino.scala, scala);
-      } else mucchi.push({ x: c.px, y: c.py, tutti: [{ id: m.id, colore: m.colore }], scala });
+      } else mucchi.push({ x: c.px, y: c.py, tutti: [{ id: m.id, colore: m.colore }], indici: [m.i], scala });
     }
-    mucchi.sort((a, b) => a.y - b.y);
+    const aperto = (k: { indici: number[] }): boolean => k.indici.some((i) => this.aperti.has(i));
+    // L'icona aperta nella scheda si disegna per ultima, più grande e cerchiata.
+    mucchi.sort((a, b) => Number(aperto(a)) - Number(aperto(b)) || a.y - b.y);
+    this.posti = velo < 0.5 ? [] : mucchi.map((k) => ({ x: k.x, y: k.y, mezzo: lato / 2, indici: k.indici }));
     ctx.save();
     ctx.globalAlpha = velo;
     for (const k of mucchi) {
       ctx.save();
       ctx.translate(k.x, k.y);
-      ctx.scale(k.scala, k.scala);
+      const suo = aperto(k);
+      ctx.scale(k.scala * (suo ? 1.3 : 1), k.scala * (suo ? 1.3 : 1));
       const mezzo = lato / 2;
+      if (suo) {
+        ctx.fillStyle = '#221a15';
+        ctx.beginPath();
+        ctx.roundRect(-mezzo - 3, -mezzo - 3, lato + 6, lato + 6, lato * 0.24 + 3);
+        ctx.fill();
+      }
       const tipi = [...new Map(k.tutti.map((t) => [t.id, t])).values()];
       ctx.shadowColor = 'rgba(30, 20, 12, 0.35)';
       ctx.shadowBlur = 6;

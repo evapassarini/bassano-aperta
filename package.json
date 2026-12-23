@@ -17,6 +17,7 @@
     "dati:ufficiali": "node scripts/dati-ufficiali.mjs",
     "dati:quartieri": "node scripts/dati-quartieri.mjs",
     "dati:servizi": "node scripts/dati-servizi.mjs",
+    "dati:dettagli": "node scripts/dati-dettagli.mjs",
     "dati:stazioni": "node scripts/dati-stazioni.mjs",
     "illustrazioni": "node scripts/landmark/genera.mjs"
   },

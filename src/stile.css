@@ -3552,9 +3552,99 @@ button.meteo-breve:hover {
 .quindici-posto {
   display: flex;
   gap: 10px;
-  padding: 2px 0;
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   font-size: 0.9375rem;
   line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.quindici-posto:hover .quindici-posto-nome,
+.quindici-posto:focus-visible .quindici-posto-nome {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Un servizio aperto: nome, linee, che cosa si può fare. Il resto della scheda aspetta. */
+.quindici[data-servizio] :is(.quindici-viste, .quindici-come, .quindici-stato, .quindici-azioni, .quindici-metodo) {
+  display: none;
+}
+
+.quindici-servizio-nome {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  margin-top: 16px;
+}
+
+.quindici-servizio-nome .quindici-quartiere-nome {
+  margin-top: 0;
+  font-size: 1.5rem;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+
+.quindici-servizio-nome .quindici-voce-sotto {
+  margin-top: 4px;
+}
+
+.quindici[data-servizio] .quindici-testa > .quindici-quartiere-nome {
+  margin-top: 16px;
+  font-size: 1.375rem;
+  outline: none;
+}
+
+.quindici-servizio-via {
+  margin-top: 14px;
+  color: var(--inchiostro);
+}
+
+.quindici-linee {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quindici-linea {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 0;
+  line-height: 1.4;
+}
+
+.quindici-linea-numero {
+  flex: none;
+  min-width: 3.4em;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #4a5563;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.quindici-servizio-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.quindici-servizio-azioni a.bottone {
+  color: var(--inchiostro);
+  text-decoration: none;
+}
+
+.quindici-servizio-azioni a.bottone-pieno {
+  color: #fff;
 }
 
 .quindici-minuti {
@@ -3703,8 +3793,39 @@ button.meteo-breve:hover {
     height: calc(14.25rem + env(safe-area-inset-bottom, 0px));
   }
 
+  /* Un servizio aperto: abbastanza alta da leggerlo, con la mappa ancora in vista. */
+  .finestra[data-quindici='basso']:has(.quindici[data-servizio]) {
+    height: min(44dvh, 19rem);
+  }
+
   .finestra[data-quindici='basso'] .finestra-corpo {
     overflow: hidden;
+  }
+
+  .quindici[data-servizio] .quindici-testa {
+    margin-top: 0;
+  }
+
+  .quindici-servizio-nome,
+  .quindici[data-servizio] .quindici-testa > .quindici-quartiere-nome {
+    margin-top: 0;
+  }
+
+  .quindici-servizio-nome .quindici-quartiere-nome,
+  .quindici[data-servizio] .quindici-testa > .quindici-quartiere-nome {
+    font-size: 1.125rem;
+  }
+
+  .quindici-servizio-via {
+    margin-top: 10px;
+  }
+
+  .quindici-linea {
+    padding: 4px 0;
+  }
+
+  .quindici-servizio-azioni {
+    margin-top: 12px;
   }
 
   .finestra[data-quindici] .finestra-barra {

@@ -4,6 +4,7 @@ import './stile.css';
 import { creaMappa } from './map/index';
 import { segnalinoInVista } from './map/nuvole';
 import { lonLatInMetri, riquadroInMetri } from './map/proiezione';
+import type { DatiDettagli } from './quindici/dettagli';
 import type { DatiQuartieri, DatiServizi } from './quindici/rete';
 import { RIQUADRO } from './types';
 import type { DatiBase, DatiLampioni, DatiStrati, Landmark, LonLat, Punto, Storia } from './types';
@@ -156,7 +157,7 @@ async function avvia(): Promise<void> {
       natale: conNatale(),
       alClic: (bersaglio, dove) => {
         // Con «A 15 minuti a piedi» aperto, ogni tocco sceglie da dove partire.
-        if (ui.toccoQuindici(dove)) return;
+        if (ui.toccoQuindici(dove, bersaglio?.servizi)) return;
         if (!bersaglio) return;
         if (bersaglio.storia && conosciute.has(bersaglio.storia)) ui.apriStoria(bersaglio.storia);
         else if (bersaglio.punto) ui.apriPunto(bersaglio.punto);
@@ -192,6 +193,9 @@ async function avvia(): Promise<void> {
         inMetri: (lon, lat) => lonLatInMetri({ lon, lat }),
         alCambio: (area) => mappa.mostraQuindici(area),
         alInquadra: (punti, libera, zoomMassimo, alto) => mappa.inquadra(punti, libera, zoomMassimo, alto),
+        alServizi: (indici) => mappa.segnaServizi(indici),
+        alMostra: (m, libera) => mappa.tieniInVista(m, libera),
+        caricaDettagli: () => scarica<DatiDettagli>('data/servizi-dettagli.json', 'i dettagli dei servizi'),
         caricaQuartieri: () => scarica<DatiQuartieri>('data/quartieri.json', 'i quartieri'),
       },
       radice,

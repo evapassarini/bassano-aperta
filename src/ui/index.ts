@@ -74,7 +74,7 @@ export interface OpzioniUI {
    */
   gioco?: { dati: DatiGioco; memoria?: MemoriaGioco | null; posizione?: PosizioneGioco | null };
   /** «A 15 minuti a piedi». Senza, la voce non c'è. `alVaiA` lo aggiunge l'interfaccia. */
-  quindici?: Omit<OpzioniQuindici, 'alInquadra'> & { alInquadra: (punti: Metri[], libera?: AreaLibera, zoomMassimo?: number, alto?: number) => void };
+  quindici?: Omit<OpzioniQuindici, 'alInquadra' | 'alMostra' | 'strada'> & { alMostra?: (m: Metri, libera?: AreaLibera) => void; alInquadra: (punti: Metri[], libera?: AreaLibera, zoomMassimo?: number, alto?: number) => void };
 }
 
 export interface UI {
@@ -90,7 +90,7 @@ export interface UI {
   /** Apre «A 15 minuti a piedi». */
   apriQuindici(citta?: boolean): void;
   /** Con la scheda «A 15 minuti a piedi» aperta, un tocco sulla mappa sceglie la partenza: true se l'ha preso. */
-  toccoQuindici(m: Metri): boolean;
+  toccoQuindici(m: Metri, servizi?: readonly number[]): boolean;
   chiudi(): void;
   /**
    * Ferma ciò che l'interfaccia tiene acceso fuori da `radice`: il controllo dell'ora di
@@ -724,6 +724,15 @@ export function creaUI(opzioni: OpzioniUI): UI {
         alzaFoglio(false);
         q.alInquadra(punti, areaLibera(), zoom, alto);
       },
+      alMostra: (m) => {
+        alzaFoglio(false);
+        q.alMostra?.(m, areaLibera());
+      },
+      // Solo la destinazione: da dove si parte lo chiede Google Maps, se si vuole.
+      strada: (m) => {
+        const { lat, lon } = metriInLonLat(m);
+        return `https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(6)},${lon.toFixed(6)}&travelmode=walking`;
+      },
     });
     mostraFinestra('punto', scheda.nodo, scheda.titolo, `Chiudi: ${NOME_QUINDICI}`);
     quindiciAperto = scheda;
@@ -948,9 +957,10 @@ export function creaUI(opzioni: OpzioniUI): UI {
     document.removeEventListener('pointerdown', fuoriDallaLuce);
   };
 
-  const toccoQuindici = (m: Metri): boolean => {
+  const toccoQuindici = (m: Metri, servizi?: readonly number[]): boolean => {
     if (!quindiciAperto || !finestraAperta()) return false;
-    quindiciAperto.parti(m);
+    if (servizi) quindiciAperto.apriServizi(servizi);
+    else quindiciAperto.parti(m);
     return true;
   };
 

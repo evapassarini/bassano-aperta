@@ -83,7 +83,7 @@ const CATEGORIE = [
 
 const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
-async function chiediOverpass(nome, interrogazione) {
+export async function chiediOverpass(nome, interrogazione) {
   if (CACHE) {
     try {
       const dati = JSON.parse(await readFile(join(CACHE, `${nome}.json`), 'utf8'));
