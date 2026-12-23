@@ -86,16 +86,28 @@ export class Plastico {
     this.pezzi.clear();
     this.edifici.clear();
     const { esagoni, lato } = c;
+    // Gli esagoni in caselle larghe un lato: per ogni casa se ne guardano pochi, non tutti.
+    const caselle = new Map<string, number[]>();
+    esagoni.forEach((e, k) => {
+      const chiave = `${Math.floor(e.x / lato)}|${Math.floor(e.y / lato)}`;
+      const elenco = caselle.get(chiave);
+      if (elenco) elenco.push(k);
+      else caselle.set(chiave, [k]);
+    });
     const vicino = (x: number, y: number): { i: number; d: number } => {
       let i = -1;
       let d = lato * 1.01;
-      for (let k = 0; k < esagoni.length; k++) {
-        const e = esagoni[k];
-        if (Math.abs(e.x - x) > d) continue;
-        const v = Math.hypot(e.x - x, e.y - y);
-        if (v < d) {
-          d = v;
-          i = k;
+      const cx = Math.floor(x / lato);
+      const cy = Math.floor(y / lato);
+      for (let a = cx - 2; a <= cx + 2; a++) {
+        for (let b = cy - 2; b <= cy + 2; b++) {
+          for (const k of caselle.get(`${a}|${b}`) ?? []) {
+            const v = Math.hypot(esagoni[k].x - x, esagoni[k].y - y);
+            if (v < d) {
+              d = v;
+              i = k;
+            }
+          }
         }
       }
       return { i, d };
@@ -223,14 +235,14 @@ export class Plastico {
     return this.motivo;
   }
 
-  /** Case e alberi di un esagono, alla sua quota; `crescita` da 0 a 1 mentre spuntano. */
-  sopraEsagono(ctx: CanvasRenderingContext2D, s: StatoDisegno, e: { x: number; y: number }, quota: number, P: Palette, crescita: number): void {
+  /** Case e alberi di un esagono, alla sua quota. */
+  sopraEsagono(ctx: CanvasRenderingContext2D, s: StatoDisegno, e: { x: number; y: number }, quota: number, P: Palette): void {
     const elenco = this.pezzi.get(`${e.x},${e.y}`);
-    if (!elenco || crescita <= 0.02) return;
+    if (!elenco) return;
     const z = s.camera.zoom;
     const c = metriInIso(s.camera.x, s.camera.y);
     const lontano = z < ZOOM_LONTANO;
-    const scala = (lontano ? 1.45 : 1) * z * crescita;
+    const scala = (lontano ? 1.45 : 1) * z;
     for (const p of elenco) {
       if (lontano && p.rango === 1) continue;
       const q = metriInIso(p.x, p.y, quota);
