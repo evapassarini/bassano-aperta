@@ -49,7 +49,7 @@ export function creaAriaBreve(opzioni: OpzioniAriaBreve = {}): HTMLElement {
       nodo.removeAttribute('aria-busy');
       const r = riassuntoAria(dati, adesso());
       if (!r) {
-        mancante('Aria: nessuna misura nella fotografia');
+        mancante('Aria: nessuna misura disponibile');
         return;
       }
       const numero = el(

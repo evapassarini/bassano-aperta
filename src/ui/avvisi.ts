@@ -20,7 +20,7 @@ import type { Scheda } from './scheda';
 
 export const NOTA_AVVISI = 'Sono avvisi pubblicati dagli enti, non il traffico in tempo reale.';
 export const FOTOGRAFIA_VECCHIA =
-  'Attenzione: questa fotografia non è recente. Per la situazione di adesso guarda i siti delle fonti.';
+  'Attenzione: questi dati non sono recenti. Per la situazione di adesso guarda i siti delle fonti.';
 
 function voceAvviso(a: Avviso): HTMLElement {
   return el(
@@ -84,7 +84,7 @@ function mostraAvvisi(stato: HTMLElement, dati: DatiAvvisi): string {
     );
   }
   stato.replaceChildren(...soli(
-    el('p', { class: 'avvisi-fotografia' }, `Fotografia del ${formattaDataOraLunga(dati.generato)}.`),
+    el('p', { class: 'avvisi-fotografia' }, `Dati aggiornati al ${formattaDataOraLunga(dati.generato)}.`),
     quadro.vecchia
       ? el(
           'p',
@@ -99,19 +99,19 @@ function mostraAvvisi(stato: HTMLElement, dati: DatiAvvisi): string {
       ? el('p', { class: 'lettura-avviso' }, `${quadro.nascosti} `, linkEsterno('https://www.cciss.it/web/cciss/situazione-della-viabilita', 'Guarda la mappa del CCISS'))
       : null,
     ...quadro.mancanti.map((f) =>
-      el('p', { class: 'lettura-avviso' }, `In questa fotografia mancano ${f.cosa}: non siamo riusciti a leggere ${f.breve}. `, linkEsterno(f.url, `Guarda sul sito di ${f.breve}`)),
+      el('p', { class: 'lettura-avviso' }, `In questi dati mancano ${f.cosa}: non siamo riusciti a leggere ${f.breve}. `, linkEsterno(f.url, `Guarda sul sito di ${f.breve}`)),
     ),
     eventi.length + ordinanze.length === 0 ? el('p', { class: 'avvisi-vuoto' }, quadro.vuoto) : null,
     gruppoAvvisi(
       'Eventi sulle strade',
       eventi.every((a) => a.attivo === true)
-        ? 'Eventi che CCISS Viaggiare Informati segnalava nella zona di Bassano quando è stata fatta la fotografia. Alcuni possono essere lavori programmati: il testo dice quando. La data è quella di pubblicazione.'
+        ? 'Eventi che CCISS Viaggiare Informati segnalava nella zona di Bassano quando abbiamo scaricato i dati. Alcuni possono essere lavori programmati: il testo dice quando. La data è quella di pubblicazione.'
         : 'Eventi segnalati da CCISS Viaggiare Informati nelle ultime 24 ore.',
       eventi,
     ),
     gruppoAvvisi(
       'Ordinanze degli ultimi mesi',
-      'Ordinanze pubblicate da Vi.abilità negli ultimi 120 giorni, fino al giorno della fotografia, per le strade provinciali. La data è quella di pubblicazione: alcuni lavori possono essere già finiti.',
+      'Ordinanze pubblicate da Vi.abilità negli ultimi 120 giorni, fino al giorno in cui abbiamo scaricato i dati, per le strade provinciali. La data è quella di pubblicazione: alcuni lavori possono essere già finiti.',
       ordinanze,
     ),
     fonti.childElementCount > 0 ? el('p', { class: 'avvisi-fonti-titolo' }, 'Fonti:') : null,
@@ -151,14 +151,14 @@ export function creaSchedaAvvisi(): Scheda {
       },
       () => {
         stato.removeAttribute('aria-busy');
-        annuncio.textContent = 'La fotografia degli avvisi non è disponibile.';
+        annuncio.textContent = 'Gli avvisi non sono disponibili.';
         const riprova = el('button', { type: 'button', class: 'bottone bottone-piccolo' }, 'Riprova');
         riprova.addEventListener('click', carica);
         stato.replaceChildren(
           el(
             'p',
             { class: 'adesso-errore' },
-            'La fotografia degli avvisi non è disponibile. Puoi leggerli sui siti di CCISS e di Vi.abilità.',
+            'Gli avvisi non sono disponibili. Puoi leggerli sui siti di CCISS e di Vi.abilità.',
           ),
           el(
             'p',
@@ -181,7 +181,7 @@ export function creaSchedaAvvisi(): Scheda {
       'p',
       { class: 'scheda-tipo' },
       segnoStrato('mobilita', 14),
-      el('span', null, `Dati e servizi · strato ${NOME_STRATO.mobilita}`),
+      el('span', null, `Dati e servizi · ${NOME_STRATO.mobilita}`),
     ),
     titolo,
     el('p', { class: 'scheda-nota' }, NOTA_AVVISI),

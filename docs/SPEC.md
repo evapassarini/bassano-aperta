@@ -260,7 +260,7 @@ soglie, con le fonti nel commento.
     originale; nel campo `licenza` si scrive "Non dichiarata: citazione breve con link alla
     fonte".
   - In `fonti` ci sono solo le fonti di cui la fotografia contiene i dati: l'interfaccia non
-    dà per scontato che siano due, e se ne manca una lo dice («In questa fotografia mancano
+    dà per scontato che siano due, e se ne manca una lo dice («In questi dati mancano
     ...») con il link al sito. Se il file manca, la scheda lo dice e dà il link ai due siti.
   - Se Vi.abilità non risponde lo script tiene le ordinanze della fotografia precedente ancora
     dentro i 120 giorni; se non risponde CCISS gli eventi vecchi non si conservano. In tutti e
@@ -272,7 +272,7 @@ soglie, con le fonti nel commento.
     scarta e resta il file di prima. Se una delle due fonti rifiuta le richieste dai server di
     GitHub, la fotografia non si aggiorna e il lavoro resta rosso.
   - Se non ci sono avvisi, la scheda scrive «Nella
-    fotografia del ... non ci sono avvisi per la zona di Bassano». Se la fotografia ha più di 24
+    dati del ... non ci sono avvisi per la zona di Bassano». Se la fotografia ha più di 24
     ore lo dice e rimanda ai siti delle fonti. Le ordinanze pubblicate da più di 120 giorni
     rispetto al momento della lettura non si mostrano.
   - Dai testi si tolgono l'intestazione di protocollo, le sigle e i nomi di chi ha scritto
@@ -586,7 +586,7 @@ riservato al gruppo è una sola variabile CSS, `--gruppo-basso` (11.75rem, 188 p
 normale): la usano la colonna in alto, lo zoom quando va sopra il gruppo e l'aiuto dei tasti. Lo
 spazio resta riservato anche quando la riga del meteo è nascosta, così nulla si sposta quando
 arriva. Se i dati non bastano per il giudizio il riquadro resta
-com'era: «Aria · ARPAV» e sotto il valore. La data della fotografia («foto del ...») compare se la fotografia ha
+com'era: «Aria · ARPAV» e sotto il valore. La data della fotografia («dati del ...») compare se la fotografia ha
 più di 3 giorni oppure se la misura non ha una data propria. Una data di un altro anno porta
 anche l'anno. L'attribuzione per intero («Fonte: ARPAV,
 dati non validati», e con il giudizio anche «Giudizio calcolato da questo sito ... Non è il

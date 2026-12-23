@@ -35,7 +35,7 @@ const ATTRIBUZIONE = 'Fonte: ARPAV, dati non validati';
 export const NOTA_BRENTA_BASE =
   "Il livello è misurato dall'idrometro ARPAV «Brenta a Barzizza», circa 1 km a monte del Ponte Vecchio: non è il livello sotto il ponte. I dati non sono validati.";
 export const NOTA_ARIA_BASE =
-  "Le misure vengono dalla centralina ARPAV di Bassano. Non sono in diretta: è una fotografia scaricata di tanto in tanto.";
+  "Le misure vengono dalla centralina ARPAV di Bassano. Non sono in diretta: le scarichiamo più volte al giorno.";
 
 function intestazione(titolo: string, dettaglio?: string): HTMLElement {
   return el(
@@ -259,14 +259,14 @@ export function riquadroTreni(): HTMLElement {
       },
       () => {
         stato.removeAttribute('aria-busy');
-        annuncio.textContent = 'In questo momento non riusciamo a leggere i treni.';
+        annuncio.textContent = 'In questo momento non riusciamo a leggere gli orari dei treni.';
         const riprova = el('button', { type: 'button', class: 'bottone bottone-piccolo' }, 'Riprova');
         riprova.addEventListener('click', carica);
         stato.replaceChildren(
           el(
             'p',
             { class: 'adesso-errore' },
-            'In questo momento non riusciamo a leggere i treni. Puoi controllare orari e ritardi sui canali di Trenitalia.',
+            'In questo momento non riusciamo a leggere gli orari dei treni. Puoi controllare orari e ritardi sui canali di Trenitalia.',
           ),
           riprova,
         );
@@ -406,10 +406,10 @@ function mostraAria(stato: HTMLElement, dove: HTMLElement, fonte: HTMLElement, d
   const quandoFoto = el(
     'p',
     { class: 'lettura-quando' },
-    `Fotografia scaricata il ${formattaDataOraLunga(dati.generato)}: non è un dato in diretta. Giorno e ora di ogni misura sono quelli scritti da ARPAV, che non indica il fuso orario.`,
+    `Dati scaricati il ${formattaDataOraLunga(dati.generato)}: non sono in diretta. Giorno e ora di ogni misura sono quelli scritti da ARPAV, che non indica il fuso orario.`,
   );
   if (dati.misure.length === 0) {
-    stato.replaceChildren(el('p', { class: 'adesso-errore' }, 'La fotografia non contiene misure.'), quandoFoto);
+    stato.replaceChildren(el('p', { class: 'adesso-errore' }, 'Nei dati scaricati non ci sono misure.'), quandoFoto);
   } else {
     const elenco = el('dl', { class: 'misure' });
     for (const m of dati.misure) {
@@ -465,7 +465,7 @@ export function riquadroAria(nota: string, adesso: () => Date = () => new Date()
           el(
             'p',
             { class: 'adesso-errore' },
-            "In questo momento la fotografia della qualità dell'aria non è disponibile.",
+            "In questo momento i dati sulla qualità dell'aria non sono disponibili.",
           ),
           riprova,
         );

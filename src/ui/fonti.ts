@@ -33,7 +33,7 @@ export interface FinestraFonti {
  * tiene la più recente. `quando` dice in quale momento parte la richiesta.
  */
 function comeArrivaLaFotografia(quando: string): string {
-  return `Più volte al giorno uno script prova a rifare questa fotografia e la salva nel repository pubblico del progetto su GitHub (GitHub a volte ritarda o salta un giro). ${quando} il tuo browser chiede questa fotografia a GitHub (raw.githubusercontent.com) e alla copia pubblicata con il sito, e mostra la più recente delle due. Come qualunque server, GitHub riceve l'indirizzo IP di chi visita. Se GitHub non risponde entro pochi secondi, si usa la copia del sito, che può essere più vecchia.`;
+  return `Più volte al giorno un programma scarica questi dati e li salva nell'archivio pubblico del progetto su GitHub (a volte GitHub ritarda o salta un aggiornamento). ${quando} il tuo browser chiede questi dati a GitHub (raw.githubusercontent.com) e alla copia pubblicata con il sito, e mostra la più recente delle due. Come qualunque server, GitHub riceve l'indirizzo IP di chi visita. Se GitHub non risponde entro pochi secondi, si usa la copia del sito, che può essere più vecchia.`;
 }
 
 function voce(titolo: string, ...corpo: (Node | string | null)[]): HTMLElement {
@@ -237,7 +237,7 @@ export function creaFonti(opzioni: OpzioniFonti): FinestraFonti {
       'ul',
       { class: 'fonti-date' },
       el('li', null, 'Nessuna delle due fonti dichiara una licenza: riportiamo solo citazioni brevi, ognuna con il link alla pagina della fonte.'),
-      el('li', null, 'Non è il traffico in tempo reale: è una fotografia scaricata di tanto in tanto. Code e velocità di adesso non le mostriamo, perché nessun ente le pubblica per Bassano con una licenza aperta: nella scheda degli avvisi, il riquadro «Traffico adesso» porta ai siti dove vederle.'),
+      el('li', null, 'Non è il traffico in tempo reale: sono dati scaricati più volte al giorno. Code e velocità di adesso non le mostriamo, perché nessun ente le pubblica per Bassano con una licenza aperta: nella scheda degli avvisi, il riquadro «Traffico adesso» porta ai siti dove vederle.'),
       el('li', null, comeArrivaLaFotografia('Appena apri il sito')),
     ),
   );
@@ -262,7 +262,7 @@ export function creaFonti(opzioni: OpzioniFonti): FinestraFonti {
   const quindici = voce(
     'A 15 minuti a piedi',
     'Strade, sentieri, medici, ospedale, negozi di alimentari, parchi, fermate e uffici postali vengono da OpenStreetMap, licenza ODbL. Le farmacie vengono dall\'elenco del Ministero della Salute, le scuole dall\'anagrafe del Ministero dell\'Istruzione e del Merito, licenza IODL 2.0; la posizione delle scuole si trova dall\'indirizzo con Nominatim di OpenStreetMap. Il percorso a piedi si calcola sul tuo telefono lungo le strade, a 4,8 km/h o 3,6 km/h con il passo lento, come fa Roma Quartieri.',
-    'Nella vista «Tutta la città» la città è divisa in esagoni di 170 metri di lato: per ognuno si cammina 15 minuti dal centro e si contano i tipi di servizio raggiunti. I nomi e i confini dei quartieri sono ricavati chiedendo a Nominatim di OpenStreetMap il quartiere di una griglia di punti, quindi seguono i bordi degli esagoni e sono approssimati.',
+    'Nella vista «Tutta la città» la città è divisa in esagoni di 170 metri di lato: dal centro di ognuno si calcola fin dove si arriva a piedi in 15 minuti e si contano i tipi di servizio raggiunti. I nomi dei quartieri vengono da OpenStreetMap. I confini seguono i bordi degli esagoni, quindi sono approssimati.',
     'Non tiene conto di salite, attraversamenti difficili e orari di apertura. Medici e negozi che mancano su OpenStreetMap mancano anche qui. Gli studi e le farmacie intestati a una persona compaiono senza il nome della persona.',
     'Se tocchi «Parti da dove sei» il sito chiede la posizione al browser: resta sul telefono, non viene salvata e non viene mandata a un server.',
   );
@@ -333,7 +333,7 @@ export function creaFonti(opzioni: OpzioniFonti): FinestraFonti {
       },
       () => {
         ariaChiesta = false;
-        ariaQuando.textContent = "Qualità dell'aria: la fotografia non è disponibile in questo momento.";
+        ariaQuando.textContent = "Qualità dell'aria: i dati non sono disponibili in questo momento.";
       },
     );
   };

@@ -56,11 +56,11 @@ const OFFRE_TIPO: Partial<Record<TipoPunto, string>> = {
   stazione: 'prossimi treni',
 };
 
-/** Seconda riga di una voce dell'elenco «Luoghi»: "Stazione, prossimi treni · strato Mobilità". */
+/** Seconda riga di una voce dell'elenco «Luoghi»: "Stazione, prossimi treni · Mobilità". */
 export function sottoPunto(punto: Pick<Punto, 'tipo' | 'strato'>): string {
   const offre = OFFRE_TIPO[punto.tipo];
   const tipo = etichettaTipo(punto.tipo);
-  return `${offre ? `${tipo}, ${offre}` : tipo} · strato ${NOME_STRATO[punto.strato] ?? punto.strato}`;
+  return `${offre ? `${tipo}, ${offre}` : tipo} · ${NOME_STRATO[punto.strato] ?? punto.strato}`;
 }
 
 /** Quanti altri punti della mappa mostrare al massimo tra i risultati di una ricerca. */
@@ -268,7 +268,7 @@ export function riassuntoAria(dati: Pick<DatiAria, 'generato' | 'misure'>, adess
     valore: formattaMisura(misura.valore),
     unita: typeof misura.unita === 'string' ? misura.unita : '',
     quando,
-    fotoVecchia: vecchia ? `foto del ${formattaDataBreve(dati.generato, adesso)}` : null,
+    fotoVecchia: vecchia ? `dati del ${formattaDataBreve(dati.generato, adesso)}` : null,
   };
 }
 
@@ -756,7 +756,7 @@ export function tabelloneTreni(lettura: LetturaTreni, adesso: Date, massimo = MA
 // ---------------------------------------------------------------------------
 
 export const NOME_AVVISI = 'Avvisi sulla viabilità';
-export const SOTTO_AVVISI = 'Chiusure e lavori sulle strade attorno a Bassano · strato Mobilità';
+export const SOTTO_AVVISI = 'Chiusure e lavori sulle strade attorno a Bassano · Mobilità';
 const PAROLE_AVVISI = `${NOME_AVVISI} ${SOTTO_AVVISI} traffico adesso diretta tempo reale ordinanze ordinanza code coda incidenti incidente chiusure chiusura cantieri cantiere`;
 
 /** true se la voce «Avvisi sulla viabilità» va mostrata nell'elenco per questa ricerca. */
@@ -907,13 +907,13 @@ export function quadroAvvisi(dati: Pick<DatiAvvisi, 'generato' | 'fonti' | 'avvi
     eventiNascosti === 0
       ? ''
       : eventiNascosti === 1
-        ? "C'è 1 evento sulle strade che non mostriamo: la fotografia ha più di 24 ore e non sappiamo se vale ancora."
-        : `Ci sono ${eventiNascosti} eventi sulle strade che non mostriamo: la fotografia ha più di 24 ore e non sappiamo se valgono ancora.`;
+        ? "C'è 1 evento sulle strade che non mostriamo: i nostri dati hanno più di 24 ore e non sappiamo se vale ancora."
+        : `Ci sono ${eventiNascosti} eventi sulle strade che non mostriamo: i nostri dati hanno più di 24 ore e non sappiamo se valgono ancora.`;
   // Se la fotografia contiene eventi che non mostriamo, non si può dire che non ci sono avvisi.
   const vuoto =
     eventiNascosti > 0
-      ? `Nella fotografia del ${data} non ci sono avvisi che possiamo ancora mostrare.`
-      : `Nella fotografia del ${data} non ci sono avvisi per la zona di Bassano.`;
+      ? `Nei dati del ${data} non ci sono avvisi che possiamo ancora mostrare.`
+      : `Nei dati del ${data} non ci sono avvisi per la zona di Bassano.`;
   return {
     eventi: scelti.eventi,
     ordinanze,
@@ -921,7 +921,7 @@ export function quadroAvvisi(dati: Pick<DatiAvvisi, 'generato' | 'fonti' | 'avvi
     eventiNascosti,
     nascosti,
     mancanti: FONTI_AVVISI.filter((f) => !nomi.has(f.nome)),
-    riassunto: [quanti === 0 ? vuoto : `${quanti === 1 ? '1 avviso' : `${quanti} avvisi`} nella fotografia del ${data}.`, nascosti]
+    riassunto: [quanti === 0 ? vuoto : `${quanti === 1 ? '1 avviso' : `${quanti} avvisi`} nei dati del ${data}.`, nascosti]
       .filter(Boolean)
       .join(' '),
     vuoto,

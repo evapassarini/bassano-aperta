@@ -552,8 +552,8 @@ describe('filtraPunti', () => {
     // Le parole dei treni non fanno comparire gli altri punti.
     expect(filtraPunti(punti, 'treni').servizi.map((p) => p.id)).toEqual(['treno']);
     expect(filtraPunti(punti, 'treni').altri).toEqual([]);
-    expect(sottoPunto(punti[3])).toBe('Stazione, prossimi treni · strato Mobilità');
-    expect(sottoPunto(punti[4])).toBe(`${etichettaTipo('fermata-bus')} · strato Mobilità`);
+    expect(sottoPunto(punti[3])).toBe('Stazione, prossimi treni · Mobilità');
+    expect(sottoPunto(punti[4])).toBe(`${etichettaTipo('fermata-bus')} · Mobilità`);
   });
 
   it('limita gli altri punti e dice quanti sono in tutto', () => {
@@ -718,12 +718,12 @@ describe('scelta degli avvisi', () => {
     const q = quadroAvvisi({ generato: vecchia, fonti: [], avvisi: [lungo] }, ORA);
     expect(q.eventi).toEqual([]);
     expect(q.eventiNascosti).toBe(1);
-    expect(q.nascosti).toBe("C'è 1 evento sulle strade che non mostriamo: la fotografia ha più di 24 ore e non sappiamo se vale ancora.");
+    expect(q.nascosti).toBe("C'è 1 evento sulle strade che non mostriamo: i nostri dati hanno più di 24 ore e non sappiamo se vale ancora.");
     expect(q.vuoto).toContain('non ci sono avvisi che possiamo ancora mostrare');
     expect(q.vuoto).not.toContain('non ci sono avvisi per la zona di Bassano');
     expect(q.riassunto).toContain(q.nascosti);
     const due = quadroAvvisi({ generato: vecchia, fonti: [], avvisi: [lungo, { ...lungo, strada: 'SS47 della Valsugana', testo: 'Altro' }] }, ORA);
-    expect(due.nascosti).toBe('Ci sono 2 eventi sulle strade che non mostriamo: la fotografia ha più di 24 ore e non sappiamo se valgono ancora.');
+    expect(due.nascosti).toBe('Ci sono 2 eventi sulle strade che non mostriamo: i nostri dati hanno più di 24 ore e non sappiamo se valgono ancora.');
     // Con la fotografia fresca lo stesso evento si mostra e non c'è nulla di nascosto.
     const fresca = quadroAvvisi({ generato: new Date(ORA.getTime() - 3600_000).toISOString(), fonti: [], avvisi: [lungo] }, ORA);
     expect(fresca.eventi).toHaveLength(1);
@@ -764,7 +764,7 @@ describe('quadro degli avvisi', () => {
     expect(q.mancanti).toEqual([]);
     expect(q.eventi).toHaveLength(1);
     expect(q.ordinanze).toHaveLength(2);
-    expect(q.riassunto).toBe('3 avvisi nella fotografia del 15 novembre 2026, ore 08:30.');
+    expect(q.riassunto).toBe('3 avvisi nei dati del 15 novembre 2026, ore 08:30.');
   });
 
   it('dice che la fotografia è vecchia, e non mostra ordinanze pubblicate da più di 120 giorni', () => {
@@ -773,7 +773,7 @@ describe('quadro degli avvisi', () => {
     expect(q.vecchia).toBe(true);
     expect(q.eventi).toEqual([]);
     expect(q.ordinanze.map((a) => a.strada)).toEqual(['S.P. 248 Marosticana']);
-    expect(q.riassunto).toBe('1 avviso nella fotografia del 15 novembre 2026, ore 08:30.');
+    expect(q.riassunto).toBe('1 avviso nei dati del 15 novembre 2026, ore 08:30.');
     // 24 ore esatte non sono ancora "vecchia"; una data illeggibile sì.
     expect(quadroAvvisi({ generato: '2026-11-14T08:00:00Z', fonti: FONTI, avvisi: [] }, ORA).vecchia).toBe(false);
     expect(quadroAvvisi({ generato: 'boh', fonti: FONTI, avvisi: [] }, ORA).vecchia).toBe(true);
@@ -781,7 +781,7 @@ describe('quadro degli avvisi', () => {
 
   it('senza avvisi parla della fotografia, non di "questo momento"', () => {
     const q = quadroAvvisi({ generato: '2026-11-12T07:30:00Z', fonti: FONTI, avvisi: [avvisi[0]] }, new Date('2026-11-17T08:00:00Z'));
-    expect(q.vuoto).toBe('Nella fotografia del 12 novembre 2026, ore 08:30 non ci sono avvisi per la zona di Bassano.');
+    expect(q.vuoto).toBe('Nei dati del 12 novembre 2026, ore 08:30 non ci sono avvisi per la zona di Bassano.');
     expect(q.riassunto).toBe(q.vuoto);
     expect(q.vuoto).not.toMatch(/in questo momento/);
   });
@@ -1032,13 +1032,13 @@ describe('schede con dati in diretta', () => {
       const scheda = comeFinto(creaScheda(STAZIONE).nodo);
       await respira();
       const [stato] = scheda.conClasse('adesso-stato');
-      expect(stato.textContent).toContain('non riusciamo a leggere i treni');
+      expect(stato.textContent).toContain('non riusciamo a leggere gli orari dei treni');
       expect(stato.textContent).not.toMatch(/\d/);
       expect(scheda.conClasse('treno')).toHaveLength(0);
       const [riprova] = stato.conTag('button');
       expect(riprova.textContent).toBe('Riprova');
 
-      expect(scheda.trova((n) => n.getAttribute('role') === 'status')[0].textContent).toBe('In questo momento non riusciamo a leggere i treni.');
+      expect(scheda.trova((n) => n.getAttribute('role') === 'status')[0].textContent).toBe('In questo momento non riusciamo a leggere gli orari dei treni.');
 
       // Chi preme «Riprova» da tastiera ha il fuoco sul bottone, che sta per sparire: il
       // fuoco resta nel riquadro invece di cadere sul body.
@@ -1091,7 +1091,7 @@ describe('schede con dati in diretta', () => {
       const scheda = comeFinto(creaSchedaAvvisi().nodo);
       expect(scheda.textContent).toContain('Sono avvisi pubblicati dagli enti, non il traffico in tempo reale.');
       await respira();
-      expect(scheda.textContent).toContain('Fotografia del 15 novembre 2026, ore 08:30.');
+      expect(scheda.textContent).toContain('Dati aggiornati al 15 novembre 2026, ore 08:30.');
       expect(scheda.conClasse('avviso-strada').map((s) => s.textContent)).toEqual(['SS47 della Valsugana', 'S.P. 52 Bassanese']);
       // L'evento di due giorni fa non si mostra (la SS248 compare solo nel riquadro dei link).
       expect(scheda.conClasse('avvisi-stato')[0].textContent).not.toContain('SS248');
@@ -1105,7 +1105,7 @@ describe('schede con dati in diretta', () => {
       const [stato] = scheda.conClasse('avvisi-stato');
       expect(stato.getAttribute('aria-live')).toBeNull();
       expect(scheda.trova((n) => n.getAttribute('role') === 'status')[0].textContent).toBe(
-        '2 avvisi nella fotografia del 15 novembre 2026, ore 08:30.',
+        '2 avvisi nei dati del 15 novembre 2026, ore 08:30.',
       );
       // I link hanno lo stesso testo a vista, ma a chi ascolta dicono la strada.
       expect(scheda.conClasse('avviso').map((v) => v.conTag('a')[0].textContent)).toEqual([
@@ -1147,7 +1147,7 @@ describe('schede con dati in diretta', () => {
       const scheda = comeFinto(creaSchedaAvvisi().nodo);
       await respira();
       expect(scheda.conClasse('avviso-strada').map((s) => s.textContent)).toEqual(['SP73 (VI) Campesana Valvecchia']);
-      expect(scheda.textContent).toContain('quando è stata fatta la fotografia');
+      expect(scheda.textContent).toContain('quando abbiamo scaricato i dati');
       expect(scheda.textContent).not.toContain('nelle ultime 24 ore');
     });
 
@@ -1157,10 +1157,10 @@ describe('schede con dati in diretta', () => {
       await respira();
       expect(scheda.conClasse('avviso')).toHaveLength(0);
       expect(scheda.conClasse('avvisi-vuoto')[0].textContent).toBe(
-        'Nella fotografia del 15 novembre 2026, ore 08:30 non ci sono avvisi per la zona di Bassano.',
+        'Nei dati del 15 novembre 2026, ore 08:30 non ci sono avvisi per la zona di Bassano.',
       );
       expect(scheda.textContent).not.toContain('in questo momento');
-      expect(scheda.textContent).toContain('Fotografia del 15 novembre 2026, ore 08:30.');
+      expect(scheda.textContent).toContain('Dati aggiornati al 15 novembre 2026, ore 08:30.');
     });
 
     it('se la fotografia ha più di un giorno lo dice e rimanda ai siti delle fonti', async () => {
@@ -1170,12 +1170,12 @@ describe('schede con dati in diretta', () => {
       const scheda = comeFinto(creaSchedaAvvisi().nodo);
       await respira();
       const [avvertimento] = scheda.conClasse('lettura-avviso');
-      expect(avvertimento.textContent).toContain('Attenzione: questa fotografia non è recente. Per la situazione di adesso guarda i siti delle fonti.');
+      expect(avvertimento.textContent).toContain('Attenzione: questi dati non sono recenti. Per la situazione di adesso guarda i siti delle fonti.');
       expect(avvertimento.conTag('a').map((a) => a.getAttribute('href'))).toEqual(['https://www.cciss.it/', 'https://vi-abilita.it/']);
       // Gli eventi sono tutti scaduti: resta l'ordinanza, e nessuna frase sul presente.
       expect(scheda.conClasse('avviso-strada').map((s) => s.textContent)).toEqual(['S.P. 52 Bassanese']);
-      expect(scheda.textContent).toContain('negli ultimi 120 giorni, fino al giorno della fotografia');
-      expect(scheda.trova((n) => n.getAttribute('role') === 'status')[0].textContent).toContain('questa fotografia non è recente');
+      expect(scheda.textContent).toContain('negli ultimi 120 giorni, fino al giorno in cui abbiamo scaricato i dati');
+      expect(scheda.trova((n) => n.getAttribute('role') === 'status')[0].textContent).toContain('questi dati non sono recenti');
     });
 
     it('se nella fotografia manca una fonte lo dice, con il link al suo sito', async () => {
@@ -1183,7 +1183,7 @@ describe('schede con dati in diretta', () => {
       const scheda = comeFinto(creaSchedaAvvisi().nodo);
       await respira();
       const [avvertimento] = scheda.conClasse('lettura-avviso');
-      expect(avvertimento.textContent).toContain('In questa fotografia mancano gli eventi di traffico: non siamo riusciti a leggere CCISS.');
+      expect(avvertimento.textContent).toContain('In questi dati mancano gli eventi di traffico: non siamo riusciti a leggere CCISS.');
       expect(avvertimento.conTag('a')[0].getAttribute('href')).toBe('https://www.cciss.it/');
       expect(scheda.conClasse('avviso')).toHaveLength(1);
     });
@@ -1192,7 +1192,7 @@ describe('schede con dati in diretta', () => {
       live.leggiAvvisi.mockRejectedValueOnce(new Error('404')).mockResolvedValueOnce(DATI);
       const scheda = comeFinto(creaSchedaAvvisi().nodo);
       await respira();
-      expect(scheda.textContent).toContain('La fotografia degli avvisi non è disponibile');
+      expect(scheda.textContent).toContain('Gli avvisi non sono disponibili');
       expect(scheda.conClasse('avviso')).toHaveLength(0);
       const [stato] = scheda.conClasse('avvisi-stato');
       const [riprova] = scheda.conTag('button');
@@ -1547,7 +1547,7 @@ describe('luce della mappa e aria in breve', () => {
       expect(riassuntoAria({ ...ARIA, misure: [rotta] }, MATTINA)).toBeNull();
       // Tre giorni esatti non bastano; poco dopo sì.
       expect(riassuntoAria(ARIA, new Date('2026-11-17T22:00:00Z'))?.fotoVecchia).toBeNull();
-      expect(riassuntoAria(ARIA, new Date('2026-11-18T08:00:00Z'))?.fotoVecchia).toBe('foto del 14 nov');
+      expect(riassuntoAria(ARIA, new Date('2026-11-18T08:00:00Z'))?.fotoVecchia).toBe('dati del 14 nov');
     });
 
     it('una fotografia di un altro anno porta l’anno, per la misura e per la foto', () => {
@@ -1555,14 +1555,14 @@ describe('luce della mappa e aria in breve', () => {
       expect(formattaDataBreve('2025-11-13', MATTINA)).toBe('13 nov 2025');
       const r = riassuntoAria(ARIA, new Date('2027-11-20T08:00:00Z'));
       expect(r?.quando).toBe('13 nov 2026');
-      expect(r?.fotoVecchia).toBe('foto del 14 nov 2026');
+      expect(r?.fotoVecchia).toBe('dati del 14 nov 2026');
     });
 
     it('una misura senza data prende la data della fotografia, anche se è fresca', () => {
       const senzaData = { inquinante: 'PM10', valore: 13.7, unita: 'µg/m³', quando: '' };
       const r = riassuntoAria({ ...ARIA, misure: [senzaData] }, MATTINA);
       expect(r?.quando).toBe('');
-      expect(r?.fotoVecchia).toBe('foto del 14 nov');
+      expect(r?.fotoVecchia).toBe('dati del 14 nov');
     });
 
     it('dichiara «dati non validati» a chi ascolta e al passaggio del mouse', async () => {
@@ -1607,7 +1607,7 @@ describe('luce della mappa e aria in breve', () => {
       ora = new Date('2026-11-18T08:00:00Z');
       const { radice } = monta();
       await respira();
-      expect(radice.conClasse('aria-breve-testa')[0].textContent).toBe('Aria · ARPAV · foto del 14 nov');
+      expect(radice.conClasse('aria-breve-testa')[0].textContent).toBe('Aria · ARPAV · dati del 14 nov');
     });
 
     describe('giudizio a parole', () => {
@@ -1685,7 +1685,7 @@ describe('luce della mappa e aria in breve', () => {
         const { radice } = monta();
         await respira();
         expect(radice.conClasse('aria-breve-giudizio')[0].textContent).toBe('Aria il 14 novembre: buona');
-        expect(radice.conClasse('aria-breve-testa')[0].textContent).toBe('Dati ARPAV · foto del 15 nov');
+        expect(radice.conClasse('aria-breve-testa')[0].textContent).toBe('Dati ARPAV · dati del 15 nov');
         // Di chi è il giudizio resta detto a chi ascolta e a chi passa col mouse.
         expect(radice.conClasse('aria-breve')[0].getAttribute('title')).toContain('Giudizio calcolato da questo sito');
         expect(radice.conClasse('aria-breve')[0].conClasse('solo-lettori')[0].textContent).toContain('Giudizio calcolato da questo sito');
@@ -1813,7 +1813,7 @@ describe('luce della mappa e aria in breve', () => {
       live.leggiAria.mockResolvedValue({ ...ARIA, misure: [] });
       const { radice } = monta();
       await respira();
-      expect(radice.conClasse('aria-breve-corpo')[0].textContent).toBe('Aria: nessuna misura nella fotografia');
+      expect(radice.conClasse('aria-breve-corpo')[0].textContent).toBe('Aria: nessuna misura disponibile');
     });
 
     it('senza una stazione dell’aria sulla mappa il riquadro non è un bottone', async () => {

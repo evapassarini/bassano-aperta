@@ -20,7 +20,7 @@ function etichettaLink(punto: Punto): string {
 
 /** Dove sta il cartello di un avviso: detto nella sua scheda. */
 export const NOTA_CARTELLO =
-  'Il cartello viene dalla fotografia degli avvisi, non è un dato in diretta. Sta su uno dei due incroci che delimitano il tratto indicato dal CCISS: lavori o chiusura possono essere in un punto qualsiasi del tratto.';
+  'Questo avviso non è in diretta: i dati vengono scaricati più volte al giorno. Il cartello sta a un capo del tratto di strada indicato dal CCISS: i lavori o la chiusura possono essere in un altro punto del tratto.';
 
 /**
  * Costruisce la scheda di un punto. `apriStoria` serve se il punto ha comunque un racconto;
@@ -36,7 +36,7 @@ export function creaScheda(punto: Punto, apriStoria?: () => void, apriAvvisi?: (
       'p',
       { class: 'scheda-tipo' },
       segnoStrato(punto.strato, 14),
-      el('span', null, `${etichettaTipo(punto.tipo)} · strato ${NOME_STRATO[punto.strato] ?? punto.strato}`),
+      el('span', null, `${etichettaTipo(punto.tipo)} · ${NOME_STRATO[punto.strato] ?? punto.strato}`),
     ),
     titolo,
     ...(punto.nota ? punto.nota.split('\n').filter(Boolean).map((riga) => el('p', { class: 'scheda-nota' }, riga)) : []),

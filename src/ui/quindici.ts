@@ -19,18 +19,18 @@ export const NOME_QUINDICI = 'A 15 minuti a piedi';
 export const SOTTO_QUINDICI = 'Farmacie, scuole, negozi e fermate vicino a te';
 
 export const TESTI_QUINDICI = {
-  come: 'Tocca la mappa: vedi le strade che fai a piedi in 15 minuti e i servizi che trovi.',
+  come: 'Tocca un punto della mappa: vedi fin dove arrivi a piedi in 15 minuti e quali servizi trovi.',
   carico: 'Carico le strade…',
   errore: 'Le strade non si sono caricate. Riprova più tardi.',
   cerco: 'Cerco la tua posizione…',
-  negato: 'Il browser non ha dato la posizione. Puoi toccare la mappa nel punto da cui vuoi partire.',
+  negato: 'Non riesco a leggere la tua posizione. Tocca la mappa nel punto da cui vuoi partire.',
   imprecisa: 'La posizione non è abbastanza precisa. Tocca la mappa nel punto da cui vuoi partire.',
-  fuori: 'Qui non ci sono strade vicine: tocca un punto dentro la città.',
-  nota: 'Il percorso segue strade e sentieri di OpenStreetMap, a 4,8 km/h (3,6 km/h con il passo lento). Non tiene conto di salite, attraversamenti e orari di apertura. Farmacie e scuole vengono dalle liste dei Ministeri; gli altri servizi da OpenStreetMap, dove alcuni possono mancare.',
-  citta: 'Più un quartiere è alto, più servizi ha a 15 minuti a piedi. Toccane uno per aprirlo.',
+  fuori: 'Qui vicino non ci sono strade. Tocca un altro punto della città.',
+  nota: 'I minuti sono calcolati lungo strade e sentieri, camminando a 4,8 km/h (3,6 km/h con il passo lento). Non contano le salite, le attese agli incroci e gli orari di apertura. Farmacie e scuole vengono dagli elenchi dei Ministeri, gli altri servizi da OpenStreetMap: qualcuno può mancare.',
+  citta: 'I quartieri più alti sulla mappa sono quelli con più servizi vicini. Tocca un quartiere per vedere quali.',
   senzaQuartieri: 'I quartieri non si sono caricati. Riprova più tardi.',
-  calcolo: 'Calcolo i percorsi da tutta la città…',
-  riservatezza: 'La posizione si legge solo quando tocchi «Parti da dove sei», resta sul telefono e non viene salvata.',
+  calcolo: 'Calcolo i percorsi a piedi in tutta la città…',
+  riservatezza: 'Il sito legge la tua posizione solo quando tocchi «Parti da dove sei». La posizione resta sul tuo dispositivo e non viene salvata.',
 };
 
 /** In che fascia cade un tempo: 0 entro 5 minuti, 1 entro 10, 2 entro 15, 3 oltre. */
@@ -309,7 +309,7 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
     const siti: HTMLElement[] = [];
     if (p.c === 'fermata') {
       const linee = lineeDelPosto(p, servizi, voci);
-      resto.push(el('h4', { class: 'quindici-sottotitolo' }, 'Le linee che si fermano qui'));
+      resto.push(el('h4', { class: 'quindici-sottotitolo' }, 'Le linee che fermano qui'));
       if (linee.length) {
         const lista = el('ul', { class: 'quindici-linee', role: 'list' });
         for (const l of linee) {
@@ -323,11 +323,11 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
           );
         }
         resto.push(lista);
-      } else resto.push(el('p', { class: 'quindici-voce-sotto' }, 'Per questa fermata le linee non sono disponibili.'));
+      } else resto.push(el('p', { class: 'quindici-voce-sotto' }, 'Non sappiamo quali linee fermano qui.'));
       const gestori = [...new Set(linee.map((l) => l.g).filter((g): g is Gestore => !!g))];
       for (const g of gestori) siti.push(linkEsterno(GESTORI[g].url, `Orari sul sito ${GESTORI[g].nome}`, 'bottone bottone-link'));
     } else if (voce.sito) siti.push(linkEsterno(voce.sito, 'Apri il sito', 'bottone bottone-link'));
-    const daQui = el('button', { type: 'button', class: 'bottone' }, '15 minuti da qui');
+    const daQui = el('button', { type: 'button', class: 'bottone' }, 'Parti da qui');
     daQui.addEventListener('click', () => {
       if (vista !== 'punto') {
         scegliVista('punto');
@@ -337,7 +337,7 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
     });
     const strada = opzioni.strada?.(s);
     resto.push(
-      el('p', { class: 'quindici-servizio-azioni' }, strada ? linkEsterno(strada, 'Strada a piedi', 'bottone bottone-pieno') : null, daQui, ...siti),
+      el('p', { class: 'quindici-servizio-azioni' }, strada ? linkEsterno(strada, 'Indicazioni a piedi', 'bottone bottone-pieno') : null, daQui, ...siti),
     );
     mettiServizio(testa, nome, ...resto);
   }
@@ -425,9 +425,9 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
         return [el('h3', { class: 'quindici-sottotitolo' }, gruppo.nome), lista];
       });
       risultato.replaceChildren(
-        el('p', { class: 'quindici-occhiello' }, 'Che cosa raggiungi da qui'),
+        el('p', { class: 'quindici-occhiello' }, 'Che cosa raggiungi a piedi da qui'),
         el('h3', { class: 'quindici-quartiere-nome' }, g >= 0 && quartieri ? quartieri.nomi[g] : 'Il punto scelto'),
-        dato(`${quanti} su ${vicini.length}`, `tipi di servizio a ${MINUTI} minuti a piedi`, riepilogo(vicini)),
+        dato(`${quanti} su ${vicini.length}`, `tipi di servizio entro ${MINUTI} minuti a piedi`, riepilogo(vicini)),
         ...gruppi.flat(),
       );
     });
@@ -490,7 +490,7 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
     opzioni.alCambio({ partenza: null, fasce: [], servizi: [], citta: { ...citta.blocchi, scelto } });
     if (vola) opzioni.alInquadra?.(contorno(cuore(citta.blocchi.esagoni)), undefined, 560);
     come.hidden = false;
-    const { quota, zone, mancanze } = datoCitta(citta.tutti);
+    const { quota, mancanze } = datoCitta(citta.tutti);
     const piu = el('ul', { class: 'quindici-mancano', role: 'list' });
     for (const r of mancanze.slice(0, 3)) {
       piu.append(
@@ -516,7 +516,7 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
           'span',
           { class: 'quindici-voce-testi' },
           el('span', { class: 'quindici-voce-nome' }, q.nome),
-          el('span', { class: 'quindici-voce-sotto' }, mancano.length ? `Lontani: ${mancano.join(', ')}` : 'Quasi tutto a portata di piedi'),
+          el('span', { class: 'quindici-voce-sotto' }, mancano.length ? `Lontani a piedi: ${mancano.join(', ')}` : 'Quasi tutti i servizi sono vicini'),
         ),
         el('span', { class: 'quindici-media' }, conVirgola(q.media)),
         icona('avanti', 16),
@@ -525,11 +525,10 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
       lista.append(el('li', {}, riga));
     }
     risultato.replaceChildren(
-      dato(percento(quota), `della città ha almeno ${MANCANZE_IN_APERTURA} servizi su ${CATEGORIE_SERVIZI.length} a più di ${MINUTI} minuti a piedi`),
-      el('p', { class: 'scheda-sotto' }, `Il conto è sul territorio, diviso in ${zone} zone dentro i quartieri. Non conta quante persone ci abitano.`),
-      el('div', { class: 'quindici-riquadro' }, el('h3', { class: 'quindici-sottotitolo' }, 'I servizi più spesso lontani'), piu),
+      dato(percento(quota), `della città è a più di ${MINUTI} minuti a piedi da almeno ${MANCANZE_IN_APERTURA} dei ${CATEGORIE_SERVIZI.length} servizi di base`),
+      el('div', { class: 'quindici-riquadro' }, el('h3', { class: 'quindici-sottotitolo' }, 'I servizi più lontani'), el('p', { class: 'quindici-voce-sotto' }, `La percentuale dice quanta parte della città è a più di ${MINUTI} minuti a piedi.`), piu),
       el('h3', { class: 'quindici-sottotitolo' }, 'I quartieri'),
-      el('p', { class: 'quindici-voce-sotto' }, `Il numero dice quanti servizi su ${CATEGORIE_SERVIZI.length} ci sono in media a ${MINUTI} minuti.`),
+      el('p', { class: 'quindici-voce-sotto' }, `Il numero dice quanti dei ${CATEGORIE_SERVIZI.length} servizi raggiungi in media in ${MINUTI} minuti a piedi.`),
       lista,
     );
     risultato.closest('.finestra')?.scrollTo?.({ top: 0 });
@@ -554,10 +553,10 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
       opzioni.alInquadra?.(contorno(suoi), 0.8);
     }
     come.hidden = true;
-    const indietro = el('button', { type: 'button', class: 'bottone quindici-indietro' }, icona('indietro', 16), el('span', {}, 'Vista d’insieme'));
+    const indietro = el('button', { type: 'button', class: 'bottone quindici-indietro' }, icona('indietro', 16), el('span', {}, 'Tutti i quartieri'));
     indietro.addEventListener('click', () => vistaDInsieme(true));
     const centro = citta.blocchi.nomi.find((n) => n.gruppo === g);
-    const daQui = el('button', { type: 'button', class: 'bottone bottone-pieno' }, '15 minuti dal centro');
+    const daQui = el('button', { type: 'button', class: 'bottone bottone-pieno' }, 'Parti da questo quartiere');
     daQui.addEventListener('click', () => {
       if (!centro) return;
       scegliVista('punto');
@@ -597,18 +596,18 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
         indietro,
         el('p', { class: 'quindici-occhiello' }, 'Quartiere'),
         el('h3', { class: 'quindici-quartiere-nome' }, riga.nome),
-        dato(conVirgola(riga.media), `servizi su ${CATEGORIE_SERVIZI.length}, in media, a ${MINUTI} minuti a piedi`),
+        dato(conVirgola(riga.media), `servizi su ${CATEGORIE_SERVIZI.length} raggiungibili in media in ${MINUTI} minuti a piedi`),
       ),
       el('p', { class: 'quindici-azioni' }, daQui),
-      el('h3', { class: 'quindici-sottotitolo' }, 'Dentro il quartiere'),
+      el('h3', { class: 'quindici-sottotitolo' }, 'Che cosa c’è nel quartiere'),
       griglia,
       ...(lontani.childElementCount
         ? [
-            el('h3', { class: 'quindici-sottotitolo' }, `A più di ${MINUTI} minuti`),
-            el('p', { class: 'quindici-voce-sotto' }, 'La parte del quartiere da cui il servizio è troppo lontano.'),
+            el('h3', { class: 'quindici-sottotitolo' }, 'I servizi lontani'),
+            el('p', { class: 'quindici-voce-sotto' }, `La percentuale dice quanta parte del quartiere è a più di ${MINUTI} minuti a piedi.`),
             lontani,
           ]
-        : [el('p', { class: 'scheda-nota' }, `Da ogni zona del quartiere si raggiungono tutti i ${CATEGORIE_SERVIZI.length} tipi di servizio.`)]),
+        : [el('p', { class: 'scheda-nota' }, `Da tutto il quartiere raggiungi tutti i ${CATEGORIE_SERVIZI.length} servizi in ${MINUTI} minuti a piedi.`)]),
     );
     risultato.closest('.finestra')?.scrollTo?.({ top: 0 });
   }
