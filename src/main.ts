@@ -155,9 +155,9 @@ async function avvia(): Promise<void> {
       landmark,
       lampioni: datiLampioni?.p,
       natale: conNatale(),
-      alClic: (bersaglio, dove) => {
+      alClic: (bersaglio, dove, daVicino) => {
         // Con «A 15 minuti a piedi» aperto, ogni tocco sceglie da dove partire.
-        if (ui.toccoQuindici(dove, bersaglio?.servizi)) return;
+        if (ui.toccoQuindici(dove, bersaglio?.servizi, daVicino)) return;
         if (!bersaglio) return;
         if (bersaglio.storia && conosciute.has(bersaglio.storia)) ui.apriStoria(bersaglio.storia);
         else if (bersaglio.punto) ui.apriPunto(bersaglio.punto);

@@ -11,7 +11,7 @@ import type { AreaQuindici, StatoDisegno, TasselliCitta } from './disegno';
 import type { Palette } from './palette';
 import type { Plastico } from './plastico';
 import { postoFoto } from './foto';
-import { metriInIso, metriInSchermo, type Camera, type Vista } from './proiezione';
+import { ISO_Z, metriInIso, metriInSchermo, type Camera, type Vista } from './proiezione';
 
 /** Quanto dura l'onda dei quartieri che salgono, dal centro ai bordi, in millisecondi. */
 const DURATA_ENTRATA = 1200;
@@ -28,6 +28,14 @@ const SPESSORE_TESSERA = 75;
 const ALONE = 55;
 const VERDE = '#0f6b58';
 const CARATTERE = '"Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif';
+
+/**
+ * Da questo zoom in su i blocchi lasciano il posto alla città vera, a terra, con una tinta per
+ * quartiere: chi si avvicina deve ritrovare la sua strada e la sua casa. Tornando indietro il
+ * plastico riappare un poco dopo, perché sul confine non si vada avanti e indietro.
+ */
+const ZOOM_VERO = 0.3;
+const ZOOM_PLASTICO = 0.25;
 
 /** Di quanto si alza il quartiere sotto il cursore, in metri. */
 const ALZATA_CURSORE = 110;
@@ -97,8 +105,26 @@ export class DisegnoQuindici {
   comparsa = 1;
   /** true dall'ingresso dei blocchi finché la foto con la città non li ha coperti. */
   conBlocchi = false;
+  /** true se l'ultima foto dei quartieri mostra la città vera invece del plastico. */
+  vero = false;
+  private notte = false;
 
   constructor(private readonly plastico: Plastico) {}
+
+  /** A questo zoom la vista d'insieme mostra la città vera? */
+  veroA(zoom: number): boolean {
+    return zoom >= (this.vero ? ZOOM_PLASTICO : ZOOM_VERO);
+  }
+
+  /**
+   * Passando dal plastico alla città vera (o al contrario) il terreno scende o sale: di quanto
+   * va spostata la camera, sull'asse verticale isometrico, perché quello che sta sotto (px, py)
+   * resti lì. Da chiedere prima di fare la foto nuova.
+   */
+  saltoIso(px: number, py: number, camera: Camera, vista: Vista): number {
+    const e = this.esagonoIn(px, py, camera, vista);
+    return e ? (BASE_BLOCCO + ALTEZZA_SERVIZI * e.quanto) * ISO_Z * (this.vero ? -1 : 1) : 0;
+  }
 
   /** L'esagono disegnato sotto un punto dello schermo: conta il blocco che si vede, non il terreno. */
   esagonoIn(px: number, py: number, camera: Camera, vista: Vista): TasselliCitta['esagoni'][number] | null {
@@ -124,6 +150,7 @@ export class DisegnoQuindici {
     if (!c && !q?.fasce.length) return;
     if (c && !this.citta) this.inizioCitta = performance.now();
     this.citta = !!c;
+    this.notte = notte;
     const nuova = q?.partenza ?? null;
     if (nuova && (nuova.x !== this.partenza?.x || nuova.y !== this.partenza?.y)) this.inizioStrade = performance.now();
     this.partenza = nuova;
@@ -138,6 +165,7 @@ export class DisegnoQuindici {
   /** «15 minuti» si è chiuso: la prossima volta si ricomincia dall'ingresso. */
   spegni(): void {
     this.citta = false;
+    this.vero = false;
     this.partenza = null;
     this.ripresa = null;
     this.alzati.clear();
@@ -196,7 +224,7 @@ export class DisegnoQuindici {
    * pezzo di foto spostato in su: sotto restano i fianchi della foto, che così sembrano allungarsi.
    */
   private alza(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
-    if (!this.ripresa || this.comparsa < 1) return;
+    if (!this.ripresa || this.comparsa < 1 || this.vero) return;
     const sopra = s.quartiereSopra ?? -1;
     if (sopra >= 0 && !this.alzati.has(sopra)) this.alzati.set(sopra, { h: 0, pezzo: null });
     if (this.alzati.size === 0) return;
@@ -315,6 +343,8 @@ export class DisegnoQuindici {
     if (c.esagoni.length === 0) return;
     this.plastico.prepara(ctx, c, P);
     const scelto = c.scelto ?? null;
+    if (!leggero) this.vero = scelto === null && this.veroA(s.camera.zoom);
+    const vero = this.vero;
     // Le altezze: intere nella vista d'insieme, a terra se ne è scelto uno.
     const visti = new Set<number>();
     this.gruppi.clear();
@@ -325,7 +355,7 @@ export class DisegnoQuindici {
       this.gruppi.set(
         g,
         scelto === null
-          ? { sopra: BASE_BLOCCO + ALTEZZA_SERVIZI * e.quanto, sotto: 0, velo: 0 }
+          ? { sopra: vero ? 0 : BASE_BLOCCO + ALTEZZA_SERVIZI * e.quanto, sotto: 0, velo: vero ? 1 : 0 }
           : { sopra: 0, sotto: g === scelto ? -SPESSORE_TESSERA : 0, velo: 1 },
       );
     }
@@ -353,10 +383,11 @@ export class DisegnoQuindici {
     const entrata = this.anima ? Math.min(1, passato / 350) : 1;
 
     // 1. La città attorno si schiarisce; dentro il quartiere scelto resta intera.
-    if (!leggero) {
+    if (!leggero && !vero) {
       const v = this.foglio(ctx);
       if (!v) return;
-      v.globalAlpha = (notte ? 0.62 : 0.72) * entrata;
+      // Attorno al quartiere scelto le strade vicine devono restare riconoscibili.
+      v.globalAlpha = (scelto !== null ? 0.45 : notte ? 0.62 : 0.72) * entrata;
       v.fillStyle = notte ? '#101728' : '#f7f3ea';
       v.fillRect(0, 0, s.vista.larghezza, s.vista.altezza);
       v.globalAlpha = 1;
@@ -375,7 +406,7 @@ export class DisegnoQuindici {
     ctx.lineCap = 'round';
     // 2. L'ombra a terra, in tre passate sempre più larghe: morbida senza filtri.
     const z = s.camera.zoom;
-    for (const k of [1, 2, 3]) {
+    for (const k of vero ? [] : [1, 2, 3]) {
       const ombra = new Path2D();
       for (const p of prismi) {
         if (scelto !== null && p.g !== scelto) continue;
@@ -441,7 +472,7 @@ export class DisegnoQuindici {
       }
     }
     ctx.globalAlpha = 1;
-    const alti = scelto === null ? 1 : 1 - veloDi(scelto);
+    const alti = vero ? 0 : scelto === null ? 1 : 1 - veloDi(scelto);
     if (alti > 0.01 && !leggero) {
       this.plastico.simboli(ctx, s, (x, y) => {
         let vicino: Prisma | null = null;
@@ -454,8 +485,11 @@ export class DisegnoQuindici {
       }, alti);
     }
 
-    // 4. Con un quartiere scelto: una tinta leggera e il contorno di tutti, lui per ultimo.
-    if (scelto !== null) {
+    if (vero) this.plastico.riquadri.length = 0;
+    // 4. Con la città vera, o un quartiere scelto: una tinta leggera e il contorno di tutti, lui per ultimo.
+    if (scelto !== null || vero) {
+      // Più ci si avvicina, più i colori tornano quelli della mappa di sempre.
+      const tinta0 = 0.18 - 0.12 * Math.min(1, Math.max(0, Math.log(s.camera.zoom / ZOOM_VERO) / Math.log(4)));
       const ordine = [...visti].sort((a, b) => Number(a === scelto) - Number(b === scelto));
       for (const g of ordine) {
         const suoi = prismi.filter((p) => p.g === g);
@@ -472,18 +506,19 @@ export class DisegnoQuindici {
           }
         }
         ctx.fillStyle = suoi[0].e.colore;
-        ctx.globalAlpha = (g === scelto ? 0.14 : 0.2) * velo;
+        ctx.globalAlpha = (g === scelto ? 0.1 : vero ? tinta0 : 0.2) * velo;
         ctx.fill(tinta, 'nonzero');
         ctx.globalAlpha = velo;
-        if (g === scelto) {
+        if (g === scelto || vero) {
           ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 5.5;
+          ctx.lineWidth = vero ? 4.5 : 5.5;
           ctx.stroke(contorno);
         }
         ctx.strokeStyle = tono(suoi[0].e.colore, -0.15);
-        ctx.lineWidth = g === scelto ? 3 : 1.6;
+        ctx.lineWidth = g === scelto ? 3 : vero ? 2.2 : 1.6;
         ctx.stroke(contorno);
-        if (g === scelto) this.plastico.quartiere(ctx, s, g, P, velo);
+        // Da vicino bastano le case della mappa di sempre, che si riconoscono; da lontano si alzano.
+        if (g === scelto && s.camera.zoom < ZOOM_VERO) this.plastico.quartiere(ctx, s, g, P, velo);
       }
     }
     ctx.restore();
@@ -519,7 +554,7 @@ export class DisegnoQuindici {
     const pronti: (() => void)[] = [];
     for (const n of elenco) {
       const z = (this.gruppi.get(n.gruppo)?.sopra ?? 0) + ALZATA_CURSORE * (this.alzati.get(n.gruppo)?.h ?? 0);
-      const p = metriInSchermo(n.x, n.y, z, s.camera, s.vista);
+      const p = this.postoNome(n, z, s);
       if (p.px < -90 || p.px > s.vista.larghezza + 90 || p.py < -20 || p.py > s.vista.altezza + 20) continue;
       // Il nome del quartiere scelto è già nella scheda: sulla tessera lascia posto ai servizi.
       if (n.gruppo === scelto) continue;
@@ -578,9 +613,68 @@ export class DisegnoQuindici {
         }
       });
     }
+    if (scelto === null) this.riferimenti(ctx, s, c, occupati, comparsa);
     // Al contrario: il più importante si disegna per ultimo, sopra gli altri.
     for (const d of pronti.reverse()) d();
     ctx.restore();
+  }
+
+  /** Il centro del quartiere; da vicino, se è fuori dallo schermo, il suo esagono più in vista. */
+  private postoNome(n: TasselliCitta['nomi'][number], z: number, s: StatoDisegno): P {
+    const p = metriInSchermo(n.x, n.y, z, s.camera, s.vista);
+    const { larghezza: l, altezza: a } = s.vista;
+    if (!this.vero || (p.px > 0 && p.px < l && p.py > 0 && p.py < a)) return p;
+    let meglio = p;
+    let d = Infinity;
+    for (const { g, e } of this.prismi) {
+      if (g !== n.gruppo) continue;
+      const q = metriInSchermo(e.x, e.y, 0, s.camera, s.vista);
+      const v = Math.hypot(q.px - l / 2, q.py - a / 2);
+      if (v < d && q.px > 20 && q.px < l - 20 && q.py > 20 && q.py < a - 20) [d, meglio] = [v, q];
+    }
+    return meglio;
+  }
+
+  /** I luoghi che tutti conoscono, per capire dove si è: solo il nome, senza cartellino. */
+  private riferimenti(ctx: CanvasRenderingContext2D, s: StatoDisegno, c: TasselliCitta, occupati: { x: number; y: number; l: number; a: number }[], alfa: number): void {
+    const m = s.camera.zoom < 0.2 ? 10.5 : 12.5;
+    const luoghi: { nome: string; px: number; py: number }[] = [];
+    if (this.vero) {
+      for (const l of this.plastico.luoghi) {
+        const p = metriInSchermo(l.x, l.y, 0, s.camera, s.vista);
+        luoghi.push({ nome: l.nome, px: p.px, py: p.py + 4 });
+      }
+    } else if (this.ripresa) {
+      const f = postoFoto(this.ripresa, s.camera, s.vista);
+      for (const r of this.plastico.riquadri) luoghi.push({ nome: r.nome, px: f.x + (r.x + r.l / 2) * f.scala, py: f.y + (r.y + r.a) * f.scala });
+    }
+    for (const l of [...this.plastico.stazione, ...(c.luoghi ?? [])]) {
+      let quota = 0;
+      if (!this.vero) {
+        let d = c.lato;
+        for (const p of this.prismi) {
+          const v = Math.hypot(p.e.x - l.x, p.e.y - l.y);
+          if (v < d) [d, quota] = [v, p.alto];
+        }
+      }
+      luoghi.push({ nome: l.nome, ...metriInSchermo(l.x, l.y, quota, s.camera, s.vista) });
+    }
+    ctx.font = `700 ${m}px ${CARATTERE}`;
+    ctx.lineJoin = 'round';
+    for (const l of luoghi) {
+      const largo = ctx.measureText(l.nome).width;
+      const r = { x: l.px - largo / 2, y: l.py, l: largo, a: m * 1.3 };
+      if (r.x < 4 || r.x + r.l > s.vista.larghezza - 4 || r.y < 4 || r.y > s.vista.altezza) continue;
+      if (occupati.some((o) => r.x < o.x + o.l && o.x < r.x + r.l && r.y + 2 < o.y + o.a && o.y < r.y + r.a)) continue;
+      occupati.push(r);
+      ctx.globalAlpha = alfa;
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = this.notte ? 'rgba(16, 20, 38, 0.92)' : 'rgba(255, 252, 244, 0.95)';
+      ctx.strokeText(l.nome, r.x, r.y + r.a / 2);
+      ctx.fillStyle = this.notte ? '#fff3dc' : '#4a2418';
+      ctx.fillText(l.nome, r.x, r.y + r.a / 2);
+    }
+    ctx.globalAlpha = 1;
   }
 
   // --- da un punto -----------------------------------------------------------------

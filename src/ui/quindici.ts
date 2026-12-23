@@ -27,11 +27,15 @@ export const TESTI_QUINDICI = {
   imprecisa: 'La posizione non è abbastanza precisa. Tocca la mappa nel punto da cui vuoi partire.',
   fuori: 'Qui vicino non ci sono strade. Tocca un altro punto della città.',
   nota: 'I minuti sono calcolati lungo strade e sentieri, camminando a 4,8 km/h (3,6 km/h con il passo lento). Non contano le salite, le attese agli incroci e gli orari di apertura. Farmacie e scuole vengono dagli elenchi dei Ministeri, gli altri servizi da OpenStreetMap: qualcuno può mancare.',
-  citta: 'I quartieri più alti sulla mappa sono quelli con più servizi vicini. Tocca un quartiere per vedere quali servizi ha.',
+  citta: 'I quartieri più alti sulla mappa sono quelli con più servizi vicini. Tocca un quartiere per vedere quali servizi ha. Avvicinati per trovare casa tua: toccala e vedi che cosa raggiungi a piedi da lì.',
   senzaQuartieri: 'I quartieri non si sono caricati. Riprova più tardi.',
   calcolo: 'Calcolo i percorsi a piedi in tutta la città…',
   riservatezza: 'Il sito legge la tua posizione solo quando tocchi «Parti da dove sei». La posizione resta sul tuo dispositivo e non viene salvata.',
 };
+
+/** L'ospedale lo conoscono tutti: sulla mappa dei quartieri aiuta a capire dove si è. */
+const riferimenti = (dati: DatiServizi): { nome: string; x: number; y: number }[] =>
+  dati.servizi.filter((s) => s.c === 'ospedale').map((s) => ({ nome: 'Ospedale', x: s.x, y: s.y }));
 
 /** In che fascia cade un tempo: 0 entro 5 minuti, 1 entro 10, 2 entro 15, 3 oltre. */
 export function fasciaDi(minuti: number | null): number {
@@ -79,7 +83,8 @@ export interface SchedaQuindici {
   nodo: HTMLElement;
   titolo: HTMLElement;
   /** Un tocco sulla mappa: si parte da lì. */
-  parti(m: Metri): void;
+  /** `daVicino`: sotto il tocco c'era la città vera, quindi conta il punto e non il quartiere. */
+  parti(m: Metri, daVicino?: boolean): void;
   /** Un tocco sull'icona di uno o più servizi (indici in DatiServizi.servizi): si apre la loro scheda. */
   apriServizi(indici: readonly number[]): void;
   /** Passa alla vista di tutta la città, a quartieri. */
@@ -487,8 +492,8 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
     if (!citta) return;
     lasciaServizio();
     scelto = null;
-    opzioni.alCambio({ partenza: null, fasce: [], servizi: [], citta: { ...citta.blocchi, scelto } });
-    if (vola) opzioni.alInquadra?.(contorno(cuore(citta.blocchi.esagoni)), undefined, 560);
+    opzioni.alCambio({ partenza: null, fasce: [], servizi: [], citta: { ...citta.blocchi, scelto, luoghi: riferimenti(citta.dati) } });
+    if (vola) opzioni.alInquadra?.(contorno(cuore(citta.blocchi.esagoni)), 0.24, 560);
     come.hidden = false;
     const { quota, mancanze } = datoCitta(citta.tutti);
     const piu = el('ul', { class: 'quindici-mancano', role: 'list' });
@@ -649,14 +654,15 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
     titolo,
     vediCitta: () => bottoneCitta.click(),
     apriServizi,
-    parti: (m) => {
+    parti: (m, daVicino = false) => {
       // Con un servizio aperto il tocco altrove vale come sempre, dalla scheda che c'era sotto.
       if (sottoServizio) chiudiServizio();
       // Nella vista della città: un tocco su un quartiere lo sceglie; sul quartiere già scelto
       // apre il dettaglio da quel punto; fuori dai quartieri si torna alla vista d'insieme.
       if (vista === 'citta') {
         const g = quartiereIn(m);
-        if (g >= 0 && g !== scelto) {
+        // Con la città vera sotto gli occhi si tocca una casa, non un quartiere: si parte da lì.
+        if (g >= 0 && g !== scelto && !daVicino) {
           scegliQuartiere(g, true);
           return;
         }

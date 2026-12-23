@@ -36,7 +36,7 @@ export interface OpzioniMappa {
   strati: DatiStrati;
   landmark: Landmark[];
   /** `dove`: il punto del terreno toccato, in metri locali. */
-  alClic: (bersaglio: { storia?: string; punto?: Punto; servizi?: number[] } | null, dove: Metri) => void;
+  alClic: (bersaglio: { storia?: string; punto?: Punto; servizi?: number[] } | null, dove: Metri, daVicino?: boolean) => void;
   /** Lampioni in metri locali [x0, y0, ...] (DatiLampioni.p). Senza, la notte è buia ma funziona. */
   lampioni?: number[];
   /** Le casette dei mercatini di Natale nelle piazze del centro. */
@@ -185,6 +185,8 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
   let puntoSopra = -1;
   // Il quartiere sotto il cursore nella vista «Tutta la città» di «15 minuti», oppure -1.
   let quartiereSopra = -1;
+  /** Il punto dello schermo attorno a cui si sta zoomando; null per il centro. */
+  let fuoco: { x: number; y: number } | null = null;
   /** Dove stava la mappa prima di aprire «15 minuti». */
   let cameraPrima: Camera | null = null;
   let landmarkSopra = -1;
@@ -686,11 +688,31 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     if (q.inMoto) richiedi();
     cameraDisegnata = camera;
     // Ferma da un attimo e fuori dalla foto, o troppo ingrandita: se ne fa una nuova.
-    if (!volo && !cambio && !fotoBasta(f, camera, vista)) {
+    const insieme = !!quindici?.citta && (quindici.citta.scelto ?? null) === null;
+    const altroModo = insieme && q.veroA(camera.zoom) !== q.vero;
+    if (!volo && !cambio && (altroModo || !fotoBasta(f, camera, vista))) {
       if (camera !== ultimaCamera) {
         window.clearTimeout(attesaFoto);
         attesaFoto = window.setTimeout(() => {
           if (!vivo || !foto || !quindici || volo || cambio) return;
+          if (altroModo) {
+            // Dal plastico alla città vera, o al contrario: il posto che si guarda resta fermo
+            // mentre il terreno scende o sale, e una foto sfuma nell'altra.
+            const salto = q.saltoIso(fuoco?.x ?? vista.larghezza / 2, fuoco?.y ?? vista.altezza / 2, camera, vista);
+            const sposta = (c: Camera): Camera => {
+              const i = metriInIso(c.x, c.y);
+              return { ...isoInMetri(i.sx, i.sy + salto), zoom: c.zoom };
+            };
+            fotoPrima = { ...foto, camera: sposta(foto.camera) };
+            fotoLarga = null;
+            camera = sposta(camera);
+            foto = scatta({ ...stato, quindici }, camera, null);
+            cambio = { inizio: performance.now(), durata: stato.tempo === undefined ? 1 : 320, onda: false };
+            quartiereSopra = -1;
+            pianificaHash();
+            richiedi();
+            return;
+          }
           if (!fotoLarga || foto.camera.zoom < fotoLarga.camera.zoom) fotoLarga = foto;
           const riusa = foto !== fotoLarga ? foto.tela : null;
           foto = scatta({ ...stato, quindici }, camera, riusa);
@@ -969,6 +991,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
         ZOOM_MASSIMO,
         Math.max(zMin(), camera.zoom * (ora.distanza / pizzico.distanza)),
       );
+      fuoco = { x: ora.cx, y: ora.cy };
       imposta(zoomAttorno(spostata, vista, ora.cx, ora.cy, zoom));
       pizzico = ora;
     }
@@ -1008,7 +1031,9 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       }
       // Sui blocchi alti vale il quartiere che si vede, non il terreno che c'è dietro.
       const blocco = quindici?.citta && (quindici.citta.scelto ?? null) === null ? disegnatore.quindici.esagonoIn(p.x, p.y, camera, vista) : null;
-      const dove = blocco ? { x: blocco.x, y: blocco.y } : schermoInMetri(p.x, p.y, camera, vista);
+      // Da vicino c'è la città vera: vale il punto toccato, non tutto il quartiere.
+      const daVicino = !!blocco && disegnatore.quindici.vero;
+      const dove = blocco && !daVicino ? { x: blocco.x, y: blocco.y } : schermoInMetri(p.x, p.y, camera, vista);
       // Con «15 minuti» aperto i segnaposto dei luoghi non si vedono: non si possono premere.
       const colpito = quindici ? null : sotto(p.x, p.y, tocco ? 10 : 3);
       if (!colpito) {
@@ -1025,7 +1050,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
           vola(zoomAttorno(camera, vista, p.x, p.y, zoom), DURATA_ZOOM);
         } else {
           clicNelVuoto = { x: p.x, y: p.y, quando: adesso };
-          alClic(null, dove);
+          alClic(null, dove, daVicino);
         }
       } else if (colpito.genere === 'landmark') {
         alClic({ storia: scena.landmark[colpito.indice].dati.storia }, dove);
@@ -1062,6 +1087,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     const fattore = Math.exp(-Math.max(-240, Math.min(240, delta)) * forza);
     const p = posizione(e);
     const zoom = Math.min(ZOOM_MASSIMO, Math.max(zMin(), camera.zoom * fattore));
+    fuoco = p;
     imposta(zoomAttorno(camera, vista, p.x, p.y, zoom));
   };
 
@@ -1093,6 +1119,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     if (!(fattore > 0) || !Number.isFinite(fattore)) return;
     const da = volo ? volo.a : camera;
     const zoom = Math.min(ZOOM_MASSIMO, Math.max(zMin(), da.zoom * fattore));
+    fuoco = null;
     vola(zoomAttorno(da, vista, vista.larghezza / 2, vista.altezza / 2, zoom), DURATA_ZOOM);
   };
 

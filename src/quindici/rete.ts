@@ -388,7 +388,7 @@ export function esagoni(
 
 /** Un colore per quartiere: servono a distinguere i vicini, non dicono quanti servizi ci sono. */
 const COLORI_QUARTIERI = [
-  '#d9603f', '#4f8fc0', '#e3a63a', '#7f9f45', '#c65b7c', '#3b9a8b', '#8e6bb0',
+  '#3f9c93', '#4f8fc0', '#e3a63a', '#d9603f', '#7f9f45', '#c65b7c', '#3b9a8b', '#8e6bb0',
   '#e08a4f', '#5f78b8', '#4b9bb5', '#a9548c', '#8a7bc4', '#dcb544', '#4f9d6b',
 ];
 

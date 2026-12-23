@@ -21,6 +21,25 @@ const UA = 'bassano-aperta/0.1 (progetto civico open source)';
 const PASSO_LAT = 0.0027;
 const PASSO_LON = 0.0039;
 
+/** L'asse della Brenta in città, in metri locali [y, x], da sud a nord (dalla mappa di base). */
+const BRENTA = [[-700, -795], [-536, -620], [-400, -490], [-238, -351], [-100, -307], [61, -262], [359, -281], [658, -266], [900, -251]];
+
+/**
+ * Per il centro OpenStreetMap non ha un nome di quartiere, e Nominatim risponde con il più vicino:
+ * Angarano, che però sta tutto sulla riva ovest. A est della Brenta quei punti sono il centro.
+ */
+export function correggiCentro(nome, x, y) {
+  if (nome !== 'Angarano') return nome;
+  const [primo, ultimo] = [BRENTA[0], BRENTA[BRENTA.length - 1]];
+  let asse = y <= primo[0] ? primo[1] : ultimo[1];
+  for (let i = 1; i < BRENTA.length; i++) {
+    const [y0, x0] = BRENTA[i - 1];
+    const [y1, x1] = BRENTA[i];
+    if (y >= y0 && y <= y1) asse = x0 + ((x1 - x0) * (y - y0)) / (y1 - y0);
+  }
+  return x > asse ? 'Centro storico' : nome;
+}
+
 const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 /**
@@ -91,7 +110,7 @@ async function principale() {
     const v = cache[`${lat},${lon}`];
     if (!v || !v.quartiere || !/Bassano/i.test(v.comune ?? '')) continue;
     const [x, y] = inMetri(lon, lat);
-    campioni.push({ q: v.quartiere, x: Math.round(x), y: Math.round(y) });
+    campioni.push({ q: correggiCentro(v.quartiere, x, y), x: Math.round(x), y: Math.round(y) });
   }
   const nomi = [...new Set(campioni.map((c) => c.q))].sort((a, b) => a.localeCompare(b, 'it'));
   console.log(`  punti: ${punti.length}, con quartiere: ${campioni.length}, quartieri: ${nomi.length}`);

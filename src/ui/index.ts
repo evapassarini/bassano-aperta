@@ -90,7 +90,7 @@ export interface UI {
   /** Apre «A 15 minuti a piedi». */
   apriQuindici(citta?: boolean): void;
   /** Con la scheda «A 15 minuti a piedi» aperta, un tocco sulla mappa sceglie la partenza: true se l'ha preso. */
-  toccoQuindici(m: Metri, servizi?: readonly number[]): boolean;
+  toccoQuindici(m: Metri, servizi?: readonly number[], daVicino?: boolean): boolean;
   chiudi(): void;
   /**
    * Ferma ciò che l'interfaccia tiene acceso fuori da `radice`: il controllo dell'ora di
@@ -957,10 +957,10 @@ export function creaUI(opzioni: OpzioniUI): UI {
     document.removeEventListener('pointerdown', fuoriDallaLuce);
   };
 
-  const toccoQuindici = (m: Metri, servizi?: readonly number[]): boolean => {
+  const toccoQuindici = (m: Metri, servizi?: readonly number[], daVicino = false): boolean => {
     if (!quindiciAperto || !finestraAperta()) return false;
     if (servizi) quindiciAperto.apriServizi(servizi);
-    else quindiciAperto.parti(m);
+    else quindiciAperto.parti(m, daVicino);
     return true;
   };
 

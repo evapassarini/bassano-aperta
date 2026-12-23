@@ -131,7 +131,10 @@ export interface AreaQuindici {
 }
 
 /** I quartieri di «Tutta la città», già pronti da disegnare. */
-export type TasselliCitta = Citta;
+export type TasselliCitta = Citta & {
+  /** Luoghi che tutti conoscono, da scrivere sulla mappa per orientarsi. */
+  luoghi?: { nome: string; x: number; y: number }[];
+};
 
 /** Le tappe di un giro da disegnare sulla mappa. */
 export interface PercorsoGiro {
