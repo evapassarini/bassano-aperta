@@ -44,7 +44,7 @@
     {
       "id": "asparago",
       "nome": "Asparago bianco di Bassano",
-      "testo": "L'Asparago Bianco di Bassano è un prodotto DOP: i turioni crescono sottoterra, al riparo dalla luce, e per questo restano bianchi.",
+      "testo": "L'Asparago Bianco di Bassano è un prodotto DOP: i germogli crescono sottoterra, senza luce, e per questo restano bianchi.",
       "rarita": 1
     },
     {
@@ -62,7 +62,7 @@
     {
       "id": "ceramica",
       "nome": "Ceramica di Bassano e Nove",
-      "testo": "A Palazzo Sturm il Museo della Ceramica raccoglie le testimonianze della tradizione ceramica bassanese, e la vicina Nove è nota per la ceramica artistica.",
+      "testo": "A Palazzo Sturm il Museo della Ceramica racconta la tradizione della ceramica bassanese, e la vicina Nove è nota per la ceramica artistica.",
       "rarita": 2
     },
     {
@@ -92,7 +92,7 @@
     {
       "id": "cappello-alpino",
       "nome": "Cappello alpino",
-      "testo": "Il Ponte Vecchio è chiamato anche Ponte degli Alpini: furono gli Alpini a ricostruirlo nel 1948.",
+      "testo": "Il Ponte Vecchio è chiamato anche Ponte degli Alpini. Secondo Wikipedia molti degli operai che lo ricostruirono nel 1948 erano reduci alpini.",
       "rarita": 4
     },
     {
@@ -425,7 +425,7 @@
         "zattera"
       ],
       "indizio": "A valle del ponte di legno, sulla riva sinistra, una via ricorda nel nome il punto in cui attraccavano le zattere.",
-      "cosa": "Sulla riva sinistra, poco a valle del ponte, c'era il porto fluviale di Bassano, dove arrivavano le zattere di legname e molte merci. Sulla diga del canale Medoaco si vede ancora il «bocchiero», la bocca da cui passava il legname.",
+      "cosa": "Sulla riva sinistra, poco a valle del ponte, c'era il porto fluviale di Bassano, dove arrivavano le zattere di legname e molte merci. Sulla diga del canale Medoaco si vede ancora il «bocchiero», l'apertura da cui passava il legname.",
       "fonti": [
         "https://www.consorziobrenta.it/download/52d027f_9ilbuta.pdf",
         "https://www.parcopan.org/wp-content/uploads/2019/03/depl-fluitazione-bassano.pdf.pdf",
@@ -489,7 +489,7 @@
       ],
       "oggetti": [],
       "indizio": "A nord del centro, accanto a un grande prato, cerca un piccolo edificio sacro del 1631 dedicato al santo invocato contro la peste.",
-      "cosa": "Fu costruita nel 1631, sopra un capitello più antico, in memoria dei morti della grande pestilenza. Il santo a cui è dedicata è invocato contro la peste, e nel prato vicino durante le epidemie si raccoglievano le salme.",
+      "cosa": "Fu costruita nel 1631, sopra una piccola edicola sacra più antica, in memoria dei morti della grande pestilenza. Il santo a cui è dedicata è invocato contro la peste, e nel prato vicino, durante le epidemie, si portavano i morti.",
       "fonti": [
         "https://venetoaroundme.regione.veneto.it/it/luoghi/parco-ragazzi-del-99",
         "https://sigecweb.beniculturali.it/sigec/item/print/ICCD5691365"
@@ -576,7 +576,7 @@
       ],
       "oggetti": [],
       "indizio": "Nel grande parco a nord del centro, cerca i rilievi in bronzo dedicati ai soldati più giovani della Grande Guerra.",
-      "cosa": "Al centro del parco, un monumento con sacello votivo ricorda la classe del 1899, l'ultima chiamata alle armi nella prima guerra mondiale. I rilievi in bronzo raffigurano quattro episodi della storia di quei soldati.",
+      "cosa": "Al centro del parco, un monumento con una piccola cappella ricorda la classe del 1899, l'ultima chiamata alle armi nella prima guerra mondiale. I rilievi in bronzo raffigurano quattro episodi della storia di quei soldati.",
       "fonti": [
         "https://venetoaroundme.regione.veneto.it/it/luoghi/parco-ragazzi-del-99",
         "https://it.wikipedia.org/wiki/Bassano_del_Grappa"

@@ -5,12 +5,12 @@
   "genere": "luogo",
   "lat": 45.76763,
   "lon": 11.73221,
-  "intro": "Di fronte al Ponte Vecchio, in un palazzo del Quattrocento, la famiglia Poli ha messo in mostra tutto quello che serve per capire la grappa: alambicchi, libri antichi, più di mille bottigliette. È un museo d'impresa: la distilleria è a Schiavon, dove dal 2011 c'è una seconda sede.",
+  "intro": "Di fronte al Ponte Vecchio, in un palazzo del Quattrocento, la famiglia Poli ha messo in mostra tutto quello che serve per capire la grappa: alambicchi, libri antichi, più di mille bottigliette. Il museo è di un'azienda: la distilleria Poli è a Schiavon, dove dal 2011 c'è una seconda sede.",
   "tappe": [
     {
       "anno": "XV secolo",
       "titolo": "Il Palazzo delle Teste",
-      "testo": "Il museo ha sede nel quattrocentesco Palazzo delle Teste, di fronte al Ponte Vecchio.",
+      "testo": "Il museo si trova nel Palazzo delle Teste, del Quattrocento, di fronte al Ponte Vecchio.",
       "fonte": {
         "titolo": "Poli Distillerie, cronaca aziendale sul sito poligrappa.com",
         "url": "https://www.poligrappa.com/eng/chronicle/on-the-threshold-of-the-third-millennium.php"
@@ -29,7 +29,7 @@
     {
       "anno": "1850 circa",
       "titolo": "L'alambicco che viaggiava",
-      "testo": "Nella sede di Schiavon è esposto un raro alambicco mobile di metà Ottocento, del tipo usato per la distillazione ambulante.",
+      "testo": "Nella sede di Schiavon c'è un raro alambicco mobile di metà Ottocento, di quelli che si portavano di paese in paese per distillare.",
       "fonte": {
         "titolo": "Museimpresa, scheda «Poli Museo della Grappa»",
         "url": "https://museimpresa.com/?p=31780"
@@ -38,7 +38,7 @@
     {
       "anno": "1898",
       "titolo": "L'alambicco si ferma",
-      "testo": "Secondo il museo, abolita per ragioni fiscali la distillazione ambulante, GioBatta Poli installa un alambicco fisso: è l'inizio della distilleria Poli di Schiavon.",
+      "testo": "Per ragioni di tasse non si può più distillare spostandosi da un posto all'altro. Secondo il museo, GioBatta Poli installa allora un alambicco fisso: è l'inizio della distilleria Poli di Schiavon.",
       "fonte": {
         "titolo": "Poli Museo della Grappa, racconto su Google Arts & Culture",
         "url": "https://artsandculture.google.com/story/1gVhNEaZ-ZJuJA"
@@ -74,7 +74,7 @@
     {
       "anno": "Oggi",
       "titolo": "Cinque sale da annusare",
-      "testo": "Il percorso ha cinque sale: le origini della distillazione, la vinaccia e gli alambicchi, un video sulla produzione, la collezione di mignon con due «olfattometri» per annusare venti distillati e infine la sala di degustazione e vendita.",
+      "testo": "Il percorso ha cinque sale: le origini della distillazione, la vinaccia e gli alambicchi, un video sulla produzione, le bottigliette mignon con due apparecchi, gli «olfattometri», per annusare venti distillati, e infine la sala di degustazione e vendita.",
       "fonte": {
         "titolo": "Poli Distillerie, pagina del museo di Bassano",
         "url": "https://m.poligrappa.com/eng/geography/poli-grappa-museum-bassano.php"

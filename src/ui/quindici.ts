@@ -526,7 +526,7 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
     }
     risultato.replaceChildren(
       dato(percento(quota), `della città è a più di ${MINUTI} minuti a piedi da almeno ${MANCANZE_IN_APERTURA} dei ${CATEGORIE_SERVIZI.length} servizi di base`),
-      el('div', { class: 'quindici-riquadro' }, el('h3', { class: 'quindici-sottotitolo' }, 'I servizi più lontani'), el('p', { class: 'quindici-voce-sotto' }, `La percentuale dice quanta parte della città è a più di ${MINUTI} minuti a piedi.`), piu),
+      el('div', { class: 'quindici-riquadro' }, el('h3', { class: 'quindici-sottotitolo' }, 'I servizi più spesso lontani'), el('p', { class: 'quindici-voce-sotto' }, `La percentuale dice quanta parte della città è a più di ${MINUTI} minuti a piedi.`), piu),
       el('h3', { class: 'quindici-sottotitolo' }, 'I quartieri'),
       el('p', { class: 'quindici-voce-sotto' }, `Il numero dice quanti dei ${CATEGORIE_SERVIZI.length} servizi raggiungi in media in ${MINUTI} minuti a piedi.`),
       lista,

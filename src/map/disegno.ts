@@ -200,6 +200,84 @@ function scatola(
   return { base, chiave, altezza, colori, fascia, riquadro: { minX, minY, maxX, maxY } };
 }
 
+/** Una cosa che si muove: dove sta nell'ordine di profondità, quanto spazio prende, come si disegna. */
+interface Mobile {
+  chiave: number;
+  riquadro: Rettangolo;
+  /** Sta fermo (casette, luminarie, albero di Natale): si dipinge con la città, ma copre chi passa dietro. */
+  fisso?: boolean;
+  /** I punti dove c'è davvero qualcuno, se il riquadro è molto più largo. */
+  dove?: Rettangolo[];
+  disegna: (ctx: CanvasRenderingContext2D) => void;
+}
+
+/** I due capi della gronda davanti di una casetta, dove è appeso il suo filo di lucine. */
+function gronda(c: Casetta): [[number, number, number], [number, number, number]] {
+  const l = c.lunga + 0.3;
+  const w = c.corta + 0.3;
+  return [
+    [c.x - c.ux * l + c.fx * w, c.y - c.uy * l + c.fy * w, 2],
+    [c.x + c.ux * l + c.fx * w, c.y + c.uy * l + c.fy * w, 2],
+  ];
+}
+
+/** Il contorno convesso di alcuni punti sul piano isometrico, in senso costante. */
+function involucro(punti: { sx: number; sy: number }[]): { sx: number; sy: number }[] {
+  const p = [...punti].sort((a, b) => a.sx - b.sx || a.sy - b.sy);
+  const mezzo = (elenco: typeof p): typeof p => {
+    const u: typeof p = [];
+    for (const q of elenco) {
+      while (u.length > 1 && (u[u.length - 1].sx - u[u.length - 2].sx) * (q.sy - u[u.length - 2].sy) - (u[u.length - 1].sy - u[u.length - 2].sy) * (q.sx - u[u.length - 2].sx) <= 0) u.pop();
+      u.push(q);
+    }
+    return u.slice(0, -1);
+  };
+  return [...mezzo(p), ...mezzo(p.reverse())];
+}
+
+function dentroConvesso(giro: { sx: number; sy: number }[], x: number, y: number): boolean {
+  return giro.every((a, i) => {
+    const b = giro[(i + 1) % giro.length];
+    return (b.sx - a.sx) * (y - a.sy) - (b.sy - a.sy) * (x - a.sx) >= 0;
+  });
+}
+
+/** Le lucine dello stesso colore che brillano insieme: un riempimento solo per tutte. */
+interface Lucine {
+  colore: string;
+  fase: number;
+  punti: Path2D;
+  aloni: Path2D;
+}
+/** I tre palchi di rami dell'albero di Natale: altezze e raggio, in metri. */
+const PALCHI = [
+  { da: 1.1, a: 5.2, r: 3.1 },
+  { da: 3.9, a: 7.8, r: 2.4 },
+  { da: 6.5, a: 10.2, r: 1.6 },
+];
+/** Le lucine di un palco: due giri a spirale, solo dal lato che si vede. */
+function lucineDelPalco(giu: { sx: number; sy: number }, su: { sx: number; sy: number }, r: number): { qx: number; qy: number }[] {
+  const punti: { qx: number; qy: number }[] = [];
+  for (let i = 0; i < 9; i++) {
+    const t = (i + 0.5) / 9;
+    const h = t * 0.8;
+    const ang = t * Math.PI * 2.2 + r;
+    if (Math.sin(ang) < -0.2) continue;
+    punti.push({
+      qx: giu.sx + (su.sx - giu.sx) * h + Math.cos(ang) * r * (1 - h) * 0.92,
+      qy: giu.sy + (su.sy - giu.sy) * h + Math.sin(ang) * r * (1 - h) * 0.3,
+    });
+  }
+  return punti;
+}
+/** In quante fasi si raccolgono le lucine: abbastanza perché non sembrino brillare a gruppi. */
+const FASI_LUCINE = 8;
+
+/** Il riquadro isometrico attorno a un piede: ai lati, in su e in giù. */
+function attorno(p: { sx: number; sy: number }, lato: number, su: number, giu: number): Rettangolo {
+  return { minX: p.sx - lato, maxX: p.sx + lato, minY: p.sy - su, maxY: p.sy + giu };
+}
+
 /** Misure delle carrozze, in metri: un poco più grandi del vero, perché si riconoscano. */
 const ALTEZZA_VAGONE = 4.4;
 const FASCIA_VAGONE = { da: 1.9, a: 2.7, capi: 1.5 };
@@ -211,12 +289,11 @@ const MACCHINE = { da: 1.0, a: 1.4 };
 const MEZZA_LARGHEZZA_VAGONE = 1.75;
 /** Ogni quanto si ricontrolla un treno che corre fuori vista. */
 const CONTROLLO_TRENO_MS = 1000;
-/** Fotogrammi delle animazioni: acqua e figurine 10 al secondo, il treno in corsa 25. */
-const INTERVALLO_ACQUA_MS = 100;
+/** Ciò che si muove (acqua, figurine, macchine, treni) va fluido: a ogni giro dello schermo. */
+const INTERVALLO_FLUIDO_MS = 16;
 /** Le figurine compaiono sfumando da vicino; sono un poco più grandi del vero, perché si vedano. */
 const FIGURINE = { da: 2.4, a: 3 };
 const ALTEZZA_FIGURINA = 3.4;
-const INTERVALLO_TRENO_MS = 40;
 /** Le casette dei mercatini compaiono sfumando tra questi due zoom (più presto delle macchine). */
 const MERCATINO = { da: 0.5, a: 0.8 };
 /** A che altezza stanno le luminarie sopra le vie (metri). */
@@ -669,6 +746,10 @@ export class Disegnatore {
   incompleto = false;
   /** Quanto si vedono le figurine in questo fotogramma (0 da lontano, 1 da vicino). */
   private pFigurine = 0;
+  /** true mentre si dipinge la città ferma: le lucine si disegnano dopo, perché brillano. */
+  private senzaLucine = false;
+  /** Le lucine raccolte per colore e fase, senza quelle nascoste dietro case e casette. */
+  private lucine: Lucine[] | null = null;
   /** Le tinte delle macchine, ombra e tetto compresi, preparate una volta per colore. */
   private readonly coloriMacchine = new Map<string, Vagone['colori']>();
   /** I riquadri delle strade con le macchine sul piano isometrico, calcolati alla prima richiesta. */
@@ -681,8 +762,8 @@ export class Disegnatore {
    */
   prossimoMovimento = Infinity;
   /**
-   * Ogni quanti millisecondi conviene ridisegnare ciò che si muove: l'acqua scorre piano e
-   * basta poco; il treno in corsa ha bisogno di più fotogrammi.
+   * Ogni quanti millisecondi conviene ridisegnare ciò che si muove: le ombre delle nuvole
+   * vanno piano e basta poco; acqua, figurine e treni vogliono ogni giro dello schermo.
    */
   intervalloAnimazione = Infinity;
   private spriteNuvola: HTMLCanvasElement | null = null;
@@ -1121,33 +1202,221 @@ export class Disegnatore {
     return u;
   }
 
-  disegna(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+  /** Le due trasformazioni di un fotogramma: coordinate isometriche e pixel CSS dello schermo. */
+  private quadro(s: StatoDisegno): { z: number; k: number; visibile: Rettangolo; iso: (c: CanvasRenderingContext2D) => void; pixel: (c: CanvasRenderingContext2D) => void } {
     const { camera, vista, densita } = s;
     const z = camera.zoom;
     const centro = metriInIso(camera.x, camera.y);
     const k = z * densita;
     const tx = (vista.larghezza / 2) * densita - centro.sx * k;
     const ty = (vista.altezza / 2) * densita - centro.sy * k;
-    const inIso = (): void => ctx.setTransform(k, 0, 0, k, tx, ty);
-    const inPixel = (): void => ctx.setTransform(densita, 0, 0, densita, 0, 0);
+    return {
+      z,
+      k,
+      visibile: riquadroVisibile(camera, vista, 4 / z),
+      iso: (c) => c.setTransform(k, 0, 0, k, tx, ty),
+      pixel: (c) => c.setTransform(densita, 0, 0, densita, 0, 0),
+    };
+  }
 
+  private pulisci(ctx: CanvasRenderingContext2D): void {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
-    // Il fondo è quello della pagina di giorno (stesso colore della carta), più scuro di notte.
-    ctx.fillStyle = this.P.sfondo;
-    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.setLineDash([]);
+  }
 
-    const visibile = riquadroVisibile(camera, vista, 4 / z);
-    const dettaglio = livelloDettaglio(z, vista);
-    this.incompleto = false;
+  /** Da chiamare prima di disegnare ciò che si muove: poi `animato` e gli intervalli dicono il vero. */
+  azzeraMovimento(): void {
     this.animato = false;
     this.prossimoMovimento = Infinity;
     this.intervalloAnimazione = Infinity;
+  }
+
+  /** Tutta la mappa su una tela sola. */
+  disegna(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    this.azzeraMovimento();
+    this.terraECase(ctx, ctx, s, false);
+    const q = this.quadro(s);
+    this.velature(ctx, s, q, true);
+    this.nomi(ctx, s, q);
+  }
+
+  // --- a strati ------------------------------------------------------------------
+  //
+  // La città ferma si dipinge una volta su tre tele: la terra con l'acqua, ciò che sta sopra
+  // (strade, case, alberi) e in cima velature, segnaposto e nomi. Poi a ogni fotogramma si posano
+  // le tele e in mezzo si disegna solo ciò che si muove: costa pochissimo, anche sui telefoni.
+
+  /** Terra e città senza nulla che si muove. `sopra` resta trasparente dove si vede la terra. */
+  disegnaFermi(terra: CanvasRenderingContext2D, sopra: CanvasRenderingContext2D, s: StatoDisegno): void {
+    this.terraECase(terra, sopra, s, true);
+  }
+
+  /** Velature, nuvole del bordo, segnaposto e nomi, su una tela trasparente. */
+  disegnaCima(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    this.pulisci(ctx);
+    const q = this.quadro(s);
+    this.velature(ctx, s, q, false);
+    this.nomi(ctx, s, q);
+  }
+
+  /** true se in questa vista c'è acqua che scorre: solo allora terra e città stanno su due tele. */
+  scorre(s: StatoDisegno): boolean {
+    const q = this.quadro(s);
+    if (!this.trame()?.increspature || !this.acqua || q.z <= Math.min(DETTAGLI.filoni.da, DETTAGLI.acqua.da)) return false;
+    return this.riquadriAcqua.some((r) => siToccano(r, q.visibile));
+  }
+
+  /** L'acqua che scorre: tra la terra e ciò che le sta sopra. */
+  disegnaCorrente(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    const q = this.quadro(s);
+    const trame = this.trame();
+    if (!this.acqua || !this.scorre(s)) return;
+    ctx.save();
+    q.iso(ctx);
+    ctx.clip(this.acqua.percorso);
+    this.corrente(ctx, q.visibile, q.z, trame, s.tempo);
+    ctx.restore();
+  }
+
+  /**
+   * Chi si muove (figurine, macchine, treni, fontane, mercatini) su una tela trasparente sua.
+   * Dove una casa o un albero sta davanti, la sagoma si cancella: posata sulla città ferma, la
+   * figura sembra passarci dietro. Restituisce il pezzo di tela da
+   * posare, in pixel della tela; null se non c'è nessuno.
+   */
+  disegnaMobili(ctx: CanvasRenderingContext2D, s: StatoDisegno): Rettangolo | null {
+    if (livelloDettaglio(s.camera.zoom, s.vista) !== 'pieno') return null;
+    const q = this.quadro(s);
+    this.pFigurine = presenza(q.z, FIGURINE);
+    this.tratti(q.z);
+    const mobili = this.mobiliInVista(s, q.visibile);
+    const el = this.scena.elementi;
+    // Chi cammina sul Ponte Vecchio sta dentro la sua illustrazione: subito dopo di lei.
+    const n = this.scena.landmark.findIndex((l) => l.dati.id === 'ponte-vecchio');
+    if (n >= 0 && this.pFigurine > 0 && this.illustrazioni.elenco[n].pronta) {
+      const sp = rettangoloSprite(this.scena.landmark[n], n, this.illustrazioni.elenco[n].proporzione, s.camera, s.vista);
+      if (sp.x < s.vista.larghezza && sp.y < s.vista.altezza && sp.x + sp.larghezza > 0 && sp.y + sp.altezza > 0) {
+        const mira = metriInIso(s.camera.x, s.camera.y);
+        const x = (sp.x - s.vista.larghezza / 2) / q.z + mira.sx;
+        const y = (sp.y - s.vista.altezza / 2) / q.z + mira.sy;
+        mobili.push({
+          chiave: el.chiave[this.postoLandmark[n]] - 1e-3,
+          riquadro: { minX: x, minY: y, maxX: x + sp.larghezza / q.z, maxY: y + sp.altezza / q.z },
+          dove: PASSANTI_PONTE.map((p) => {
+            const m = suPonte(this.scena.landmark[n], passanteSulPonte(p, s.tempo ?? 0).s, p.t);
+            return attorno(metriInIso(m.x, m.y, PONTE.piano), 1.6, 4, 0.6);
+          }),
+          disegna: (c) => this.passantiPonte(c, s, this.scena.landmark[n]),
+        });
+        mobili.sort((a, b) => b.chiave - a.chiave);
+      }
+    }
+    const vivi = mobili.filter((m) => !m.fisso);
+    if (vivi.length === 0) return null;
+    // Il pezzo di tela che serve: attorno a chi si muove, non tutto lo schermo.
+    const zona = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+    const davanti = new Set<number>();
+    const posti: Rettangolo[] = [];
+    for (const m of vivi) {
+      for (const p of m.dove ?? [m.riquadro]) {
+        if (!siToccano(p, q.visibile)) continue;
+        posti.push(p);
+        zona.minX = Math.min(zona.minX, p.minX);
+        zona.minY = Math.min(zona.minY, p.minY);
+        zona.maxX = Math.max(zona.maxX, p.maxX);
+        zona.maxY = Math.max(zona.maxY, p.maxY);
+        const trovati = el.griglia.interroga(p);
+        for (let j = 0; j < trovati.length; j++) if (el.chiave[trovati[j]] < m.chiave) davanti.add(trovati[j]);
+      }
+    }
+    if (posti.length === 0) return null;
+    const centro = metriInIso(s.camera.x, s.camera.y);
+    const inTela = (v: number, c: number, lato: number): number => ((v - c) * q.z + lato / 2) * s.densita;
+    const pezzo: Rettangolo = {
+      minX: Math.max(0, Math.floor(inTela(zona.minX, centro.sx, s.vista.larghezza)) - 2),
+      minY: Math.max(0, Math.floor(inTela(zona.minY, centro.sy, s.vista.altezza)) - 2),
+      maxX: Math.min(ctx.canvas.width, Math.ceil(inTela(zona.maxX, centro.sx, s.vista.larghezza)) + 2),
+      maxY: Math.min(ctx.canvas.height, Math.ceil(inTela(zona.maxY, centro.sy, s.vista.altezza)) + 2),
+    };
+    if (pezzo.maxX <= pezzo.minX || pezzo.maxY <= pezzo.minY) return null;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.setLineDash([]);
+    ctx.clearRect(pezzo.minX, pezzo.minY, pezzo.maxX - pezzo.minX, pezzo.maxY - pezzo.minY);
+    q.iso(ctx);
+    // Le casette ferme si considerano solo dove coprono qualcuno.
+    const utili = mobili.filter((m) => !m.fisso || posti.some((p) => siToccano(p, m.riquadro)));
+    this.senzaLucine = true;
+    const passa = (m: Mobile): void => {
+      if (m.fisso) ctx.globalCompositeOperation = 'destination-out';
+      m.disegna(ctx);
+      if (m.fisso) ctx.globalCompositeOperation = 'source-over';
+    };
+    const ordine = [...davanti].sort((a, b) => a - b);
+    // Delle case serve solo la sagoma: niente facciate né dettagli del tetto.
+    this.serveFacciata = this.serveTettoFine = false;
+    this.pLuce = this.pSpigoli = this.pCornici = this.pCoppi = this.pPieni = this.pFitti = 0;
+    this.pFinestre = this.pFasce = this.pFacciata = this.pComignoli = this.pAccese = 0;
+    this.finestreAccese = false;
+    const penna = (): void => {
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'bevel';
+      ctx.lineWidth = this.spessoreTratto;
+      ctx.strokeStyle = this.tratto;
+    };
+    penna();
+    let v = 0;
+    for (const i of ordine) {
+      while (v < utili.length && utili[v].chiave > el.chiave[i]) passa(utili[v++]);
+      const tipo = el.tipo[i];
+      // Un lampione è un filo: non copre nessuno.
+      if (tipo === EL_LAMPIONE) continue;
+      ctx.globalCompositeOperation = 'destination-out';
+      if (tipo === EL_EDIFICIO) this.edificio(ctx, el.rif[i]);
+      else if (tipo === EL_ALBERO) this.albero(ctx, el.rif[i], q.z >= 2);
+      else {
+        const ill = this.illustrazioni.elenco[el.rif[i]];
+        if (ill.pronta) {
+          q.pixel(ctx);
+          this.illustrazione(ctx, rettangoloSprite(this.scena.landmark[el.rif[i]], el.rif[i], ill.proporzione, s.camera, s.vista), s.densita);
+          q.iso(ctx);
+        }
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      penna();
+    }
+    while (v < utili.length) passa(utili[v++]);
+    this.senzaLucine = false;
+    return pezzo;
+  }
+
+  /** Le ombre delle nuvole, che scivolano piano con il vento. */
+  disegnaOmbre(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    if (!this.haOmbre()) return;
+    const q = this.quadro(s);
+    q.iso(ctx);
+    this.ombreNuvole(ctx, s, q.visibile, q.z);
+  }
+
+  /** Terra su `terra`, tutto il resto su `sopra` (possono essere la stessa tela). */
+  private terraECase(terra: CanvasRenderingContext2D, sopra: CanvasRenderingContext2D, s: StatoDisegno, soloFermi: boolean): void {
+    const { camera, vista, densita } = s;
+    const { z, visibile, iso, pixel } = this.quadro(s);
+    this.pulisci(terra);
+    if (sopra !== terra) this.pulisci(sopra);
+    // Il fondo è quello della pagina di giorno (stesso colore della carta), più scuro di notte.
+    terra.fillStyle = this.P.sfondo;
+    terra.fillRect(0, 0, terra.canvas.width, terra.canvas.height);
+
+    const dettaglio = livelloDettaglio(z, vista);
+    this.incompleto = false;
 
     const pronte = this.illustrazioni.elenco.reduce((n, v) => n + (v.pronta ? 1 : 0), 0);
     if (pronte !== this.pronteNeiPezzi) {
@@ -1155,32 +1424,62 @@ export class Disegnatore {
       this.azzeraPezzi();
     }
 
-    inIso();
+    iso(terra);
+    iso(sopra);
     const trame = this.trame();
     // Quanto si vedono le lastre del selciato e le increspature dell'acqua a questo zoom.
     const pSelciato = trame ? presenza(z, DETTAGLI.selciato) : 0;
-    this.carta(ctx, s, z);
-    this.terreno(ctx, visibile, z, trame, pSelciato, s.tempo);
-    this.rete(ctx, visibile, z, trame, pSelciato);
+    this.carta(terra, s, z);
+    this.terreno(terra, visibile, z, trame, pSelciato, s.tempo, soloFermi ? sopra : undefined);
+    this.rete(sopra, visibile, z, trame, pSelciato);
     if (dettaglio === 'pieno' && this.P.ombraCase !== '' && z > DETTAGLI.ombre.da) {
-      this.ombreATerra(ctx, visibile, presenza(z, DETTAGLI.ombre));
+      this.ombreATerra(sopra, visibile, presenza(z, DETTAGLI.ombre));
     }
-    if (this.P.lampioni.accesi) this.aloniATerra(ctx, camera, vista);
-    this.tematiche(ctx, s, z);
+    if (this.P.lampioni.accesi) {
+      this.aloniATerra(terra, camera, vista);
+      if (sopra !== terra) this.aloniRitagliati(sopra, camera, vista);
+    }
+    this.tematiche(sopra, s, z);
 
-    inPixel();
-    this.evidenza(ctx, s);
+    pixel(sopra);
+    this.evidenza(sopra, s);
 
-    inIso();
-    const sprite = this.spriteInVista(camera, vista);
+    iso(sopra);
     if (dettaglio === 'pieno') {
-      this.inPiedi(ctx, s, visibile, z, inIso, inPixel);
+      this.inPiedi(sopra, s, visibile, z, () => iso(sopra), () => pixel(sopra), soloFermi);
     } else {
-      this.daLontano(ctx, visibile, z, dettaglio === 'piatto');
-      inPixel();
-      for (const sp of sprite) this.illustrazione(ctx, sp, densita);
+      this.daLontano(sopra, visibile, z, dettaglio === 'piatto');
+      pixel(sopra);
+      for (const sp of this.spriteInVista(camera, vista)) this.illustrazione(sopra, sp, densita);
     }
+  }
 
+  /** La luce dei lampioni solo dove su questa tela c'è già qualcosa: il resto lo prende la terra. */
+  private aloniRitagliati(ctx: CanvasRenderingContext2D, camera: Camera, vista: Vista): void {
+    const tela = document.createElement('canvas');
+    tela.width = ctx.canvas.width;
+    tela.height = ctx.canvas.height;
+    const c = tela.getContext('2d');
+    if (!c) return;
+    c.setTransform(ctx.getTransform());
+    this.aloniATerra(c, camera, vista);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = 'destination-in';
+    c.drawImage(ctx.canvas, 0, 0);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'screen';
+    ctx.drawImage(tela, 0, 0);
+    ctx.restore();
+    tela.width = tela.height = 0;
+  }
+
+  /** Acquerello, ombre delle nuvole, banco del bordo, tasselli, cielo coperto. */
+  private velature(ctx: CanvasRenderingContext2D, s: StatoDisegno, q: ReturnType<Disegnatore['quadro']>, conOmbre: boolean): void {
+    const { z, k, visibile } = q;
+    const inIso = (): void => q.iso(ctx);
+    const inPixel = (): void => q.pixel(ctx);
+    const trame = this.trame();
     // La mano d'acquerello: una passata sola su tutto il foglio, case, strade, acqua e luoghi
     // simbolo insieme, così tutto sembra dipinto dalla stessa mano. Sta attaccata alla mappa.
     // Un riempimento per fotogramma, qualunque sia il numero di case in vista, con la fusione
@@ -1201,7 +1500,7 @@ export class Disegnatore {
     }
 
     // Le ombre delle nuvole del meteo vivo passano sulla città, sotto il banco di nuvole del bordo.
-    if (this.haOmbre()) {
+    if (conOmbre && this.haOmbre()) {
       inIso();
       this.ombreNuvole(ctx, s, visibile, z);
     }
@@ -1221,8 +1520,12 @@ export class Disegnatore {
       inPixel();
       this.cielo(ctx, s);
     }
+  }
 
-    inPixel();
+  /** Segnaposto, nomi e giro, sopra tutto il resto. */
+  private nomi(ctx: CanvasRenderingContext2D, s: StatoDisegno, q: ReturnType<Disegnatore['quadro']>): void {
+    q.pixel(ctx);
+    const sprite = this.spriteInVista(s.camera, s.vista);
     // Le strade a 15 minuti stanno sotto segnaposto e nomi; partenza e servizi sopra.
     this.quindici.sotto(ctx, s, this.luceAttiva === 'notte', this.P);
     // Il filo del giro sta sotto segnaposto e nomi, i tondi con i numeri sopra.
@@ -1446,33 +1749,35 @@ export class Disegnatore {
     trame: Trame | null,
     pSelciato: number,
     tempo?: number,
+    /** Se c'è, riceve ciò che sta sopra l'acqua, e l'acqua che scorre non si disegna (vedi `disegnaFermi`). */
+    sopra?: CanvasRenderingContext2D,
   ): void {
     const P = this.P;
     const lastre = pSelciato > 0 && trame ? trame.selciato : null;
     // Prima campi e verde, poi l'acqua, poi le piazze: nei dati veri prati e parchi
     // di riva si sovrappongono al fiume e lo nasconderebbero.
-    const stendi = (tipo: TipoArea): void => {
+    const stendi = (tipo: TipoArea, c: CanvasRenderingContext2D): void => {
       const pezzi = this.aree.get(tipo);
       if (!pezzi) return;
-      ctx.fillStyle = P.aree[tipo];
+      c.fillStyle = P.aree[tipo];
       for (const p of pezzi) {
         if (!siToccano(p, visibile)) continue;
-        ctx.fill(p.percorso);
+        c.fill(p.percorso);
         if (z > 1.2 && (tipo === 'piazza' || tipo === 'parco')) {
-          ctx.strokeStyle = conAlfa(P.seppiaChiaro, 0.45);
-          ctx.lineWidth = 0.6 / z;
-          ctx.stroke(p.percorso);
+          c.strokeStyle = conAlfa(P.seppiaChiaro, 0.45);
+          c.lineWidth = 0.6 / z;
+          c.stroke(p.percorso);
         }
         if (tipo === 'piazza' && lastre) {
-          ctx.globalAlpha = pSelciato * P.trame.selciato;
-          ctx.fillStyle = lastre;
-          ctx.fill(p.percorso);
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = P.aree[tipo];
+          c.globalAlpha = pSelciato * P.trame.selciato;
+          c.fillStyle = lastre;
+          c.fill(p.percorso);
+          c.globalAlpha = 1;
+          c.fillStyle = P.aree[tipo];
         }
       }
     };
-    for (const tipo of AREE_SOTTO) stendi(tipo);
+    for (const tipo of AREE_SOTTO) stendi(tipo, ctx);
     if (this.acqua && siToccano(this.acqua, visibile)) {
       const acqua = this.acqua.percorso;
       const pArgine = presenza(z, { da: 1.2, a: 2 });
@@ -1505,62 +1810,70 @@ export class Disegnatore {
         ctx.lineWidth = 5;
         ctx.stroke(acqua);
       }
-      const acquaInVista = this.riquadriAcqua.some((r) => siToccano(r, visibile));
-      const pFiloni = trame?.increspature && acquaInVista ? presenza(z, DETTAGLI.filoni) : 0;
-      if (pFiloni > 0 && trame?.increspature) {
-        // I filoni: la tessera delle increspature ingrandita, chiara e veloce. Da vicino sfuma un
-        // poco, perché lì le increspature fini bastano a far vedere il movimento.
-        const vicino = presenza(z, { da: 3, a: 5 });
-        ctx.fillStyle = trame.increspature;
+      if (!sopra) this.corrente(ctx, visibile, z, trame, tempo);
+      ctx.restore();
+      if (z > 0.5) {
+        // Il filo scuro dell'acqua lungo la riva.
+        const c = sopra ?? ctx;
+        c.strokeStyle = conAlfa(P.acquaBordo, 0.55 + 0.25 * pArgine);
+        c.lineWidth = Math.max(0.5, 0.8 / z);
+        c.stroke(acqua);
+      }
+    }
+    stendi('piazza', sopra ?? ctx);
+  }
+
+  /** L'acqua che scorre, sopra quella ferma. Il ritaglio sull'acqua deve essere già in vigore. */
+  private corrente(ctx: CanvasRenderingContext2D, visibile: Rettangolo, z: number, trame: Trame | null, tempo?: number): void {
+    if (!this.acqua) return;
+    const P = this.P;
+    const acquaInVista = this.riquadriAcqua.some((r) => siToccano(r, visibile));
+    const pFiloni = trame?.increspature && acquaInVista ? presenza(z, DETTAGLI.filoni) : 0;
+    if (pFiloni > 0 && trame?.increspature) {
+      // I filoni: la tessera delle increspature ingrandita, chiara e veloce. Da vicino sfuma un
+      // poco, perché lì le increspature fini bastano a far vedere il movimento.
+      const vicino = presenza(z, { da: 3, a: 5 });
+      ctx.fillStyle = trame.increspature;
+      const minX = Math.max(this.acqua.minX, visibile.minX);
+      const minY = Math.max(this.acqua.minY, visibile.minY);
+      const maxX = Math.min(this.acqua.maxX, visibile.maxX);
+      const maxY = Math.min(this.acqua.maxY, visibile.maxY);
+      for (const f of FILONI) {
+        const k = f.scala;
+        const { dx, dy } = tempo === undefined ? { dx: 0, dy: 0 } : spostamentoFiloni(tempo, f.scala, f.periodo);
+        ctx.globalAlpha = Math.min(1, pFiloni * P.trame.corrente * f.alfa * (1 - 0.45 * vicino));
+        ctx.save();
+        ctx.translate(dx, dy);
+        ctx.scale(k, k);
+        ctx.fillRect((minX - dx) / k - 36, (minY - dy) / k - 18, (maxX - minX) / k + 72, (maxY - minY) / k + 36);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+      if (tempo !== undefined) this.inMovimento();
+    }
+    const pAcqua = trame?.increspature ? presenza(z, DETTAGLI.acqua) : 0;
+    if (pAcqua > 0 && trame?.increspature) {
+      ctx.globalAlpha = pAcqua * P.trame.acqua;
+      ctx.fillStyle = trame.increspature;
+      if (tempo === undefined) {
+        ctx.fill(this.acqua.percorso);
+      } else {
+        // La corrente: si sposta il disegno delle increspature, non l'acqua. La tessera si
+        // ripete ogni (36, 18) unità, quindi lo spostamento torna su sé stesso senza stacchi.
+        // Il ritaglio sull'acqua è già in vigore: basta coprire la parte d'acqua in vista.
+        const { dx, dy } = spostamentoCorrente(tempo);
         const minX = Math.max(this.acqua.minX, visibile.minX);
         const minY = Math.max(this.acqua.minY, visibile.minY);
         const maxX = Math.min(this.acqua.maxX, visibile.maxX);
         const maxY = Math.min(this.acqua.maxY, visibile.maxY);
-        for (const f of FILONI) {
-          const k = f.scala;
-          const { dx, dy } = tempo === undefined ? { dx: 0, dy: 0 } : spostamentoFiloni(tempo, f.scala, f.periodo);
-          ctx.globalAlpha = Math.min(1, pFiloni * P.trame.corrente * f.alfa * (1 - 0.45 * vicino));
-          ctx.save();
-          ctx.translate(dx, dy);
-          ctx.scale(k, k);
-          ctx.fillRect((minX - dx) / k - 36, (minY - dy) / k - 18, (maxX - minX) / k + 72, (maxY - minY) / k + 36);
-          ctx.restore();
-        }
-        ctx.globalAlpha = 1;
-        if (tempo !== undefined) this.inMovimentoLento();
+        ctx.translate(dx, dy);
+        ctx.fillRect(minX - dx - 36, minY - dy - 18, maxX - minX + 72, maxY - minY + 36);
+        ctx.translate(-dx, -dy);
+        // Il riquadro di tutta l'acqua copre quasi la città: si anima solo se un'area d'acqua è in vista.
+        if (acquaInVista) this.inMovimento();
       }
-      const pAcqua = trame?.increspature ? presenza(z, DETTAGLI.acqua) : 0;
-      if (pAcqua > 0 && trame?.increspature) {
-        ctx.globalAlpha = pAcqua * P.trame.acqua;
-        ctx.fillStyle = trame.increspature;
-        if (tempo === undefined) {
-          ctx.fill(acqua);
-        } else {
-          // La corrente: si sposta il disegno delle increspature, non l'acqua. La tessera si
-          // ripete ogni (36, 18) unità, quindi lo spostamento torna su sé stesso senza stacchi.
-          // Il ritaglio sull'acqua è già in vigore: basta coprire la parte d'acqua in vista.
-          const { dx, dy } = spostamentoCorrente(tempo);
-          const minX = Math.max(this.acqua.minX, visibile.minX);
-          const minY = Math.max(this.acqua.minY, visibile.minY);
-          const maxX = Math.min(this.acqua.maxX, visibile.maxX);
-          const maxY = Math.min(this.acqua.maxY, visibile.maxY);
-          ctx.translate(dx, dy);
-          ctx.fillRect(minX - dx - 36, minY - dy - 18, maxX - minX + 72, maxY - minY + 36);
-          ctx.translate(-dx, -dy);
-          // Il riquadro di tutta l'acqua copre quasi la città: si anima solo se un'area d'acqua è in vista.
-          if (acquaInVista) this.inMovimentoLento();
-        }
-        ctx.globalAlpha = 1;
-      }
-      ctx.restore();
-      if (z > 0.5) {
-        // Il filo scuro dell'acqua lungo la riva.
-        ctx.strokeStyle = conAlfa(P.acquaBordo, 0.55 + 0.25 * pArgine);
-        ctx.lineWidth = Math.max(0.5, 0.8 / z);
-        ctx.stroke(acqua);
-      }
+      ctx.globalAlpha = 1;
     }
-    stendi('piazza');
   }
 
   // --- strade --------------------------------------------------------------------
@@ -1912,6 +2225,7 @@ export class Disegnatore {
     z: number,
     inIso: () => void,
     inPixel: () => void,
+    soloFermi = false,
   ): void {
     const el = this.scena.elementi;
     const trovati = el.griglia.interroga(visibile);
@@ -1957,14 +2271,7 @@ export class Disegnatore {
     ) {
       this.dimenticaFuoriVista();
     }
-    // Da vicino il tratto è pieno; a metà strada resta più leggero, perché i volumi sono piccoli.
-    // La china: più scura della seppia e un poco più grossa avvicinandosi, come un pennino.
-    // Spessore e peso crescono piano con lo zoom, senza scatti: a metà strada, dove gli isolati
-    // sono fitti, un tratto pieno farebbe una ragnatela scura.
-    const vicino = presenza(z, { da: 1.8, a: 5 });
-    this.spessoreTratto = (0.6 + 0.45 * vicino) / z;
-    this.tratto = conAlfa(this.P.china, 0.5 + 0.36 * vicino);
-    this.spessoreCoppi = Math.max(0.1, 0.55 / z);
+    this.tratti(z);
     ctx.lineWidth = this.spessoreTratto;
     ctx.strokeStyle = this.tratto;
     // Tratti sottili e tantissimi: capi e giunti semplici costano molto meno di quelli tondi,
@@ -1974,7 +2281,13 @@ export class Disegnatore {
     // Carrozze e figurine entrano nell'ordine di profondità insieme a case e alberi: una si
     // dipinge prima del primo elemento più vicino di lei.
     this.pFigurine = presenza(z, FIGURINE);
-    const mobili = this.mobiliInVista(s, visibile);
+    const mobili: Mobile[] = [];
+    if (soloFermi) {
+      // Le cose ferme del mercatino stanno con la città; le loro lucine brillano a parte.
+      this.senzaLucine = true;
+      this.mercatinoInVista(s, visibile, mobili);
+      mobili.sort((a, b) => b.chiave - a.chiave);
+    } else mobili.push(...this.mobiliInVista(s, visibile));
     let v = 0;
     for (let j = 0; j < trovati.length; j++) {
       const i = trovati[j];
@@ -2000,18 +2313,31 @@ export class Disegnatore {
         inPixel();
         this.illustrazione(ctx, sp, s.densita);
         inIso();
-        if (this.scena.landmark[indice].dati.id === 'ponte-vecchio') this.passantiPonte(ctx, s, this.scena.landmark[indice]);
+        if (this.scena.landmark[indice].dati.id === 'ponte-vecchio' && !soloFermi) this.passantiPonte(ctx, s, this.scena.landmark[indice]);
         ctx.lineWidth = this.spessoreTratto;
         ctx.strokeStyle = this.tratto;
       }
     }
     while (v < mobili.length) mobili[v++].disegna(ctx);
+    this.senzaLucine = false;
+  }
+
+  /** Peso e colore del tratto di china a questo zoom. */
+  private tratti(z: number): void {
+    // Da vicino il tratto è pieno; a metà strada resta più leggero, perché i volumi sono piccoli.
+    // La china: più scura della seppia e un poco più grossa avvicinandosi, come un pennino.
+    // Spessore e peso crescono piano con lo zoom, senza scatti: a metà strada, dove gli isolati
+    // sono fitti, un tratto pieno farebbe una ragnatela scura.
+    const vicino = presenza(z, { da: 1.8, a: 5 });
+    this.spessoreTratto = (0.6 + 0.45 * vicino) / z;
+    this.tratto = conAlfa(this.P.china, 0.5 + 0.36 * vicino);
+    this.spessoreCoppi = Math.max(0.1, 0.55 / z);
   }
 
   /** Treno e figurine delle piazze in vista, dal più lontano al più vicino. */
-  private mobiliInVista(s: StatoDisegno, visibile: Rettangolo): { chiave: number; disegna: (ctx: CanvasRenderingContext2D) => void }[] {
-    const mobili: { chiave: number; disegna: (ctx: CanvasRenderingContext2D) => void }[] = this.vagoniInVista(s, visibile).map(
-      (w) => ({ chiave: w.chiave, disegna: (ctx: CanvasRenderingContext2D) => this.vagone(ctx, w) }),
+  private mobiliInVista(s: StatoDisegno, visibile: Rettangolo): Mobile[] {
+    const mobili: Mobile[] = this.vagoniInVista(s, visibile).map(
+      (w) => ({ chiave: w.chiave, riquadro: w.riquadro, disegna: (ctx: CanvasRenderingContext2D) => this.vagone(ctx, w) }),
     );
     this.macchineInVista(s, visibile, mobili);
     this.fontaneInVista(s, visibile, mobili);
@@ -2026,9 +2352,9 @@ export class Disegnatore {
         qualcuna = true;
         const colore = p.colore;
         const passo = q.cammina ? tempo / 1000 + p.fase : 0;
-        mobili.push({ chiave: q.x + q.y, disegna: (ctx) => this.figurina(ctx, q.x, q.y, 0, colore, passo, q.cammina) });
+        mobili.push({ chiave: q.x + q.y, riquadro: attorno(iso, 1.6, 4, 0.6), disegna: (ctx) => this.figurina(ctx, q.x, q.y, 0, colore, passo, q.cammina) });
       }
-      if (qualcuna && s.tempo !== undefined) this.inMovimentoLento();
+      if (qualcuna && s.tempo !== undefined) this.inMovimento();
     }
     return mobili.sort((a, b) => b.chiave - a.chiave);
   }
@@ -2037,7 +2363,7 @@ export class Disegnatore {
    * Le macchine in vista, aggiunte ai mobili: scatole basse lungo la destra della strada. Da
    * lontano non ci sono; compaiono sfumando come le figurine.
    */
-  private macchineInVista(s: StatoDisegno, visibile: Rettangolo, mobili: { chiave: number; disegna: (ctx: CanvasRenderingContext2D) => void }[]): void {
+  private macchineInVista(s: StatoDisegno, visibile: Rettangolo, mobili: Mobile[]): void {
     const presente = presenzaMobili(s);
     if (presente <= 0 || this.scena.macchine.length === 0) return;
     const tempo = s.tempo ?? 0;
@@ -2059,6 +2385,7 @@ export class Disegnatore {
       qualcuna = true;
       mobili.push({
         chiave: v.chiave,
+        riquadro: v.riquadro,
         disegna: (ctx) => {
           ctx.globalAlpha = presente;
           this.vagone(ctx, v);
@@ -2067,7 +2394,7 @@ export class Disegnatore {
       });
     }
     if (s.tempo === undefined) return;
-    if (qualcuna) this.inMovimentoLento();
+    if (qualcuna) this.inMovimento();
     // Nessuna in vista adesso: se una strada con le macchine è vicina, ne arriverà qualcuna e si
     // ricontrolla ogni secondo; lontano dalle strade no.
     else if (this.corsieVicine(visibile)) this.prossimoMovimento = Math.min(this.prossimoMovimento, CONTROLLO_TRENO_MS);
@@ -2095,7 +2422,7 @@ export class Disegnatore {
   }
 
   /** Le casette dei mercatini di Natale e l'albero, aggiunti ai mobili. Da lontano sfumano. */
-  private mercatinoInVista(s: StatoDisegno, visibile: Rettangolo, mobili: { chiave: number; disegna: (ctx: CanvasRenderingContext2D) => void }[]): void {
+  private mercatinoInVista(s: StatoDisegno, visibile: Rettangolo, mobili: Mobile[]): void {
     const natale = this.scena.natale;
     if (!natale) return;
     const presente = presenza(s.camera.zoom, MERCATINO);
@@ -2106,7 +2433,7 @@ export class Disegnatore {
       const q = metriInIso(c.x, c.y);
       if (q.sx + 4 < visibile.minX || q.sx - 4 > visibile.maxX || q.sy - 5 > visibile.maxY || q.sy + 3 < visibile.minY) continue;
       qualcuna = true;
-      mobili.push({ chiave: c.x + c.y - Math.hypot(c.lunga, c.corta), disegna: (ctx) => this.casetta(ctx, c, tempo, presente) });
+      mobili.push({ chiave: c.x + c.y - Math.hypot(c.lunga, c.corta), riquadro: attorno(q, 5, 6, 3), fisso: true, disegna: (ctx) => this.casetta(ctx, c, tempo, presente) });
     }
     for (const f of natale.luminarie) {
       const q = metriInIso((f.ax + f.bx) / 2, (f.ay + f.by) / 2, ALTEZZA_LUMINARIE);
@@ -2115,6 +2442,8 @@ export class Disegnatore {
       // Sta sopra la via, davanti alle facciate: si dipinge con la chiave del suo capo più vicino.
       mobili.push({
         chiave: Math.min(f.ax + f.ay, f.bx + f.by) - 1,
+        riquadro: attorno(q, Math.abs(f.ax - f.bx) + Math.abs(f.ay - f.by) + 1, 4, 4),
+        fisso: true,
         disegna: (ctx) => {
           ctx.strokeStyle = this.P.lampioni.accesi ? 'rgba(20, 16, 30, 0.6)' : 'rgba(60, 45, 35, 0.45)';
           ctx.lineWidth = 0.08;
@@ -2138,10 +2467,10 @@ export class Disegnatore {
       const q = metriInIso(a.x, a.y);
       if (!(q.sx + 6 < visibile.minX || q.sx - 6 > visibile.maxX || q.sy - 12 > visibile.maxY || q.sy + 4 < visibile.minY)) {
         qualcuna = true;
-        mobili.push({ chiave: a.x + a.y - 2, disegna: (ctx) => this.alberoDiNatale(ctx, a.x, a.y, tempo, presente) });
+        mobili.push({ chiave: a.x + a.y - 2, riquadro: attorno(q, 4, 13, 2), fisso: true, disegna: (ctx) => this.alberoDiNatale(ctx, a.x, a.y, tempo, presente) });
       }
     }
-    if (qualcuna && s.tempo !== undefined) this.inMovimentoLento();
+    if (qualcuna && s.tempo !== undefined) this.inMovimento();
   }
 
   /** Il colore di una lucina e quanto brilla adesso: si accendono e si spengono piano, sfasate. */
@@ -2151,8 +2480,115 @@ export class Disegnatore {
     return { colore, forza };
   }
 
+  /**
+   * Tutte le lucine del mercatino, raccolte una volta per colore e fase. La città è vista sempre
+   * dalla stessa parte: quelle dietro una casa o una casetta restano nascoste a ogni zoom.
+   */
+  private raccogliLucine(): Lucine[] {
+    const natale = this.scena.natale;
+    if (!natale) return [];
+    const gruppi = new Map<string, Lucine>();
+    const el = this.scena.elementi;
+    const sagome = natale.casette.map((c) => {
+      const chiave = c.x + c.y - Math.hypot(c.lunga, c.corta);
+      const angoli: { sx: number; sy: number }[] = [];
+      for (const [a, b, z] of [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], [-1, -1, 2.05], [1, -1, 2.05], [1, 1, 2.05], [-1, 1, 2.05], [-1, 0, 3.25], [1, 0, 3.25]]) {
+        const l = a * (c.lunga + (z > 0 ? 0.3 : 0));
+        const w = b * (c.corta + (z > 0 ? 0.3 : 0));
+        angoli.push(metriInIso(c.x + c.ux * l + c.fx * w, c.y + c.uy * l + c.fy * w, z));
+      }
+      return { chiave, giro: involucro(angoli) };
+    });
+    if (natale.albero) {
+      // L'albero copre le casette dietro: una punta e un piede largo quanto il palco più basso.
+      const { x, y } = natale.albero;
+      const piede = metriInIso(x, y, PALCHI[0].da);
+      const angoli = [metriInIso(x, y, PALCHI[2].a), { sx: piede.sx - PALCHI[0].r, sy: piede.sy }, { sx: piede.sx + PALCHI[0].r, sy: piede.sy }, { sx: piede.sx, sy: piede.sy + 1 }];
+      sagome.push({ chiave: x + y - 2, giro: involucro(angoli) });
+    }
+    const coperta = (sx: number, sy: number, chiave: number): boolean => {
+      if (sagome.some((g) => g.chiave < chiave && dentroConvesso(g.giro, sx, sy))) return true;
+      for (const i of el.griglia.interroga({ minX: sx, minY: sy, maxX: sx, maxY: sy })) {
+        if (el.chiave[i] >= chiave || el.tipo[i] !== EL_EDIFICIO) continue;
+        const e = this.scena.edifici[el.rif[i]];
+        if (!this.coperto(e) && puntoSuEdificio(sx, sy, e.anello, e.alt, e.lati, e.facce, e.facceInfo)) return true;
+      }
+      return false;
+    };
+    // Conta anche l'alone: una lucina sul filo di un tetto davanti brillerebbe sopra le tegole.
+    const nascosta = (sx: number, sy: number, chiave: number): boolean =>
+      [[0, 0], [-0.35, 0], [0.35, 0], [0, 0.35]].some(([dx, dy]) => coperta(sx + dx, sy + dy, chiave));
+    const metti = (sx: number, sy: number, k: number, seme: number, chiave: number, raggio: number): void => {
+      if (nascosta(sx, sy, chiave)) return;
+      const colore = LUCINE[(k + seme) % LUCINE.length];
+      const giro = (k * 1.7 + (seme % 97)) / (Math.PI * 2);
+      const fase = Math.floor((giro - Math.floor(giro)) * FASI_LUCINE);
+      const nome = colore + fase;
+      let g = gruppi.get(nome);
+      if (!g) gruppi.set(nome, (g = { colore, fase: (fase / FASI_LUCINE) * Math.PI * 2, punti: new Path2D(), aloni: new Path2D() }));
+      g.punti.moveTo(sx + raggio, sy);
+      g.punti.arc(sx, sy, raggio, 0, Math.PI * 2);
+      g.aloni.moveTo(sx + 0.75, sy);
+      g.aloni.arc(sx, sy, 0.75, 0, Math.PI * 2);
+    };
+    const filo = (a: number[], b: number[], quante: number, seme: number, cala: number, chiave: number): void => {
+      for (let k = 0; k <= quante; k++) {
+        const t = k / quante;
+        const q = metriInIso(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t - Math.sin(t * Math.PI) * cala);
+        metti(q.sx, q.sy, k, seme, chiave, 0.2);
+      }
+    };
+    for (const c of natale.casette) {
+      const [a, b] = gronda(c);
+      filo(a, b, 8, c.seme, 0.25, c.x + c.y - Math.hypot(c.lunga, c.corta));
+    }
+    for (const f of natale.luminarie) {
+      filo([f.ax, f.ay, ALTEZZA_LUMINARIE], [f.bx, f.by, ALTEZZA_LUMINARIE], 9, f.seme, 0.9, Math.min(f.ax + f.ay, f.bx + f.by) - 1);
+    }
+    const a = natale.albero;
+    if (a) {
+      let k = 0;
+      for (const p of PALCHI) {
+        for (const { qx, qy } of lucineDelPalco(metriInIso(a.x, a.y, p.da), metriInIso(a.x, a.y, p.a), p.r)) metti(qx, qy, k++, 7, a.x + a.y - 2, 0.24);
+      }
+    }
+    return [...gruppi.values()];
+  }
+
+  /** Le lucine del mercatino che brillano, sopra la città ferma e sotto chi passa. */
+  disegnaLucine(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    const natale = this.scena.natale;
+    const alfa = presenza(s.camera.zoom, MERCATINO);
+    if (!natale || alfa <= 0 || livelloDettaglio(s.camera.zoom, s.vista) !== 'pieno') return;
+    const q = this.quadro(s);
+    const v = q.visibile;
+    const inVista = (x: number, y: number): boolean => {
+      const c = metriInIso(x, y);
+      return c.sx > v.minX - 8 && c.sx < v.maxX + 8 && c.sy > v.minY - 6 && c.sy < v.maxY + 14;
+    };
+    const a = natale.albero;
+    if (!(a && inVista(a.x, a.y)) && !natale.casette.some((c) => inVista(c.x, c.y)) && !natale.luminarie.some((f) => inVista(f.ax, f.ay) || inVista(f.bx, f.by))) return;
+    this.lucine ??= this.raccogliLucine();
+    const notte = this.P.lampioni.accesi;
+    const tempo = s.tempo ?? 0;
+    q.iso(ctx);
+    for (const g of this.lucine) {
+      const forza = 0.55 + 0.45 * Math.sin((tempo / 700) % (Math.PI * 2) + g.fase);
+      ctx.fillStyle = g.colore;
+      if (notte) {
+        ctx.globalAlpha = alfa * 0.35 * forza;
+        ctx.fill(g.aloni);
+      }
+      ctx.globalAlpha = alfa * (notte ? 1 : 0.6 + 0.4 * forza);
+      ctx.fill(g.punti);
+    }
+    ctx.globalAlpha = 1;
+    if (s.tempo !== undefined) this.inMovimento();
+  }
+
   /** Lucine in fila tra due punti (metri e altezza): pallini con un alone, più largo di notte. */
   private filoDiLuci(ctx: CanvasRenderingContext2D, a: [number, number, number], b: [number, number, number], quante: number, seme: number, tempo: number, alfa: number, cala: number): void {
+    if (this.senzaLucine) return;
     const notte = this.P.lampioni.accesi;
     for (let k = 0; k <= quante; k++) {
       const t = k / quante;
@@ -2249,7 +2685,8 @@ export class Disegnatore {
       );
     }
     // Le lucine sotto la gronda davanti, con una piccola pancia.
-    this.filoDiLuci(ctx, [x + ux * (-L - SPORGE) + fx * (C + SPORGE), y + uy * (-L - SPORGE) + fy * (C + SPORGE), H - 0.2], [x + ux * (L + SPORGE) + fx * (C + SPORGE), y + uy * (L + SPORGE) + fy * (C + SPORGE), H - 0.2], 8, c.seme, tempo, alfa, 0.25);
+const [da, al] = gronda(c);
+    this.filoDiLuci(ctx, da, al, 8, c.seme, tempo, alfa, 0.25);
     ctx.globalAlpha = 1;
   }
 
@@ -2269,13 +2706,8 @@ export class Disegnatore {
     const t1 = metriInIso(x, y, 1.4);
     ctx.fillStyle = A.tronco;
     ctx.fillRect(base.sx - 0.35, t1.sy, 0.7, base.sy - t1.sy);
-    const palchi = [
-      { da: 1.1, a: 5.2, r: 3.1 },
-      { da: 3.9, a: 7.8, r: 2.4 },
-      { da: 6.5, a: 10.2, r: 1.6 },
-    ];
     let k = 0;
-    for (const p of palchi) {
+    for (const p of PALCHI) {
       const giu = metriInIso(x, y, p.da);
       const su = metriInIso(x, y, p.a);
       // Metà in luce (a sinistra, verso ovest) e metà in ombra.
@@ -2294,15 +2726,8 @@ export class Disegnatore {
       ctx.quadraticCurveTo(giu.sx - p.r * 0.5, giu.sy + p.r * 0.38, giu.sx - p.r * 0.05, giu.sy + p.r * 0.45);
       ctx.closePath();
       ctx.fill();
-      // Le lucine: due giri a spirale sul palco.
-      for (let i = 0; i < 9; i++) {
-        const t = (i + 0.5) / 9;
-        const h = t * 0.8;
-        const ang = t * Math.PI * 2.2 + p.r;
-        const lato = Math.cos(ang);
-        if (Math.sin(ang) < -0.2) continue;
-        const qx = giu.sx + (su.sx - giu.sx) * h + lato * p.r * (1 - h) * 0.92;
-        const qy = giu.sy + (su.sy - giu.sy) * h + Math.sin(ang) * p.r * (1 - h) * 0.3;
+      if (this.senzaLucine) continue;
+      for (const { qx, qy } of lucineDelPalco(giu, su, p.r)) {
         const { colore, forza } = this.lucina(k++, 7, tempo);
         if (notte) {
           ctx.globalAlpha = alfa * 0.35 * forza;
@@ -2340,7 +2765,7 @@ export class Disegnatore {
   }
 
   /** Le fontane in vista e chi ci sta attorno, aggiunti ai mobili. */
-  private fontaneInVista(s: StatoDisegno, visibile: Rettangolo, mobili: { chiave: number; disegna: (ctx: CanvasRenderingContext2D) => void }[]): void {
+  private fontaneInVista(s: StatoDisegno, visibile: Rettangolo, mobili: Mobile[]): void {
     if (this.scena.fontane.length === 0) return;
     const presente = presenzaMobili(s);
     if (presente <= 0) return;
@@ -2350,16 +2775,16 @@ export class Disegnatore {
       const c = metriInIso(f.x, f.y);
       if (c.sx + f.raggio < visibile.minX || c.sx - f.raggio > visibile.maxX || c.sy - 8 > visibile.maxY || c.sy + f.raggio < visibile.minY) return;
       qualcuna = true;
-      mobili.push({ chiave: f.x + f.y - f.raggio * 0.5, disegna: (ctx) => this.fontana(ctx, f, tempo, presente) });
+      mobili.push({ chiave: f.x + f.y - f.raggio * 0.5, riquadro: attorno(c, f.raggio + 1, 8, f.raggio), disegna: (ctx) => this.fontana(ctx, f, tempo, presente) });
       if (this.pFigurine <= 0) return;
       for (const p of this.scena.allaFontana) {
         if (p.fontana !== n) continue;
         const q = allaFontanaDi(p, f, tempo);
         const colore = p.colore;
-        mobili.push({ chiave: q.x + q.y, disegna: (ctx) => this.figurina(ctx, q.x, q.y, 0, colore, tempo / 1000 + p.angolo * 10, q.cammina) });
+        mobili.push({ chiave: q.x + q.y, riquadro: attorno(metriInIso(q.x, q.y), 1.6, 4, 0.6), disegna: (ctx) => this.figurina(ctx, q.x, q.y, 0, colore, tempo / 1000 + p.angolo * 10, q.cammina) });
       }
     });
-    if (qualcuna && s.tempo !== undefined) this.inMovimentoLento();
+    if (qualcuna && s.tempo !== undefined) this.inMovimento();
   }
 
   /**
@@ -2444,10 +2869,10 @@ export class Disegnatore {
     ctx.strokeStyle = this.tratto;
   }
 
-  /** Qualcosa si muove piano (acqua, figurine): bastano dieci fotogrammi al secondo. */
-  private inMovimentoLento(): void {
+  /** Qualcosa si muove (acqua, figurine, macchine). */
+  private inMovimento(): void {
     this.animato = true;
-    this.intervalloAnimazione = Math.min(this.intervalloAnimazione, INTERVALLO_ACQUA_MS);
+    this.intervalloAnimazione = Math.min(this.intervalloAnimazione, INTERVALLO_FLUIDO_MS);
   }
 
   /**
@@ -2529,7 +2954,7 @@ export class Disegnatore {
       this.figurina(ctx, m.x, m.y, PONTE.piano, p.colore, tempo / 1000 + p.fase, true);
     }
     ctx.restore();
-    if (s.tempo !== undefined) this.inMovimentoLento();
+    if (s.tempo !== undefined) this.inMovimento();
   }
 
   // --- treno decorativo ------------------------------------------------------------
@@ -2566,10 +2991,10 @@ export class Disegnatore {
       if (!animabile) continue;
       if (inVista > 0 && !m.fermo) {
         this.animato = true;
-        this.intervalloAnimazione = Math.min(this.intervalloAnimazione, INTERVALLO_TRENO_MS);
+        this.intervalloAnimazione = Math.min(this.intervalloAnimazione, INTERVALLO_FLUIDO_MS);
       } else if (m.fermo) this.prossimoMovimento = Math.min(this.prossimoMovimento, m.prossimoCambio);
       // In corsa ma fuori vista: si ricontrolla ogni tanto, con un fotogramma solo.
-      else this.prossimoMovimento = Math.min(this.prossimoMovimento, inArrivo ? INTERVALLO_TRENO_MS : CONTROLLO_TRENO_MS);
+      else this.prossimoMovimento = Math.min(this.prossimoMovimento, inArrivo ? INTERVALLO_FLUIDO_MS : CONTROLLO_TRENO_MS);
     }
     return vagoni;
   }
@@ -3849,7 +4274,11 @@ export class Disegnatore {
         larghezza = ctx.measureText(testo).width;
         this.larghezzeTesto.set(chiave, larghezza);
       }
-      const cx = Math.min(s.vista.larghezza - larghezza / 2 - 6, Math.max(larghezza / 2 + 6, x));
+      // Un nome sullo schermo resta tutto sullo schermo, anche se la tela è più larga.
+      const fuori = (s.vista.larghezza - (s.vista.schermo ?? s.vista).larghezza) / 2;
+      const lontano = x + larghezza / 2 < fuori || x - larghezza / 2 > s.vista.larghezza - fuori;
+      // Quello di un luogo fuori dallo schermo sta al suo posto: entrerà trascinando la mappa.
+      const cx = lontano ? x : Math.min(s.vista.larghezza - fuori - larghezza / 2 - 6, Math.max(fuori + larghezza / 2 + 6, x));
       const r: Rettangolo = {
         minX: cx - larghezza / 2 - 4,
         maxX: cx + larghezza / 2 + 4,

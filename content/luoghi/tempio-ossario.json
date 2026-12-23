@@ -5,7 +5,7 @@
   "genere": "luogo",
   "lat": 45.763668,
   "lon": 11.733443,
-  "intro": "La grande chiesa in mattoni con i due campanili era nata per essere il nuovo duomo di Bassano. La guerra ne ha fermato il cantiere e poi ne ha cambiato il destino: dal 1934 è il luogo dove riposano i soldati che combatterono sul Grappa.",
+  "intro": "La grande chiesa in mattoni con i due campanili era nata per essere il nuovo duomo di Bassano. La guerra ha fermato il cantiere e poi ha cambiato il destino della chiesa: dal 1934 è il luogo dove riposano i soldati che combatterono sul Grappa.",
   "tappe": [
     {
       "anno": "1908",
@@ -19,7 +19,7 @@
     {
       "anno": "1908",
       "titolo": "Troppo cara, troppo lontana",
-      "testo": "A volerla è l'arciprete Giovanni Battista Gobbi, tra le resistenze di chi la giudica troppo costosa e troppo lontana dal centro.",
+      "testo": "A volerla è l'arciprete Giovanni Battista Gobbi. Non tutti sono d'accordo: c'è chi la trova troppo costosa e troppo lontana dal centro.",
       "fonte": {
         "titolo": "Wikipedia, voce «Duomo di Bassano del Grappa»",
         "url": "https://it.wikipedia.org/wiki/Duomo_di_Bassano_del_Grappa"
@@ -37,7 +37,7 @@
     {
       "anno": "1930",
       "titolo": "Da chiesa a sacrario",
-      "testo": "La chiesa mai finita viene destinata anche a sacrario militare, con un accordo tra la parrocchia e lo Stato. Vi vengono riuniti i caduti riesumati dai cimiteri della fascia pedemontana.",
+      "testo": "Con un accordo tra la parrocchia e lo Stato, la chiesa mai finita diventa anche un sacrario militare. Qui vengono portati i caduti sepolti nei cimiteri ai piedi delle montagne.",
       "fonte": {
         "titolo": "Wikipedia, voce «Tempio ossario di Bassano del Grappa»",
         "url": "https://it.wikipedia.org/wiki/Tempio_ossario_di_Bassano_del_Grappa"
@@ -75,7 +75,7 @@
     {
       "anno": "Oggi",
       "titolo": "Un principe tra i soldati",
-      "testo": "Tra loro ci sono quattro ufficiali medaglia d'oro e il principe Umberto di Savoia-Aosta, conte di Salemi.",
+      "testo": "Tra loro ci sono quattro ufficiali decorati con la medaglia d'oro e il principe Umberto di Savoia-Aosta, conte di Salemi.",
       "fonte": {
         "titolo": "Wikipedia, voce «Tempio ossario di Bassano del Grappa»",
         "url": "https://it.wikipedia.org/wiki/Tempio_ossario_di_Bassano_del_Grappa"

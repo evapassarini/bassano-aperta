@@ -39,7 +39,7 @@
     {
       "anno": "Al tempo delle zattere",
       "titolo": "Zattere lunghe trenta metri",
-      "testo": "Sul fiume navigano zattere cariche di legname: larghe non più di 3 metri, lunghe da 4 a 30, con quattro o cinque uomini a bordo. Arrivano al porto padovano del Bassanello e, se serve, proseguono verso Monselice, Chioggia e Venezia. La fonte non dice a quali anni si riferiscano queste misure e cita una testimonianza del 1623.",
+      "testo": "Sul fiume navigano zattere cariche di legname: larghe non più di 3 metri, lunghe da 4 a 30, con quattro o cinque uomini a bordo. Arrivano al porto padovano del Bassanello e, se serve, proseguono verso Monselice, Chioggia e Venezia. Una testimonianza su queste zattere è del 1623.",
       "fonte": {
         "titolo": "Consorzio di Bonifica Brenta, pannello «Il butà»",
         "url": "https://www.consorziobrenta.it/download/52d027f_9ilbuta.pdf"
@@ -48,7 +48,7 @@
     {
       "anno": "1567 e 1748",
       "titolo": "Le piene contro il ponte",
-      "testo": "Due volte la Brenta in piena distrugge il ponte di Bassano: nell'ottobre 1567, e da lì nasce il progetto di Palladio, e il 19 agosto 1748, quando a ricostruirlo è Bartolomeo Ferracina.",
+      "testo": "Due volte la Brenta in piena distrugge il ponte di Bassano. La prima è nell'ottobre 1567, e il ponte nuovo lo progetta Palladio. La seconda è il 19 agosto 1748, e a ricostruirlo è Bartolomeo Ferracina.",
       "fonte": {
         "titolo": "Wikipedia, voce «Ponte Vecchio (Bassano del Grappa)»",
         "url": "https://it.wikipedia.org/wiki/Ponte_Vecchio_(Bassano_del_Grappa)"
@@ -57,7 +57,7 @@
     {
       "anno": "1797-1805",
       "titolo": "Nasce il butà",
-      "testo": "Sotto la prima dominazione austriaca una norma impone di chiudere le rogge il mercoledì e il sabato, per alzare il livello del fiume e far passare il legname: è il «butà». La regola, ribadita tra il 1815 e il 1866, apre lunghe liti con chi usa l'acqua per irrigare e per far lavorare gli opifici.",
+      "testo": "Sotto la prima dominazione austriaca una norma impone di chiudere le rogge, i canali che prendono acqua dal fiume, il mercoledì e il sabato. Così il livello della Brenta si alza e il legname passa: è il «butà». La regola, confermata tra il 1815 e il 1866, fa nascere lunghe liti con chi usa quell'acqua per irrigare i campi e far lavorare mulini e officine.",
       "fonte": {
         "titolo": "Consorzio di Bonifica Brenta, pannello «Il butà»",
         "url": "https://www.consorziobrenta.it/download/52d027f_9ilbuta.pdf"
@@ -66,7 +66,7 @@
     {
       "anno": "1893",
       "titolo": "Gli zattieri non partono",
-      "testo": "Il 2 luglio il segretario del Consorzio Rosta Rosà telegrafa al suo presidente: a Bassano ci sono molti zattieri fermi, che protestano e non vogliono partire senza la garanzia del butà fino al tramonto.",
+      "testo": "Il 2 luglio il segretario del Consorzio Rosta Rosà, che gestisce una roggia, manda un telegramma al suo presidente: a Bassano ci sono molti zattieri fermi, che protestano e non vogliono partire senza la garanzia del butà fino al tramonto.",
       "fonte": {
         "titolo": "Consorzio di Bonifica Brenta, pannello «Il butà»",
         "url": "https://www.consorziobrenta.it/download/52d027f_9ilbuta.pdf"
@@ -84,7 +84,7 @@
     {
       "anno": "1966",
       "titolo": "L'alluvione di novembre",
-      "testo": "L'alluvione del 1966 sconvolge quasi tutto il bacino della Brenta e dei suoi affluenti.",
+      "testo": "L'alluvione del 1966 colpisce quasi tutto il territorio attraversato dalla Brenta e dai suoi affluenti.",
       "fonte": {
         "titolo": "Wikipedia, voce «Brenta»",
         "url": "https://it.wikipedia.org/wiki/Brenta"
@@ -93,7 +93,7 @@
     {
       "anno": "2011",
       "titolo": "Un fiume di legno",
-      "testo": "Dal 9 aprile al 22 maggio Palazzo Bonaguro ospita la mostra «Un fiume di legno», sul viaggio del legname dai boschi del Primiero alla laguna di Venezia. Il pieghevole ricorda che Ponte Vecchio, Portici Lunghi e porto di Brenta raccontano ancora il legame della città con il fiume.",
+      "testo": "Dal 9 aprile al 22 maggio Palazzo Bonaguro ospita la mostra «Un fiume di legno», sul viaggio del legname dai boschi del Primiero alla laguna di Venezia. Il Ponte Vecchio, i Portici Lunghi e il porto di Brenta, ricorda la mostra, raccontano ancora il legame della città con il fiume.",
       "fonte": {
         "titolo": "Pieghevole della mostra «Un fiume di legno» (Palazzo Bonaguro, 2011)",
         "url": "https://www.parcopan.org/wp-content/uploads/2019/03/depl-fluitazione-bassano.pdf.pdf"
@@ -131,7 +131,7 @@
   "live": [
     {
       "tipo": "brenta",
-      "nota": "Il livello è misurato dall'idrometro ARPAV «Brenta a Barzizza», circa 1 km a monte del Ponte Vecchio: non è il livello sotto il ponte. I dati non sono validati."
+      "nota": "Il livello è misurato dall'idrometro ARPAV «Brenta a Barzizza», circa 1 km a monte del Ponte Vecchio: non è il livello sotto il ponte. I dati sono in tempo reale e non ancora controllati da ARPAV."
     }
   ],
   "curiosita": [

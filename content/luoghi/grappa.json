@@ -3,12 +3,12 @@
   "nome": "La grappa a Bassano",
   "sottotitolo": "Un distillato, un ponte e un nome che inganna",
   "genere": "tema",
-  "intro": "Bassano del Grappa, la grappa: sembra ovvio che una parola venga dall'altra, e invece no. Il nome del distillato non c'entra con il monte né con la città. Però è qui, all'imbocco del Ponte Vecchio, che la grappa ha trovato casa. Molti dei fatti che seguono vengono dalle aziende stesse, e lo diciamo ogni volta.",
+  "intro": "Bassano del Grappa, la grappa: sembra ovvio che una parola venga dall'altra, e invece no. Il nome del distillato non c'entra con il monte né con la città. Però è qui, all'imbocco del Ponte Vecchio, che la grappa ha trovato casa.",
   "tappe": [
     {
       "anno": "Il nome",
       "titolo": "Una parola lombarda",
-      "testo": "«Grappa» viene dal termine lombardo «grapa», che in origine indica il raspo dell'uva. Con il Monte Grappa l'origine della parola non ha niente a che fare.",
+      "testo": "«Grappa» viene dal termine lombardo «grapa», che in origine indica il raspo, cioè il grappolo senza i chicchi. Il Monte Grappa non c'entra.",
       "fonte": {
         "titolo": "Wikipedia, voce «Grappa»",
         "url": "https://it.wikipedia.org/wiki/Grappa"
@@ -17,7 +17,7 @@
     {
       "anno": "Dal 1000",
       "titolo": "L'arte arriva da Salerno",
-      "testo": "Secondo il Museo Poli, dall'anno Mille in poi la Scuola Medica Salernitana diffonde lungo la penisola la cultura della distillazione.",
+      "testo": "Secondo il Museo Poli, dall'anno Mille in poi la Scuola Medica Salernitana fa conoscere in Italia l'arte della distillazione.",
       "fonte": {
         "titolo": "Poli Museo della Grappa (grappa.com), «Chi ha inventato la grappa?»",
         "url": "https://grappa.com/en/news/who-invented-grappa"
@@ -26,7 +26,7 @@
     {
       "anno": "1532",
       "titolo": "Il libro di un medico padovano",
-      "testo": "Viene pubblicato il «De arte conficendi aquam vitae» di Michele Savonarola, medico padovano vissuto nel Quattrocento: spiega come ottenere l'acquavite dal vino e dalle vinacce. Lo racconta il Museo Poli.",
+      "testo": "Viene pubblicato il «De arte conficendi aquam vitae» di Michele Savonarola, medico padovano vissuto nel Quattrocento: secondo il Museo Poli spiega come ottenere l'acquavite dal vino e dalle vinacce, cioè bucce e semi dell'uva spremuta.",
       "fonte": {
         "titolo": "Poli Museo della Grappa (grappa.com), «Chi ha inventato la grappa?»",
         "url": "https://grappa.com/en/news/who-invented-grappa"
@@ -55,7 +55,7 @@
     {
       "anno": "1898",
       "titolo": "Fine degli alambicchi ambulanti",
-      "testo": "Secondo il Museo Poli, la distillazione ambulante viene abolita per ragioni fiscali, e anche GioBatta Poli passa a un alambicco fisso.",
+      "testo": "Secondo il Museo Poli, per ragioni di tasse non si può più distillare spostandosi da un posto all'altro. Anche GioBatta Poli passa a un alambicco fisso.",
       "fonte": {
         "titolo": "Poli Museo della Grappa, racconto su Google Arts & Culture",
         "url": "https://artsandculture.google.com/story/1gVhNEaZ-ZJuJA"
@@ -64,7 +64,7 @@
     {
       "anno": "1928",
       "titolo": "Bassano «del Grappa»",
-      "testo": "La città cambia nome e diventa Bassano del Grappa, in ricordo dei combattimenti della Grande Guerra sul Monte Grappa. Il nome c'entra con la montagna, non con il distillato.",
+      "testo": "La città cambia nome e diventa Bassano del Grappa, in ricordo dei combattimenti della Grande Guerra sul Monte Grappa. Il nome viene dalla montagna, non dal distillato.",
       "fonte": {
         "titolo": "Wikipedia, voce «Bassano del Grappa»",
         "url": "https://it.wikipedia.org/wiki/Bassano_del_Grappa"
@@ -92,7 +92,7 @@
     {
       "anno": "2008",
       "titolo": "Grappa, indicazione geografica italiana",
-      "testo": "Il regolamento (CE) n. 110/2008 sostituisce quello del 1989 e fa di «grappa» un'indicazione geografica della sola Italia.",
+      "testo": "Il regolamento (CE) n. 110/2008 sostituisce quello del 1989 e riconosce «grappa» come indicazione geografica: solo quella prodotta in Italia può chiamarsi così.",
       "fonte": {
         "titolo": "Wikipedia, voce «Grappa»",
         "url": "https://it.wikipedia.org/wiki/Grappa"

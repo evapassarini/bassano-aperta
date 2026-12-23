@@ -5,7 +5,7 @@
   "genere": "luogo",
   "lat": 45.7401,
   "lon": 11.75409,
-  "intro": "A circa tre chilometri dal centro, nella sede produttiva di Nardini, due bolle di vetro stanno sospese sopra uno specchio d'acqua. Dentro ci sono i laboratori del centro ricerche; sotto, scavato nel terreno, un auditorium. Non sono né il Nardini Alto né il Nardini Basso: sono un'altra cosa, un centro ricerche con auditorium.",
+  "intro": "A circa tre chilometri dal centro, nella sede produttiva di Nardini, due bolle di vetro stanno sospese sopra uno specchio d'acqua. Dentro ci sono i laboratori del centro ricerche; sotto, scavato nel terreno, un auditorium. Non vanno confuse con il Nardini Alto e il Nardini Basso, che sono le due grapperie in città.",
   "tappe": [
     {
       "anno": "1964",
@@ -37,7 +37,7 @@
     {
       "anno": "2002-2004",
       "titolo": "I numeri dell'opera",
-      "testo": "Lo Studio Fuksas indica come periodo dell'opera il 2002-2004, con un costo di 6 milioni di euro e una superficie di 2.496 metri quadrati.",
+      "testo": "Secondo lo Studio Fuksas i lavori vanno dal 2002 al 2004 e costano 6 milioni di euro. La superficie è di 2.496 metri quadrati.",
       "fonte": {
         "titolo": "Studio Fuksas, scheda «Nardini Research Centre and Auditorium»",
         "url": "https://fuksas.com/?p=697"
@@ -64,7 +64,7 @@
     {
       "anno": "2004",
       "titolo": "Un mondo sospeso, uno sommerso",
-      "testo": "Il progetto ha due «mondi». Quello sospeso: due bolle ellissoidali trasparenti con i laboratori del centro ricerche. Quello sommerso, scavato nel terreno «come un canyon naturale»: un auditorium da 100 posti e una rampa che può fare da palco all'aperto.",
+      "testo": "Il progetto ha due «mondi». Quello sospeso sono due bolle trasparenti, di forma ovale, con i laboratori del centro ricerche. Quello sommerso è scavato nel terreno «come un canyon naturale»: ci sono un auditorium da 100 posti e una rampa che può fare da palco all'aperto.",
       "fonte": {
         "titolo": "Studio Fuksas, scheda «Nardini Research Centre and Auditorium»",
         "url": "https://fuksas.com/?p=697"
@@ -73,7 +73,7 @@
     {
       "anno": "2004",
       "titolo": "Sospese sopra l'acqua",
-      "testo": "Le bolle sono sollevate su sostegni sopra uno specchio d'acqua, che si riflette nell'involucro di vetro e acciaio.",
+      "testo": "Le bolle, di vetro e acciaio, poggiano su sostegni sopra uno specchio d'acqua, che si riflette sulla loro superficie.",
       "fonte": {
         "titolo": "ArchDaily, «Nardini Grappa Distillery \"Bolle\"» (2012)",
         "url": "https://www.archdaily.com/233532/nardini-grappa-distillery-bolle-massimiliano-and-doriana-fuksas"

@@ -5,7 +5,7 @@
   "genere": "luogo",
   "lat": 45.87056,
   "lon": 11.79972,
-  "intro": "Dal Belvedere accanto a Porta delle Grazie il Massiccio del Grappa si vede sulla destra. Non è territorio di Bassano, ma la città ne porta il nome dal 1928: lassù, nel 1917, si era fermato il fronte, a pochi chilometri dalla città.",
+  "intro": "Dal Belvedere accanto a Porta delle Grazie il Massiccio del Grappa si vede sulla destra. Non è territorio di Bassano, ma la città ne porta il nome dal 1928. Lassù, a pochi chilometri dalle case, nel 1917 si era fermato il fronte.",
   "tappe": [
     {
       "anno": "4 agosto 1901",
@@ -37,7 +37,7 @@
     {
       "anno": "Novembre 1917",
       "titolo": "La battaglia d'arresto",
-      "testo": "Gli attacchi austro-tedeschi sul massiccio vengono contenuti. Il 26 novembre fallisce l'assalto di 15 battaglioni a Col della Berretta.",
+      "testo": "Gli italiani fermano gli attacchi austro-tedeschi sul massiccio. Il 26 novembre fallisce l'assalto di 15 battaglioni a Col della Berretta.",
       "fonte": {
         "titolo": "Wikipedia, voce «Prima battaglia del Piave»",
         "url": "https://it.wikipedia.org/wiki/Prima_battaglia_del_Piave"
@@ -56,7 +56,7 @@
     {
       "anno": "Dopo il 1918",
       "titolo": "Città di prima linea",
-      "testo": "Il Comune si fregia della Croce di guerra concessa alla «Città di prima linea» per il conflitto 1915-1918.",
+      "testo": "Bassano riceve la Croce di guerra come «Città di prima linea» nel conflitto del 1915-1918.",
       "fonte": {
         "titolo": "Wikipedia, voce «Bassano del Grappa»",
         "url": "https://it.wikipedia.org/wiki/Bassano_del_Grappa"
@@ -84,7 +84,7 @@
     {
       "anno": "Settembre 1944",
       "titolo": "Di nuovo la guerra",
-      "testo": "Lo stesso massiccio è teatro del rastrellamento contro i partigiani che culmina nelle impiccagioni di Bassano.",
+      "testo": "Sul Grappa i nazifascisti danno la caccia ai partigiani. Il rastrellamento finisce con le impiccagioni di Bassano.",
       "fonte": {
         "titolo": "Wikipedia, voce «Operazione Piave»",
         "url": "https://it.wikipedia.org/wiki/Operazione_Piave"
@@ -93,7 +93,7 @@
     {
       "anno": "Oggi",
       "titolo": "La Via Eroica",
-      "testo": "Il Sacrario custodisce i resti di soldati italiani e austro-ungarici. Tra i due ossari corre la Via Eroica: 300 metri, con 14 cippi che portano i nomi delle cime dei combattimenti.",
+      "testo": "Il Sacrario custodisce i resti di soldati italiani e austro-ungarici. Tra i due ossari corre la Via Eroica: 300 metri, con 14 cippi di pietra che portano i nomi delle cime dove si combatté.",
       "fonte": {
         "titolo": "Wikipedia, voce «Sacrario militare del monte Grappa»",
         "url": "https://it.wikipedia.org/wiki/Sacrario_militare_del_monte_Grappa"

@@ -1281,6 +1281,26 @@ describe('disegno nelle tre luci', () => {
       d.disegna(registratore().ctx, { ...stato(3), camera: { x: 2000, y: -2000, zoom: 3 }, tempo: 5000 });
       expect(d.animato).toBe(false);
     }
+    // A strati: la città ferma non contiene l'acqua che scorre, che si disegna a parte a ogni
+    // fotogramma con pochissimi passi. È ciò che tiene fluidi i movimenti sui telefoni.
+    {
+      const terra = registratore();
+      const sopra = registratore();
+      d.azzeraMovimento();
+      d.disegnaFermi(terra.ctx, sopra.ctx, stato(3));
+      expect(d.animato).toBe(false);
+      expect([...terra.passi, ...sopra.passi].some((p) => p.stile === increspature)).toBe(false);
+      expect(terra.passi.length).toBeGreaterThan(0);
+      expect(sopra.passi.length).toBeGreaterThan(0);
+      const acqua = registratore();
+      d.disegnaCorrente(acqua.ctx, { ...stato(3), tempo: 5000 });
+      expect(d.animato).toBe(true);
+      expect(d.intervalloAnimazione).toBeLessThanOrEqual(17);
+      expect(acqua.passi.every((p) => p.stile === increspature)).toBe(true);
+      expect(acqua.passi.length).toBeLessThan(6);
+      expect(acqua.conta.save ?? 0).toBe(acqua.conta.restore ?? 0);
+      d.azzeraMovimento();
+    }
     // Da lontano niente velo e niente lastre.
     const lontano = registratore();
     d.disegna(lontano.ctx, stato(1.2));

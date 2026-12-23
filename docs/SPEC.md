@@ -989,10 +989,15 @@ La mappa ha qualche movimento, solo decorativo (logica pura in `src/map/animazio
   treno in arrivo sul binario aperto a sud della stazione, dove nessuna pensilina lo copre).
   `src/map/index.ts` passa il tempo solo se la pagina si vede e chi guarda non ha chiesto meno
   movimento (`prefers-reduced-motion`). Il Disegnatore dice se c'è qualcosa in moto in vista
-  (`animato`) e ogni quanto ridisegnare (`intervalloAnimazione`: 100 ms per acqua, persone,
-  macchine e fontana, 40 ms per un treno in corsa); con i treni in sosta o fuori vista la mappa
+  (`animato`) e ogni quanto ridisegnare (`intervalloAnimazione`: a ogni fotogramma, fino a 60 al
+  secondo, per acqua, persone, macchine, fontana e treni in corsa); con i treni in sosta o fuori vista la mappa
   si risveglia solo quando serve (`prossimoMovimento`). Lontano da acqua, piazze, strade e
   binari non si ridisegna nulla.
+- **A strati**: la città ferma si dipinge una volta su tele più grandi dello schermo (terra, case,
+  nomi e segnaposto) e si rifà solo quando la vista cambia abbastanza. A ogni fotogramma si posano
+  le tele e si disegna solo ciò che si muove: `disegnaCorrente`, `disegnaLucine`,
+  `disegnaMobili` (chi passa dietro a una casa viene ritagliato) e `disegnaOmbre`. `disegna()`
+  fa tutto su una tela sola e serve ai voli e ai test.
 
 ### Meteo sulla mappa
 

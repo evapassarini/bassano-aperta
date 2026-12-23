@@ -104,14 +104,15 @@ const ZOOM_ARRIVO = Math.max(2.4, ZOOM_NOMI + 0.2);
 const ATTESA_HASH = 300;
 /** Durata della dissolvenza tra una luce e l'altra, in millisecondi. */
 const DURATA_DISSOLVENZA = 420;
-/**
- * Intervallo minimo tra due fotogrammi delle animazioni decorative: ogni fotogramma ridisegna
- * tutta la mappa. Il Disegnatore dice quanto serve (acqua 100 ms, treno 40 ms); mai sotto questo.
- */
-const INTERVALLO_ANIMAZIONE_MS = 40;
+/** Le animazioni vanno al più a 60 fotogrammi al secondo, anche sugli schermi più veloci. */
+const INTERVALLO_ANIMAZIONE_MS = 1000 / 60;
+/** Quanto si può spendere a preparare le forme delle case ogni volta che si rifanno le tele ferme. */
+const BILANCIO_TELE_MS = 60;
+/** Se disegnare ciò che si muove costa in media più di così, si passa a un ritmo dimezzato ma regolare. */
+const COSTO_FLUIDO_MS = 9;
 const LUCI: Luce[] = ['giorno', 'pomeriggio', 'notte'];
-/** Pioggia e neve hanno una tela loro e vanno a circa 30 fotogrammi al secondo. */
-const INTERVALLO_PARTICELLE_MS = 1000 / 30;
+/** Pioggia e neve hanno una tela loro e vanno a circa 60 fotogrammi al secondo. */
+const INTERVALLO_PARTICELLE_MS = 1000 / 60;
 
 /**
  * Solo in sviluppo: ?luce=notte (o pomeriggio, giorno) nell'indirizzo blocca la mappa su
@@ -145,13 +146,23 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
   const FERMA_DOPO_MS = 140;
   /** true quando la foto di «15 minuti» non dice più il vero: luce, meteo, misura o dati nuovi. */
   let fotoVecchia = false;
+  /** true quando le tele della città ferma, o solo quella di segnaposto e nomi, vanno rifatte. */
+  let fermiVecchi = true;
+  let cimaVecchia = true;
   // Animazioni decorative solo se chi guarda non ha chiesto meno movimento e la pagina si vede.
   const animazioniPermesse = (): boolean =>
     !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches && document.visibilityState !== 'hidden';
 
-  const richiedi = (): void => {
+  /** Un fotogramma nuovo con le stesse tele: si è spostata la mappa, o qualcosa si muove. */
+  const richiediMossa = (): void => {
     daDisegnare = true;
     if (!fotogramma && vivo) fotogramma = requestAnimationFrame(passo);
+  };
+
+  /** Come sopra, ma la città ferma va ridipinta: luce, dati, strati, misura. */
+  const richiedi = (): void => {
+    fermiVecchi = true;
+    richiediMossa();
   };
 
   const illustrazioni = new Illustrazioni(opzioni.landmark, cartella, () => {
@@ -215,7 +226,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     ultimaMossa = performance.now();
     // La vecchia immagine non combacia più con la mappa spostata: la dissolvenza finisce qui.
     chiudiDissolvenza();
-    richiedi();
+    richiediMossa();
     if (scriviHash) pianificaHash();
   };
 
@@ -331,8 +342,8 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       return;
     }
     fotogrammaMeteo = requestAnimationFrame(passoParticelle);
-    // Circa 30 fotogrammi al secondo: per la pioggia bastano e costano la metà.
-    if (ora - ultimoMeteo < INTERVALLO_PARTICELLE_MS - 2) return;
+    // Sugli schermi a 120 fotogrammi ne basta uno su due.
+    if (ora - ultimoMeteo < INTERVALLO_PARTICELLE_MS - 4) return;
     ultimoMeteo = ora;
     disegnaParticelleOra(ora, 1);
   }
@@ -439,21 +450,135 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     return { tela, camera: da, vista: v, densita };
   }
 
-  /** Sulla mappa di sempre: finché la si trascina si sposta una foto; ferma, torna viva. */
-  let inMano = false;
-  let fotoInMano: Foto | null = null;
-  let telaInMano: HTMLCanvasElement | null = null;
+  // Sulla mappa di sempre la città ferma sta su tre tele (vedi «a strati» in disegno.ts), un poco
+  // più grandi dello schermo. A ogni fotogramma si posano e in mezzo si disegna ciò che si muove:
+  // così tutto resta vivo e fluido, anche mentre si trascina.
+  interface Fermi {
+    terra: Foto;
+    sopra: Foto;
+    cima: Foto;
+    /** Senza acqua che scorre in vista, la città è già posata sulla terra: una tela in meno. */
+    unite: boolean;
+    /** Mancano ancora i dettagli di qualche edificio. */
+    incompleti: boolean;
+  }
+  let fermi: Fermi | null = null;
+  /** La tela di chi si muove, grande come lo schermo. */
+  let telaMobili: HTMLCanvasElement | null = null;
   let attesaVera = 0;
+  /** Quanto costa in media un fotogramma di sole cose che si muovono, in millisecondi. */
+  let costoMedio = 0;
+  let ultimoAnimato = -Infinity;
+  /** true se il prossimo fotogramma serve solo a far muovere le figure. */
+  let soloAnimazione = false;
 
-  function trascinaConFoto(stato: StatoDisegno, mossa: boolean): void {
-    if (!fotoInMano || fotoInMano.densita !== densita || !fotoBasta(fotoInMano, camera, vista, 1.7, 0.6)) {
-      fotoInMano = scatta(stato, camera, telaInMano, 1);
-      telaInMano = fotoInMano.tela;
+  function liberaFermi(): void {
+    if (!fermi) return;
+    for (const f of [fermi.terra, fermi.sopra, fermi.cima]) f.tela.width = f.tela.height = 0;
+    if (telaMobili) telaMobili.width = telaMobili.height = 0;
+    fermi = null;
+  }
+
+  /**
+   * Trascinando, le tele nuove si fanno un poco più avanti, dalla parte verso cui si va: così
+   * bastano per quasi il doppio di strada. Da ferma, e zoomando, stanno centrate.
+   */
+  function centroTele(inMano: boolean): Camera {
+    if (!inMano || camera.zoom !== cameraDisegnata.zoom) return camera;
+    const a = metriInSchermo(cameraDisegnata.x, cameraDisegnata.y, 0, camera, vista);
+    const dx = vista.larghezza / 2 - a.px;
+    const dy = vista.altezza / 2 - a.py;
+    const l = Math.hypot(dx, dy);
+    if (l < 0.5) return camera;
+    const quota = ((ABBONDANZA - 1) / 2) * 0.85;
+    const d = spostamentoInMetri((dx / l) * vista.larghezza * quota, (dy / l) * vista.altezza * quota, camera.zoom);
+    return { x: camera.x + d.x, y: camera.y + d.y, zoom: camera.zoom };
+  }
+
+  function telaPer(riusa: Foto | undefined, v: Vista, dove: Camera): Foto {
+    const tela = riusa?.tela ?? document.createElement('canvas');
+    const l = Math.round(v.larghezza * densita);
+    const a = Math.round(v.altezza * densita);
+    if (tela.width !== l) tela.width = l;
+    if (tela.height !== a) tela.height = a;
+    return { tela, camera: dove, vista: v, densita };
+  }
+
+  /** Prepara le tele che mancano o che non dicono più il vero. */
+  function preparaFermi(stato: StatoDisegno, inMano: boolean): void {
+    const v: Vista = { larghezza: Math.ceil(vista.larghezza * ABBONDANZA), altezza: Math.ceil(vista.altezza * ABBONDANZA), schermo: { ...vista } };
+    const largo: StatoDisegno = { ...stato, vista: v, tempo: undefined };
+    const misuraDiversa = !fermi || fermi.terra.densita !== densita || fermi.terra.vista.larghezza !== v.larghezza || fermi.terra.vista.altezza !== v.altezza;
+    // In movimento basta che le tele coprano lo schermo; da ferme devono anche essere nitide.
+    const scala = fermi ? camera.zoom / fermi.terra.camera.zoom : 0;
+    const bastano = !!fermi && (inMano ? fotoBasta(fermi.terra, camera, vista, 1.7, 0.6) : Math.abs(scala - 1) < 1e-4 && fotoBasta(fermi.terra, camera, vista));
+    if (!fermi || misuraDiversa || !bastano || (!inMano && (fermiVecchi || fermi.incompleti))) {
+      const dove = centroTele(inMano);
+      const quadro: StatoDisegno = { ...largo, camera: dove };
+      const terra = telaPer(fermi?.terra, v, dove);
+      const sopra = telaPer(fermi?.sopra, v, dove);
+      const cima = telaPer(fermi?.cima, v, dove);
+      const cT = terra.tela.getContext('2d');
+      const cS = sopra.tela.getContext('2d');
+      const cC = cima.tela.getContext('2d');
+      if (!cT || !cS || !cC) return;
+      // Le tele si rifanno di rado: conviene preparare subito molte case, invece di poche per volta.
+      const bilancio = disegnatore.bilancio.millisecondi;
+      disegnatore.bilancio.millisecondi = BILANCIO_TELE_MS;
+      disegnatore.disegnaFermi(cT, cS, quadro);
+      disegnatore.bilancio.millisecondi = bilancio;
+      disegnatore.disegnaCima(cC, quadro);
+      const unite = !disegnatore.scorre(quadro);
+      if (unite) {
+        cT.setTransform(1, 0, 0, 1, 0, 0);
+        cT.globalAlpha = 1;
+        cT.drawImage(sopra.tela, 0, 0);
+      }
+      fermi = { terra, sopra, cima, unite, incompleti: disegnatore.incompleto };
+      // Se si è rifatto in movimento, da ferma si ricontrolla tutto.
+      if (!inMano) fermiVecchi = false;
+      cimaVecchia = false;
+      return;
     }
-    posaFoto(ctx, fotoInMano, camera, vista, densita, 1);
-    if (!mossa) return;
-    window.clearTimeout(attesaVera);
-    attesaVera = window.setTimeout(richiedi, FERMA_DOPO_MS + 20);
+    // Segnaposto e nomi si tengono dentro lo schermo: fermandosi si rifà la loro tela, che costa poco.
+    if (!inMano && (cimaVecchia || fermi.cima.camera !== camera)) {
+      const cima = telaPer(fermi.cima, v, camera);
+      const c = cima.tela.getContext('2d');
+      if (!c) return;
+      disegnatore.disegnaCima(c, largo);
+      fermi.cima = cima;
+      cimaVecchia = false;
+    }
+  }
+
+  /** Un fotogramma della mappa: le tele ferme e, tra una e l'altra, ciò che si muove. */
+  function componi(stato: StatoDisegno, inMano: boolean): void {
+    preparaFermi(stato, inMano);
+    if (!fermi) return;
+    disegnatore.azzeraMovimento();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = disegnatore.sfondo;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    posaFoto(ctx, fermi.terra, camera, vista, densita, 1);
+    disegnatore.disegnaCorrente(ctx, stato);
+    if (!fermi.unite) posaFoto(ctx, fermi.sopra, camera, vista, densita, 1);
+    telaMobili ??= document.createElement('canvas');
+    if (telaMobili.width !== canvas.width) telaMobili.width = canvas.width;
+    if (telaMobili.height !== canvas.height) telaMobili.height = canvas.height;
+    const m = telaMobili.getContext('2d');
+    disegnatore.disegnaLucine(ctx, stato);
+    const pezzo = m && disegnatore.disegnaMobili(m, stato);
+    if (pezzo) {
+      const l = pezzo.maxX - pezzo.minX;
+      const a = pezzo.maxY - pezzo.minY;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.drawImage(telaMobili, pezzo.minX, pezzo.minY, l, a, pezzo.minX, pezzo.minY, l, a);
+    }
+    disegnatore.disegnaOmbre(ctx, stato);
+    posaFoto(ctx, fermi.cima, camera, vista, densita, 1);
   }
 
   function mostraConFoto(stato: StatoDisegno): void {
@@ -611,7 +736,17 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     if (dissolvenza && volo) chiudiDissolvenza();
     if (dissolvenza) daDisegnare = true;
     const anima = animazioniPermesse();
+    // Se si muovono solo le figure, il ritmo è regolare: 60 al secondo, o la metà se costa troppo.
+    if (soloAnimazione && daDisegnare && !volo && !dissolvenza && !fermiVecchi && !cimaVecchia && camera === cameraDisegnata) {
+      const ritmo = costoMedio > COSTO_FLUIDO_MS ? INTERVALLO_ANIMAZIONE_MS * 2 : INTERVALLO_ANIMAZIONE_MS;
+      if (ora - ultimoAnimato < ritmo - 4) {
+        fotogramma = requestAnimationFrame(passo);
+        return;
+      }
+    }
     if (!daDisegnare) return;
+    soloAnimazione = false;
+    ultimoAnimato = ora;
     daDisegnare = false;
     disegnata = true;
     window.clearTimeout(sveglia);
@@ -632,32 +767,37 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       tempo: anima ? Date.now() : undefined,
     };
     const conFoto = !!quindici && (!!quindici.citta || quindici.fasce.length > 0);
-    if (conFoto) mostraConFoto(stato);
-    else {
+    if (conFoto) {
+      liberaFermi();
+      fermiVecchi = true;
+      mostraConFoto(stato);
+    } else {
       liberaFoto();
-      const mossa = camera !== cameraDisegnata;
-      // Anche se qualcos'altro chiede un disegno, a mappa in movimento resta la foto.
-      inMano = !dissolvenza && performance.now() - ultimaMossa < FERMA_DOPO_MS;
-      if (inMano) trascinaConFoto(stato, mossa);
-      else {
-        fotoInMano = null;
+      const inMano = !dissolvenza && performance.now() - ultimaMossa < FERMA_DOPO_MS;
+      if (volo && !inMano) {
+        // In volo la vista cambia tutta a ogni fotogramma: le tele non servirebbero.
         disegnatore.disegna(ctx, stato);
+      } else {
+        const via = performance.now();
+        const prima = fermi?.terra;
+        componi(stato, inMano);
+        // Si misura solo un fotogramma senza tele da rifare.
+        if (prima && prima === fermi?.terra) costoMedio += (Math.min(40, performance.now() - via) - costoMedio) * 0.1;
+        window.clearTimeout(attesaVera);
+        if (inMano) attesaVera = window.setTimeout(richiediMossa, FERMA_DOPO_MS + 20);
+        // I dettagli degli edifici si preparano un poco per fotogramma: finché ne mancano, si ridisegna.
+        else if (fermi?.incompleti) richiediMossa();
+        if (anima && disegnatore.animato && disegnatore.intervalloAnimazione <= 100) {
+          soloAnimazione = !daDisegnare;
+          richiediMossa();
+        } else if (anima) {
+          // Solo ombre di nuvole, oppure un treno in sosta o fuori vista: ci si risveglia quando serve.
+          const tra = disegnatore.animato ? disegnatore.intervalloAnimazione : disegnatore.prossimoMovimento;
+          if (Number.isFinite(tra)) sveglia = window.setTimeout(richiediMossa, Math.max(INTERVALLO_ANIMAZIONE_MS, tra));
+        }
       }
       cameraDisegnata = camera;
     }
-    // Con la foto acqua e treni stanno fermi: a mappa ferma non si ridisegna nulla.
-    if (anima && !conFoto && !inMano) {
-      if (disegnatore.animato) {
-        // Qualcosa si muove: il prossimo fotogramma tra quanto chiede il Disegnatore (acqua 100 ms,
-        // treno 40 ms), con un timer e non a ogni giro dello schermo.
-        sveglia = window.setTimeout(richiedi, Math.max(INTERVALLO_ANIMAZIONE_MS, disegnatore.intervalloAnimazione));
-      } else if (Number.isFinite(disegnatore.prossimoMovimento)) {
-        // Il treno è in sosta o fuori vista: ci si risveglia quando serve, senza ridisegnare prima.
-        sveglia = window.setTimeout(richiedi, Math.max(INTERVALLO_ANIMAZIONE_MS, disegnatore.prossimoMovimento));
-      }
-    }
-    // I dettagli degli edifici si preparano un poco per fotogramma: finché ne mancano, si ridisegna.
-    if (!conFoto && !inMano && disegnatore.incompleto) richiedi();
     if (dissolvenza && telaDissolvenza) {
       const t = (ora - dissolvenza.inizio) / DURATA_DISSOLVENZA;
       if (t >= 1 || telaDissolvenza.width !== canvas.width || telaDissolvenza.height !== canvas.height) {
@@ -736,7 +876,8 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     if (p !== puntoSopra || l !== landmarkSopra) {
       puntoSopra = p;
       landmarkSopra = l;
-      richiedi();
+      cimaVecchia = true;
+      richiediMossa();
     }
     canvas.style.cursor = colpito ? 'pointer' : trascinando ? 'grabbing' : 'grab';
   };
@@ -1172,7 +1313,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       window.clearTimeout(attesaFoto);
       window.clearTimeout(attesaVera);
       liberaFoto();
-      fotoInMano = null;
+      liberaFermi();
       delete canvas.dataset.luce;
       delete canvas.dataset.meteo;
       if (fotogramma) cancelAnimationFrame(fotogramma);
