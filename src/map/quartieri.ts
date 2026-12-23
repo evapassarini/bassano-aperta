@@ -10,7 +10,8 @@ import type { IdServizio } from '../quindici/rete';
 import type { AreaQuindici, StatoDisegno, TasselliCitta } from './disegno';
 import type { Palette } from './palette';
 import type { Plastico } from './plastico';
-import { metriInSchermo } from './proiezione';
+import { postoFoto } from './foto';
+import { metriInSchermo, type Camera, type Vista } from './proiezione';
 
 /** Quanto dura l'onda dei quartieri che salgono, dal centro ai bordi, in millisecondi. */
 const DURATA_ENTRATA = 1200;
@@ -49,9 +50,10 @@ function tono(hex: string, quanto: number): string {
   return `rgb(${f((n >> 16) & 255)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`;
 }
 
-function traccia(ctx: CanvasRenderingContext2D | Path2D, punti: P[]): void {
+/** Senza `chiudi` per le forme solo riempite, che si chiudono da sé: con tanti esagoni costa molto meno. */
+function traccia(ctx: CanvasRenderingContext2D | Path2D, punti: P[], chiudi = true): void {
   punti.forEach((q, i) => (i === 0 ? ctx.moveTo(q.px, q.py) : ctx.lineTo(q.px, q.py)));
-  ctx.closePath();
+  if (chiudi) ctx.closePath();
 }
 
 function dentroForma(x: number, y: number, p: P[]): boolean {
@@ -70,16 +72,27 @@ export class DisegnoQuindici {
   private inizioCitta = 0;
   private partenza: Metri | null = null;
   private inizioStrade = 0;
-  private ultimo = 0;
   private anima = false;
   private gruppi = new Map<number, Gruppo>();
   private prismi: Prisma[] = [];
   private icone = new Map<IdServizio, Path2D>();
+  /** Da dove è stata fatta l'ultima foto: lì valgono le posizioni di `prismi`. */
+  private ripresa: { camera: Camera; vista: Vista } | null = null;
+  /** Il quartiere acceso sotto il cursore, già ritagliato da quelli che gli stanno davanti. */
+  private luce: { tela: HTMLCanvasElement; g: number } | null = null;
+  /** Da 0 a 1 mentre la foto nuova prende il posto della vecchia: icone e nomi la seguono. */
+  comparsa = 1;
+  /** true dall'ingresso dei blocchi finché la foto con la città non li ha coperti. */
+  conBlocchi = false;
 
   constructor(private readonly plastico: Plastico) {}
 
   /** L'esagono disegnato sotto un punto dello schermo: conta il blocco che si vede, non il terreno. */
-  esagonoIn(x: number, y: number): TasselliCitta['esagoni'][number] | null {
+  esagonoIn(px: number, py: number, camera: Camera, vista: Vista): TasselliCitta['esagoni'][number] | null {
+    if (!this.ripresa) return null;
+    const f = postoFoto(this.ripresa, camera, vista);
+    const x = (px - f.x) / f.scala;
+    const y = (py - f.y) / f.scala;
     for (let i = this.prismi.length - 1; i >= 0; i--) {
       const p = this.prismi[i];
       if (dentroForma(x, y, p.sopra)) return p.e;
@@ -91,38 +104,108 @@ export class DisegnoQuindici {
     return null;
   }
 
-  /** Sotto i segnaposto: velo, blocchi, area e strade. */
+  /** Per la foto: velo, blocchi con la città sopra, area e strade, già al loro posto finale. */
   sotto(ctx: CanvasRenderingContext2D, s: StatoDisegno, notte: boolean, P: Palette): void {
     const q = s.quindici ?? null;
-    const ora = performance.now();
-    this.anima = s.tempo !== undefined;
-    const dt = this.ultimo ? Math.min(100, ora - this.ultimo) : 16;
-    this.ultimo = ora;
-    this.inMoto = false;
     const c = q?.citta ?? null;
-    if (c && !this.citta) {
-      this.inizioCitta = ora;
-      this.gruppi.clear();
-    }
+    if (!c && !q?.fasce.length) return;
+    if (c && !this.citta) this.inizioCitta = performance.now();
     this.citta = !!c;
     const nuova = q?.partenza ?? null;
-    if (nuova && (nuova.x !== this.partenza?.x || nuova.y !== this.partenza?.y)) this.inizioStrade = ora;
+    if (nuova && (nuova.x !== this.partenza?.x || nuova.y !== this.partenza?.y)) this.inizioStrade = performance.now();
     this.partenza = nuova;
+    this.anima = false;
     this.prismi = [];
-    if (c) this.blocchi(ctx, s, c, dt, notte, P);
-    else if (q && q.fasce.length > 0) this.area(ctx, s, q, notte);
+    this.luce = null;
+    this.ripresa = { camera: s.camera, vista: s.vista };
+    if (c) this.blocchi(ctx, s, c, notte, P, false);
+    else if (q) this.area(ctx, s, q, notte);
   }
 
-  /** Sopra tutto: servizi, partenza e nomi dei quartieri. */
+  /** «15 minuti» si è chiuso: la prossima volta si ricomincia dall'ingresso. */
+  spegni(): void {
+    this.citta = false;
+    this.partenza = null;
+    this.ripresa = null;
+    this.luce = null;
+    this.prismi = [];
+  }
+
+  /** Le animazioni partono adesso: si chiama quando la foto è pronta, che può volerci un poco. */
+  via(citta: boolean, strade: boolean): void {
+    this.conBlocchi = citta;
+    if (citta) this.inizioCitta = performance.now();
+    if (strade) this.inizioStrade = performance.now();
+  }
+
+  /** true finché i blocchi stanno salendo. */
+  get entra(): boolean {
+    return this.citta && performance.now() - this.inizioCitta < DURATA_ENTRATA;
+  }
+
+  onda(ctx: CanvasRenderingContext2D, s: StatoDisegno, notte: boolean, P: Palette): void {
+    const c = s.quindici?.citta;
+    if (!c) return;
+    const prismi = this.prismi;
+    this.anima = true;
+    this.blocchi(ctx, s, c, notte, P, true);
+    this.prismi = prismi;
+  }
+
+  /** Di quanto è cresciuto, in metri, il cerchio che scopre le strade raggiunte; null se è fermo. */
+  raggioStrade(s: StatoDisegno): number | null {
+    this.anima = s.tempo !== undefined;
+    const k = this.crescita();
+    return s.quindici?.partenza && k < 1 ? k * RAGGIO_STRADE : null;
+  }
+
+  /** Sopra la foto, a ogni fotogramma: servizi, partenza e nomi dei quartieri. */
   sopra(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
     const q = s.quindici;
     if (!q) return;
+    this.anima = s.tempo !== undefined;
+    this.inMoto = false;
     // Con un quartiere scelto i nomi degli altri stanno sotto le icone, non sopra.
     const scelto = q.citta != null && (q.citta.scelto ?? null) !== null;
+    if (q.citta && !scelto) this.accendi(ctx, s);
     if (q.citta && scelto) this.nomi(ctx, s, q.citta);
     this.servizi(ctx, s, q);
     if (q.partenza) this.puntoPartenza(ctx, s, q.partenza);
     if (q.citta && !scelto) this.nomi(ctx, s, q.citta);
+  }
+
+  /** Il quartiere sotto il cursore si schiarisce. */
+  private accendi(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    const g = s.quartiereSopra ?? -1;
+    if (g < 0 || !this.ripresa || this.comparsa < 1) return;
+    const { vista } = this.ripresa;
+    if (this.luce?.g !== g) {
+      const tela = this.luce?.tela ?? document.createElement('canvas');
+      tela.width = Math.ceil(vista.larghezza);
+      tela.height = Math.ceil(vista.altezza);
+      const v = tela.getContext('2d');
+      if (!v) return;
+      // Dal fondo verso chi guarda: i blocchi degli altri cancellano quello che coprono.
+      for (const p of this.prismi) {
+        const forma = new Path2D();
+        traccia(forma, p.sopra);
+        const my = (p.sopra[0].py + p.sopra[3].py) / 2;
+        for (const i of p.e.bordi) {
+          const k = (i + 1) % 6;
+          if ((p.sopra[i].py + p.sopra[k].py) / 2 > my) traccia(forma, [p.sopra[i], p.sopra[k], p.sotto[k], p.sotto[i]]);
+        }
+        const suo = p.g === g;
+        v.globalCompositeOperation = suo ? 'source-over' : 'destination-out';
+        v.fillStyle = '#ffffff';
+        v.fill(forma, 'nonzero');
+      }
+      this.luce = { tela, g };
+    }
+    const f = postoFoto(this.ripresa, s.camera, s.vista);
+    ctx.save();
+    ctx.globalAlpha = 0.26;
+    ctx.drawImage(this.luce.tela, f.x, f.y, this.luce.tela.width * f.scala, this.luce.tela.height * f.scala);
+    ctx.restore();
   }
 
   /** Una tela a parte, grande come la mappa e già pulita. */
@@ -154,37 +237,28 @@ export class DisegnoQuindici {
 
   // --- tutta la città ------------------------------------------------------------
 
-  private blocchi(ctx: CanvasRenderingContext2D, s: StatoDisegno, c: TasselliCitta, dt: number, notte: boolean, P: Palette): void {
+  private blocchi(ctx: CanvasRenderingContext2D, s: StatoDisegno, c: TasselliCitta, notte: boolean, P: Palette, leggero: boolean): void {
     if (c.esagoni.length === 0) return;
     this.plastico.prepara(ctx, c, P);
     const scelto = c.scelto ?? null;
-    const sopraCursore = s.quartiereSopra ?? -1;
-    const passo = this.anima ? 1 - Math.exp(-dt / 130) : 1;
-    const verso = (da: number, a: number, minimo: number): number => {
-      const n = da + (a - da) * passo;
-      if (Math.abs(n - a) < minimo) return a;
-      this.inMoto = true;
-      return n;
-    };
-    // Le altezze inseguono quelle volute: intere nella vista d'insieme, a terra se ne è scelto uno.
+    // Le altezze: intere nella vista d'insieme, a terra se ne è scelto uno.
     const visti = new Set<number>();
+    this.gruppi.clear();
     for (const e of c.esagoni) {
       const g = e.gruppo;
       if (visti.has(g)) continue;
       visti.add(g);
-      const intera = BASE_BLOCCO + ALTEZZA_SERVIZI * e.quanto;
-      const voluto: Gruppo =
+      this.gruppi.set(
+        g,
         scelto === null
-          ? { sopra: intera + (g === sopraCursore ? 70 : 0), sotto: 0, velo: 0 }
-          : { sopra: 0, sotto: g === scelto ? -SPESSORE_TESSERA : 0, velo: 1 };
-      const a = this.gruppi.get(g) ?? voluto;
-      this.gruppi.set(g, { sopra: verso(a.sopra, voluto.sopra, 1), sotto: verso(a.sotto, voluto.sotto, 1), velo: verso(a.velo, voluto.velo, 0.01) });
+          ? { sopra: BASE_BLOCCO + ALTEZZA_SERVIZI * e.quanto, sotto: 0, velo: 0 }
+          : { sopra: 0, sotto: g === scelto ? -SPESSORE_TESSERA : 0, velo: 1 },
+      );
     }
     const cx = c.esagoni.reduce((t, e) => t + e.x, 0) / c.esagoni.length;
     const cy = c.esagoni.reduce((t, e) => t + e.y, 0) / c.esagoni.length;
     const raggio = c.esagoni.reduce((t, e) => Math.max(t, Math.hypot(e.x - cx, e.y - cy)), 1);
     const passato = performance.now() - this.inizioCitta;
-    if (this.anima && passato < DURATA_ENTRATA + 400) this.inMoto = true;
     const r = c.lato * 1.006;
     const margine = c.lato * s.camera.zoom * 2 + 120;
     this.prismi = c.esagoni
@@ -205,20 +279,22 @@ export class DisegnoQuindici {
     const entrata = this.anima ? Math.min(1, passato / 350) : 1;
 
     // 1. La città attorno si schiarisce; dentro il quartiere scelto resta intera.
-    const v = this.foglio(ctx);
-    if (!v) return;
-    v.globalAlpha = (notte ? 0.62 : 0.72) * entrata;
-    v.fillStyle = notte ? '#101728' : '#f7f3ea';
-    v.fillRect(0, 0, s.vista.larghezza, s.vista.altezza);
-    v.globalAlpha = 1;
-    if (scelto !== null) {
-      const buco = new Path2D();
-      for (const p of prismi) if (p.g === scelto) traccia(buco, p.sopra);
-      v.globalCompositeOperation = 'destination-out';
-      v.globalAlpha = veloDi(scelto);
-      v.fill(buco, 'nonzero');
+    if (!leggero) {
+      const v = this.foglio(ctx);
+      if (!v) return;
+      v.globalAlpha = (notte ? 0.62 : 0.72) * entrata;
+      v.fillStyle = notte ? '#101728' : '#f7f3ea';
+      v.fillRect(0, 0, s.vista.larghezza, s.vista.altezza);
+      v.globalAlpha = 1;
+      if (scelto !== null) {
+        const buco = new Path2D();
+        for (const p of prismi) if (p.g === scelto) traccia(buco, p.sopra, false);
+        v.globalCompositeOperation = 'destination-out';
+        v.globalAlpha = veloDi(scelto);
+        v.fill(buco, 'nonzero');
+      }
+      this.posa(ctx);
     }
-    this.posa(ctx);
 
     ctx.save();
     ctx.lineJoin = 'round';
@@ -229,7 +305,7 @@ export class DisegnoQuindici {
       const ombra = new Path2D();
       for (const p of prismi) {
         if (scelto !== null && p.g !== scelto) continue;
-        traccia(ombra, p.sotto.map((q) => ({ px: q.px + k * z * 34 * p.pe, py: q.py + k * z * 22 * p.pe })));
+        traccia(ombra, p.sotto.map((q) => ({ px: q.px + k * z * 34 * p.pe, py: q.py + k * z * 22 * p.pe })), false);
       }
       ctx.fillStyle = notte ? 'rgba(0, 0, 0, 0.16)' : 'rgba(52, 40, 30, 0.075)';
       ctx.fill(ombra, 'nonzero');
@@ -264,14 +340,13 @@ export class DisegnoQuindici {
       const piano = suo ? 1 - velo : forza;
       if (piano > 0.01) {
         ctx.globalAlpha = piano;
-        const acceso = scelto === null && p.g === sopraCursore;
         // Il prato del plastico ha la tinta del quartiere, chiara: sopra ci stanno il verde vero,
         // le strade e la Brenta.
-        ctx.fillStyle = tono(e.colore, notte ? (acceso ? -0.35 : -0.52) : acceso ? 0.3 : 0.5);
+        ctx.fillStyle = tono(e.colore, notte ? -0.52 : 0.5);
         ctx.beginPath();
         traccia(ctx, sopra);
         ctx.fill();
-        const suolo = this.plastico.suolo(s, p.alto);
+        const suolo = leggero ? null : this.plastico.suolo(s, p.alto);
         if (suolo) {
           ctx.fillStyle = suolo;
           ctx.fill();
@@ -288,13 +363,12 @@ export class DisegnoQuindici {
           ctx.lineTo(sopra[k].px, sopra[k].py);
         }
         ctx.stroke();
-        // Le case spuntano quando il blocco è quasi arrivato in cima.
-        this.plastico.sopraEsagono(ctx, s, e, p.alto, P, Math.min(1, Math.max(0, (p.pe - 0.75) / 0.25)));
+        if (!leggero) this.plastico.sopraEsagono(ctx, s, e, p.alto, P);
       }
     }
     ctx.globalAlpha = 1;
     const alti = scelto === null ? 1 : 1 - veloDi(scelto);
-    if (alti > 0.01 && entrata >= 1) {
+    if (alti > 0.01 && !leggero) {
       this.plastico.simboli(ctx, s, (x, y) => {
         let vicino: Prisma | null = null;
         let d = c.lato;
@@ -316,7 +390,7 @@ export class DisegnoQuindici {
         const tinta = new Path2D();
         const contorno = new Path2D();
         for (const p of suoi) {
-          traccia(tinta, p.sopra);
+          traccia(tinta, p.sopra, false);
           for (const i of p.e.bordi) {
             const k = (i + 1) % 6;
             contorno.moveTo(p.sopra[i].px, p.sopra[i].py);
@@ -324,7 +398,7 @@ export class DisegnoQuindici {
           }
         }
         ctx.fillStyle = suoi[0].e.colore;
-        ctx.globalAlpha = (g === scelto ? 0.14 : g === sopraCursore ? 0.42 : 0.2) * velo;
+        ctx.globalAlpha = (g === scelto ? 0.14 : 0.2) * velo;
         ctx.fill(tinta, 'nonzero');
         ctx.globalAlpha = velo;
         if (g === scelto) {
@@ -345,6 +419,7 @@ export class DisegnoQuindici {
   private nomi(ctx: CanvasRenderingContext2D, s: StatoDisegno, c: TasselliCitta): void {
     const passato = performance.now() - this.inizioCitta;
     const comparsa = this.anima ? Math.min(1, Math.max(0, (passato - DURATA_ENTRATA + 250) / 250)) : 1;
+    if (this.anima && comparsa < 1) this.inMoto = true;
     if (comparsa <= 0) return;
     const scelto = c.scelto ?? null;
     const sopraCursore = s.quartiereSopra ?? -1;
@@ -355,7 +430,11 @@ export class DisegnoQuindici {
     const soloNome = stretto && s.camera.zoom < 0.12;
     const m = soloNome ? 9 : lontano ? 10.5 : 12;
     const alto = m * (lontano ? 1.6 : 1.9);
-    const occupati: { x: number; y: number; l: number; a: number }[] = scelto === null ? [...this.plastico.riquadri] : [];
+    const occupati: { x: number; y: number; l: number; a: number }[] = [];
+    if (scelto === null && this.ripresa) {
+      const f = postoFoto(this.ripresa, s.camera, s.vista);
+      for (const r of this.plastico.riquadri) occupati.push({ x: f.x + r.x * f.scala, y: f.y + r.y * f.scala, l: r.l * f.scala, a: r.a * f.scala });
+    }
     ctx.save();
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
@@ -453,17 +532,6 @@ export class DisegnoQuindici {
       return p;
     });
     const tutte = percorsi[percorsi.length - 1];
-    const crescita = this.crescita();
-    let ritaglio: Path2D | null = null;
-    if (crescita < 1 && q.partenza) {
-      ritaglio = new Path2D();
-      const giro: P[] = [];
-      for (let i = 0; i < 48; i++) {
-        const a = (Math.PI * 2 * i) / 48;
-        giro.push(metriInSchermo(q.partenza.x + Math.cos(a) * crescita * RAGGIO_STRADE, q.partenza.y + Math.sin(a) * crescita * RAGGIO_STRADE, 0, s.camera, s.vista));
-      }
-      traccia(ritaglio, giro);
-    }
     const largo = Math.max(16, ALONE * 2 * s.camera.zoom * 0.8);
     // Il velo chiaro con il bordo dell'area; dentro l'area la città resta intera.
     const v = this.foglio(ctx);
@@ -473,7 +541,6 @@ export class DisegnoQuindici {
     v.fillRect(0, 0, s.vista.larghezza, s.vista.altezza);
     v.globalAlpha = 1;
     v.save();
-    if (ritaglio) v.clip(ritaglio);
     v.strokeStyle = '#ffffff';
     v.lineWidth = largo + 9;
     v.stroke(tutte);
@@ -491,7 +558,6 @@ export class DisegnoQuindici {
     this.posa(ctx);
     // Le strade sopra l'area: più scure quelle vicine.
     ctx.save();
-    if (ritaglio) ctx.clip(ritaglio);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     const linea = Math.min(4.5, Math.max(1.3, s.camera.zoom * 3.4));
@@ -531,9 +597,8 @@ export class DisegnoQuindici {
     const raggio = crescita * RAGGIO_STRADE;
     const stretto = s.vista.larghezza < 720;
     const lato = stretto ? 18 : 29;
-    // Nel quartiere scelto le icone compaiono quando la tessera si è posata.
-    const scelto = q.citta?.scelto ?? null;
-    const velo = scelto === null ? 1 : (this.gruppi.get(scelto)?.velo ?? 1);
+    // Le icone compaiono insieme alla foto nuova.
+    const velo = this.comparsa;
     // Chi starebbe sopra un altro ci si unisce: una tessera con più disegni e il numero.
     const mucchi: { x: number; y: number; tutti: { id: IdServizio; colore: string }[]; scala: number }[] = [];
     const partenza = q.partenza ? metriInSchermo(q.partenza.x, q.partenza.y, 0, s.camera, s.vista) : null;

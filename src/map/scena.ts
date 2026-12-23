@@ -288,7 +288,8 @@ export type Dettaglio = 'piatto' | 'tetti' | 'pieno';
 /** Soglie di zoom: sotto `piatto` sagome unite, sotto `muri` solo tetti. */
 export function soglieDettaglio(vista: Vista): { piatto: number; muri: number } {
   // Più lo schermo è grande, più edifici entrano a parità di zoom: la soglia sale.
-  const lato = Math.sqrt(Math.max(1, vista.larghezza * vista.altezza));
+  const { larghezza, altezza } = vista.schermo ?? vista;
+  const lato = Math.sqrt(Math.max(1, larghezza * altezza));
   const muri = Math.min(1.25, Math.max(0.7, lato / 1000));
   return { piatto: muri * 0.38, muri };
 }

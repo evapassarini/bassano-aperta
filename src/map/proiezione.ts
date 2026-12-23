@@ -38,6 +38,8 @@ export interface Camera {
 export interface Vista {
   larghezza: number;
   altezza: number;
+  /** Per le foto, più larghe dello schermo: la misura vera, che decide quanto dettaglio mostrare. */
+  schermo?: { larghezza: number; altezza: number };
 }
 
 export interface Rettangolo {

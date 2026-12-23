@@ -458,10 +458,12 @@ function mescola(a: number, b: number, c: number): number {
   return (h ^ (h >>> 15)) >>> 0;
 }
 
-function tracciaFaccia(percorso: Path2D, v: Float32Array, da: number, vertici: number): void {
+/** `chiudi` serve solo ai contorni: il riempimento si chiude da sé, e in un percorso con migliaia di
+ * facce ogni chiusura costa quanto tutto quello che c'è già. */
+function tracciaFaccia(percorso: Path2D, v: Float32Array, da: number, vertici: number, chiudi = true): void {
   percorso.moveTo(v[da], v[da + 1]);
   for (let i = 1; i < vertici; i++) percorso.lineTo(v[da + i * 2], v[da + i * 2 + 1]);
-  percorso.closePath();
+  if (chiudi) percorso.closePath();
 }
 
 /** Memoria riusata per i tagli delle righe dentro una faccia. */
@@ -1229,13 +1231,23 @@ export class Disegnatore {
     // Con «15 minuti» aperto i segnaposto dei luoghi si confonderebbero con i servizi.
     if (!s.quindici) this.segnaposto(ctx, s, sprite);
     this.tondiGiro(ctx, s, tappe);
-    this.quindici.sopra(ctx, s);
+    // I nomi e i servizi di «15 minuti» si disegnano a parte, sopra la foto: vedi index.ts.
   }
 
   // --- 15 minuti a piedi -----------------------------------------------------------
 
   /** Blocchi dei quartieri, area raggiunta, servizi: vedi quartieri.ts. */
   readonly quindici: DisegnoQuindici;
+
+  /** Lo sfondo attorno ai quartieri, sotto il velo e le nuvole. */
+  get sfondoQuartieri(): string {
+    return this.luceAttiva === 'notte' ? '#293050' : '#f9f4eb';
+  }
+
+  /** L'ingresso dei quartieri: i soli blocchi che salgono, senza mappa né case. */
+  onda(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    this.quindici.onda(ctx, s, this.luceAttiva === 'notte', this.P);
+  }
 
   // --- giro ----------------------------------------------------------------------
 
@@ -1869,7 +1881,7 @@ export class Disegnatore {
             const vertici = e.facceInfo[f];
             const classe = e.facceInfo[f + 1] & MASCHERA_CLASSE;
             if (classe === FALDA_OMBRA || classe === INTERNO) {
-              tracciaFaccia(pezzo.ombra, e.facce, k, vertici);
+              tracciaFaccia(pezzo.ombra, e.facce, k, vertici, false);
             }
             k += vertici * 2;
           }

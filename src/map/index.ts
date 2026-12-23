@@ -1,13 +1,14 @@
 // Motore della mappa isometrica: camera, interazione, indirizzo, disegno.
 // L'interfaccia pubblica è quella di docs/SPEC.md.
 
+import { ABBONDANZA, fotoBasta, posaFoto, type Foto } from './foto';
 import { creaTasselli } from './tasselli';
 import { ORIGINE } from '../types';
 import type { AreaLibera, DatiBase, DatiStrati, IdStrato, Landmark, LonLat, Luce, Metri, Punto, StatoMeteo } from '../types';
 import { trovaBersaglio, ZOOM_NOMI } from './bersagli';
 import type { Colpito } from './bersagli';
 import { Disegnatore } from './disegno';
-import type { AreaQuindici, PercorsoGiro } from './disegno';
+import type { AreaQuindici, PercorsoGiro, StatoDisegno } from './disegno';
 import { Illustrazioni } from './immagini';
 import { formattaHash, hashDellaMappa, leggiHash } from './indirizzo';
 import { cadeQualcosa, codiceMeteo, creaFiocco, disegnaParticelle, particelle, QUOTA_FERMA, stessoMeteo } from './meteo';
@@ -15,6 +16,7 @@ import {
   cameraConPuntoSotto,
   centroLibero,
   isoInMetri,
+  metriInSchermo,
   limitaCamera,
   lonLatInMetri,
   metriInIso,
@@ -134,6 +136,11 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
   let daDisegnare = false;
   let fotogramma = 0;
   let sveglia = 0;
+  /** Quando la mappa è stata mossa a mano l'ultima volta: trascinata, zoomata, pizzicata. */
+  let ultimaMossa = -Infinity;
+  const FERMA_DOPO_MS = 140;
+  /** true quando la foto di «15 minuti» non dice più il vero: luce, meteo, misura o dati nuovi. */
+  let fotoVecchia = false;
   // Animazioni decorative solo se chi guarda non ha chiesto meno movimento e la pagina si vede.
   const animazioniPermesse = (): boolean =>
     !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches && document.visibilityState !== 'hidden';
@@ -143,7 +150,10 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     if (!fotogramma && vivo) fotogramma = requestAnimationFrame(passo);
   };
 
-  const illustrazioni = new Illustrazioni(opzioni.landmark, cartella, richiedi);
+  const illustrazioni = new Illustrazioni(opzioni.landmark, cartella, () => {
+    fotoVecchia = true;
+    richiedi();
+  });
   const disegnatore = new Disegnatore(scena, illustrazioni);
   // Spenti se non li si accende apposta: senza, nessuna richiesta a tasselli/indice.json.
   const tasselli = creaTasselli((import.meta.env?.BASE_URL ?? '/') + 'tasselli/', richiedi);
@@ -198,6 +208,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     const c = limitaCamera(nuova, areaCamera(), zMin(), ZOOM_MASSIMO, vista);
     if (c.x === camera.x && c.y === camera.y && c.zoom === camera.zoom) return;
     camera = c;
+    ultimaMossa = performance.now();
     // La vecchia immagine non combacia più con la mappa spostata: la dissolvenza finisce qui.
     chiudiDissolvenza();
     richiedi();
@@ -384,6 +395,183 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     }
   }
 
+  // «15 minuti»: la mappa si disegna una volta e poi si sposta come una fotografia (vedi foto.ts).
+  /** La foto in uso, quella di prima (che sfuma) e la più larga fatta finora, che riempie i bordi. */
+  let foto: Foto | null = null;
+  let fotoPrima: Foto | null = null;
+  let fotoLarga: Foto | null = null;
+  /** Il passaggio da una foto all'altra: `inizio` è null finché la nuova non copre lo schermo. */
+  let cambio: { inizio: number | null; durata: number; onda: boolean } | null = null;
+  let cameraDisegnata: Camera = camera;
+  let quindiciInFoto: AreaQuindici | null = null;
+  let attesaFoto = 0;
+  let ultimaCamera: Camera | null = null;
+
+  function liberaFoto(): void {
+    if (!foto && !quindiciInFoto) return;
+    window.clearTimeout(attesaFoto);
+    // Le tele grandi si svuotano: su telefono la memoria conta.
+    for (const f of [foto, fotoPrima, fotoLarga]) if (f) f.tela.width = f.tela.height = 0;
+    foto = fotoPrima = fotoLarga = null;
+    cambio = null;
+    quindiciInFoto = null;
+    ultimaCamera = null;
+    disegnatore.quindici.spegni();
+  }
+
+  function scatta(stato: StatoDisegno, da: Camera, riusa: HTMLCanvasElement | null, giriMassimi = 12): Foto {
+    const v: Vista = { larghezza: Math.ceil(vista.larghezza * ABBONDANZA), altezza: Math.ceil(vista.altezza * ABBONDANZA), schermo: vista };
+    const tela = riusa ?? document.createElement('canvas');
+    tela.width = Math.round(v.larghezza * densita);
+    tela.height = Math.round(v.altezza * densita);
+    const c = tela.getContext('2d');
+    // I dettagli delle case si preparano un poco per volta: qui servono tutti subito.
+    if (c) {
+      for (let giri = 0; giri < giriMassimi; giri++) {
+        disegnatore.disegna(c, { ...stato, camera: da, vista: v, quartiereSopra: -1, tempo: undefined });
+        if (!disegnatore.incompleto) break;
+      }
+    }
+    return { tela, camera: da, vista: v, densita };
+  }
+
+  /** Sulla mappa di sempre: finché la si trascina si sposta una foto; ferma, torna viva. */
+  let inMano = false;
+  let fotoInMano: Foto | null = null;
+  let telaInMano: HTMLCanvasElement | null = null;
+  let attesaVera = 0;
+
+  function trascinaConFoto(stato: StatoDisegno, mossa: boolean): void {
+    if (!fotoInMano || fotoInMano.densita !== densita || !fotoBasta(fotoInMano, camera, vista, 1.7, 0.6)) {
+      fotoInMano = scatta(stato, camera, telaInMano, 1);
+      telaInMano = fotoInMano.tela;
+    }
+    posaFoto(ctx, fotoInMano, camera, vista, densita, 1);
+    if (!mossa) return;
+    window.clearTimeout(attesaVera);
+    attesaVera = window.setTimeout(richiedi, FERMA_DOPO_MS + 20);
+  }
+
+  function mostraConFoto(stato: StatoDisegno): void {
+    const q = disegnatore.quindici;
+    const nuova = quindici !== quindiciInFoto;
+    if (nuova || fotoVecchia || !foto) {
+      window.clearTimeout(attesaFoto);
+      const citta = !!quindici?.citta;
+      const onda = citta && !quindiciInFoto?.citta && stato.tempo !== undefined;
+      if (nuova) {
+        // Da che cosa si parte: la foto in uso, oppure la mappa com'era sullo schermo.
+        let prima = foto;
+        if (!prima && canvas.width > 1) {
+          const tela = document.createElement('canvas');
+          tela.width = canvas.width;
+          tela.height = canvas.height;
+          tela.getContext('2d')?.drawImage(canvas, 0, 0);
+          prima = { tela, camera: cameraDisegnata, vista: { ...vista }, densita };
+        }
+        fotoPrima = prima;
+        fotoLarga = null;
+      } else {
+        fotoPrima = fotoLarga = null;
+      }
+      foto = scatta(stato, volo ? volo.a : camera, null);
+      const adesso = performance.now();
+      // Il tempo speso per la foto non si toglie al volo.
+      if (volo) volo.inizio = adesso;
+      if (nuova && stato.tempo !== undefined) {
+        q.via(onda, !citta && quindici?.partenza !== quindiciInFoto?.partenza);
+        cambio = { inizio: onda ? adesso : null, durata: 300, onda };
+        if (volo) camera = volo.da;
+      } else cambio = null;
+      quindiciInFoto = quindici;
+      fotoVecchia = false;
+      stato.camera = camera;
+    }
+    const f = foto;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = disegnatore.sfondo;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const raggio = q.raggioStrade(stato);
+    let p = 1;
+    if (cambio?.onda && q.entra) {
+      // I blocchi salgono uno dopo l'altro; case, alberi e Brenta arrivano con la foto, alla fine.
+      p = 0;
+      const via = Math.min(1, (performance.now() - (cambio.inizio ?? 0)) / 600);
+      if (fotoPrima) posaFoto(ctx, fotoPrima, camera, vista, densita, 1);
+      // Lo sfondo prende piano il colore che avrà nella foto, senza salti.
+      ctx.setTransform(densita, 0, 0, densita, 0, 0);
+      ctx.globalAlpha = via;
+      ctx.fillStyle = disegnatore.sfondoQuartieri;
+      ctx.fillRect(0, 0, vista.larghezza, vista.altezza);
+      ctx.globalAlpha = 1;
+      disegnatore.onda(ctx, stato);
+      richiedi();
+    } else {
+      if (cambio?.onda) cambio = { inizio: performance.now(), durata: 260, onda: false };
+      if (cambio) {
+        // Avvicinandosi la foto nuova all'inizio è più piccola dello schermo: si aspetta che lo copra,
+        // se no se ne vedrebbe il bordo.
+        if (cambio.inizio === null && (!volo || fotoBasta(f, camera, vista, Infinity, 0))) cambio.inizio = performance.now();
+        const t = cambio.inizio === null ? 0 : Math.min(1, (performance.now() - cambio.inizio) / cambio.durata);
+        p = t * t * (3 - 2 * t);
+      }
+      if (fotoLarga && fotoLarga !== f && !cambio) posaFoto(ctx, fotoLarga, camera, vista, densita, 1);
+      if (raggio !== null && quindici?.partenza) {
+        // Le strade si scoprono a cerchio, dalla partenza in fuori.
+        if (fotoPrima) posaFoto(ctx, fotoPrima, camera, vista, densita, 1);
+        const c = metriInSchermo(quindici.partenza.x, quindici.partenza.y, 0, camera, vista);
+        ctx.save();
+        ctx.setTransform(densita, 0, 0, densita, 0, 0);
+        ctx.beginPath();
+        ctx.ellipse(c.px, c.py, raggio * camera.zoom, (raggio * camera.zoom) / 2, 0, 0, Math.PI * 2);
+        ctx.clip();
+        posaFoto(ctx, f, camera, vista, densita, 1);
+        ctx.restore();
+        posaFoto(ctx, f, camera, vista, densita, p * (raggio / 1500));
+        richiedi();
+      } else if (cambio && q.conBlocchi) {
+        ctx.setTransform(densita, 0, 0, densita, 0, 0);
+        ctx.fillStyle = disegnatore.sfondoQuartieri;
+        ctx.fillRect(0, 0, vista.larghezza, vista.altezza);
+        disegnatore.onda(ctx, stato);
+        posaFoto(ctx, f, camera, vista, densita, p);
+      } else {
+        // La vecchia sta sopra e svanisce: dove non arriva si vede già la nuova.
+        posaFoto(ctx, f, camera, vista, densita, 1);
+        if (cambio && fotoPrima) posaFoto(ctx, fotoPrima, camera, vista, densita, 1 - p);
+      }
+      if (cambio) {
+        if (p >= 1 && raggio === null) {
+          cambio = null;
+          q.conBlocchi = false;
+          if (fotoPrima) fotoPrima.tela.width = fotoPrima.tela.height = 0;
+          fotoPrima = null;
+        } else richiedi();
+      }
+    }
+    ctx.setTransform(densita, 0, 0, densita, 0, 0);
+    q.comparsa = p;
+    q.sopra(ctx, stato);
+    if (q.inMoto) richiedi();
+    cameraDisegnata = camera;
+    // Ferma da un attimo e fuori dalla foto, o troppo ingrandita: se ne fa una nuova.
+    if (!volo && !cambio && !fotoBasta(f, camera, vista)) {
+      if (camera !== ultimaCamera) {
+        window.clearTimeout(attesaFoto);
+        attesaFoto = window.setTimeout(() => {
+          if (!vivo || !foto || !quindici || volo || cambio) return;
+          if (!fotoLarga || foto.camera.zoom < fotoLarga.camera.zoom) fotoLarga = foto;
+          const riusa = foto !== fotoLarga ? foto.tela : null;
+          foto = scatta({ ...stato, quindici }, camera, riusa);
+          richiedi();
+        }, 140);
+      }
+    }
+    ultimaCamera = camera;
+  }
+
   function passo(ora: number): void {
     fotogramma = 0;
     if (!vivo) return;
@@ -406,6 +594,9 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
         vista,
       );
       daDisegnare = true;
+      // Il solo zoom, dei bottoni e dei tasti, si fa con la foto come quello a mano.
+      const soloZoom = Math.abs(volo.da.x - volo.a.x) + Math.abs(volo.da.y - volo.a.y) < 1e-6;
+      if (soloZoom) ultimaMossa = performance.now();
       if (t >= 1) {
         volo = null;
         pianificaHash();
@@ -420,7 +611,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     daDisegnare = false;
     disegnata = true;
     window.clearTimeout(sveglia);
-    disegnatore.disegna(ctx, {
+    const stato: StatoDisegno = {
       camera,
       vista,
       densita,
@@ -435,8 +626,23 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       // Il tempo dell'orologio, non quello della pagina: chi apre il sito alla stessa ora vede
       // il treno nello stesso punto. Con meno movimento o la pagina nascosta, tutto sta fermo.
       tempo: anima ? Date.now() : undefined,
-    });
-    if (anima) {
+    };
+    const conFoto = !!quindici && (!!quindici.citta || quindici.fasce.length > 0);
+    if (conFoto) mostraConFoto(stato);
+    else {
+      liberaFoto();
+      const mossa = camera !== cameraDisegnata;
+      // Anche se qualcos'altro chiede un disegno, a mappa in movimento resta la foto.
+      inMano = !dissolvenza && performance.now() - ultimaMossa < FERMA_DOPO_MS;
+      if (inMano) trascinaConFoto(stato, mossa);
+      else {
+        fotoInMano = null;
+        disegnatore.disegna(ctx, stato);
+      }
+      cameraDisegnata = camera;
+    }
+    // Con la foto acqua e treni stanno fermi: a mappa ferma non si ridisegna nulla.
+    if (anima && !conFoto && !inMano) {
       if (disegnatore.animato) {
         // Qualcosa si muove: il prossimo fotogramma tra quanto chiede il Disegnatore (acqua 100 ms,
         // treno 40 ms), con un timer e non a ogni giro dello schermo.
@@ -447,8 +653,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       }
     }
     // I dettagli degli edifici si preparano un poco per fotogramma: finché ne mancano, si ridisegna.
-    // Così anche finché si muovono i quartieri o crescono le strade di «15 minuti».
-    if (disegnatore.incompleto || disegnatore.quindici.inMoto) richiedi();
+    if (!conFoto && !inMano && disegnatore.incompleto) richiedi();
     if (dissolvenza && telaDissolvenza) {
       const t = (ora - dissolvenza.inizio) / DURATA_DISSOLVENZA;
       if (t >= 1 || telaDissolvenza.width !== canvas.width || telaDissolvenza.height !== canvas.height) {
@@ -579,7 +784,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
         const citta = quindici?.citta;
         if (citta) {
           // Sui quartieri di «15 minuti»: quello sotto il cursore si alza e accende il cartellino.
-          const g = disegnatore.quindici.esagonoIn(p.x, p.y)?.gruppo ?? -1;
+          const g = disegnatore.quindici.esagonoIn(p.x, p.y, camera, vista)?.gruppo ?? -1;
           if (g !== quartiereSopra) {
             quartiereSopra = g;
             richiedi();
@@ -646,7 +851,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     trascinando = false;
     if (eraClic) {
       // Sui blocchi alti vale il quartiere che si vede, non il terreno che c'è dietro.
-      const blocco = quindici?.citta && (quindici.citta.scelto ?? null) === null ? disegnatore.quindici.esagonoIn(p.x, p.y) : null;
+      const blocco = quindici?.citta && (quindici.citta.scelto ?? null) === null ? disegnatore.quindici.esagonoIn(p.x, p.y, camera, vista) : null;
       const dove = blocco ? { x: blocco.x, y: blocco.y } : schermoInMetri(p.x, p.y, camera, vista);
       // Sul tabellone dei quartieri i segnaposto non si vedono: un clic tocca solo il quartiere.
       const colpito = quindici?.citta ? null : sotto(p.x, p.y, tocco ? 10 : 3);
@@ -792,6 +997,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       camera = limitaCamera(camera, areaCamera(), zMin(), ZOOM_MASSIMO, vista);
     }
     if (cambiato) {
+      fotoVecchia = true;
       richiedi();
       // Cambiando misura la tela delle particelle si è svuotata: l'immagine ferma va rifatta.
       aggiornaParticelle();
@@ -878,6 +1084,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       const primaCitta = !!quindici?.citta;
       if (!quindici && area) cameraPrima = volo ? volo.a : camera;
       quindici = area;
+      fotoVecchia = true;
       if (!area?.citta) quartiereSopra = -1;
       // Chiusa la vista dei quartieri, che sta molto lontana, si torna dove si era prima.
       if (primaCitta && !area) vola(cameraPrima ?? camera);
@@ -898,6 +1105,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
         chiudiDissolvenza();
         return;
       }
+      fotoVecchia = true;
       canvas.dataset.luce = luce;
       // Pioggia e neve prendono i colori della nuova luce (l'immagine ferma va rifatta).
       aggiornaParticelle();
@@ -911,6 +1119,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
         chiudiDissolvenza();
         return;
       }
+      fotoVecchia = true;
       statoMeteo = disegnatore.meteo;
       const codice = codiceMeteo(statoMeteo);
       if (codice) canvas.dataset.meteo = codice;
@@ -923,6 +1132,10 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       vivo = false;
       chiudiDissolvenza();
       telaDissolvenza = null;
+      window.clearTimeout(attesaFoto);
+      window.clearTimeout(attesaVera);
+      liberaFoto();
+      fotoInMano = null;
       delete canvas.dataset.luce;
       delete canvas.dataset.meteo;
       if (fotogramma) cancelAnimationFrame(fotogramma);
