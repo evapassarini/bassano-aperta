@@ -14,15 +14,17 @@ import { cadeQualcosa, codiceMeteo, creaFiocco, disegnaParticelle, particelle, Q
 import {
   cameraConPuntoSotto,
   centroLibero,
+  isoInMetri,
   limitaCamera,
   lonLatInMetri,
+  metriInIso,
   riquadroInMetri,
   schermoInMetri,
   spostamentoInMetri,
   zoomAttorno,
   zoomPerContenere,
 } from './proiezione';
-import type { Camera, Vista } from './proiezione';
+import type { Camera, Rettangolo, Vista } from './proiezione';
 import { costruisciScena, preparaPunti } from './scena';
 import type { StratiVisibili } from './scena';
 
@@ -41,6 +43,8 @@ export interface OpzioniMappa {
 
 export interface Mappa {
   mostraStrato(id: IdStrato, visibile: boolean): void;
+  /** Vola finché tutti i punti stanno nella parte libera; `alto`: metri di rilievo da lasciare. */
+  inquadra(punti: Metri[], libera?: AreaLibera, zoomMassimo?: number, alto?: number): void;
   /**
    * Vola su un luogo. Senza zoom ci si avvicina quanto basta per riconoscerlo. Con `libera`,
    * la parte di schermo che i pannelli non coprono, il luogo finisce al centro di quella
@@ -156,6 +160,8 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
   let puntoSopra = -1;
   // Il quartiere sotto il cursore nella vista «Tutta la città» di «15 minuti», oppure -1.
   let quartiereSopra = -1;
+  /** Dove stava la mappa prima di aprire «15 minuti». */
+  let cameraPrima: Camera | null = null;
   let landmarkSopra = -1;
 
   // --- accessibilità di base del canvas ---------------------------------------
@@ -182,8 +188,14 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, zoom: zoomIniziale() };
   };
 
+  // Con i quartieri di «15 minuti» tutta la città deve stare nella parte libera dello schermo:
+  // ci si può allontanare e spostare un poco di più.
+  const zMin = (): number => (quindici?.citta ? zoomMinimo * 0.3 : zoomMinimo);
+  const areaCamera = (): Rettangolo =>
+    quindici?.citta ? { minX: area.minX - 9000, minY: area.minY - 9000, maxX: area.maxX + 9000, maxY: area.maxY + 9000 } : area;
+
   const imposta = (nuova: Camera, scriviHash = true): void => {
-    const c = limitaCamera(nuova, area, zoomMinimo, ZOOM_MASSIMO, vista);
+    const c = limitaCamera(nuova, areaCamera(), zMin(), ZOOM_MASSIMO, vista);
     if (c.x === camera.x && c.y === camera.y && c.zoom === camera.zoom) return;
     camera = c;
     // La vecchia immagine non combacia più con la mappa spostata: la dissolvenza finisce qui.
@@ -388,8 +400,8 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
           y: volo.da.y + (volo.a.y - volo.da.y) * e,
           zoom,
         },
-        area,
-        zoomMinimo,
+        areaCamera(),
+        zMin(),
         ZOOM_MASSIMO,
         vista,
       );
@@ -436,7 +448,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     }
     // I dettagli degli edifici si preparano un poco per fotogramma: finché ne mancano, si ridisegna.
     // Così anche finché si muovono i quartieri o crescono le strade di «15 minuti».
-    if (disegnatore.incompleto || disegnatore.quindiciInMoto) richiedi();
+    if (disegnatore.incompleto || disegnatore.quindici.inMoto) richiedi();
     if (dissolvenza && telaDissolvenza) {
       const t = (ora - dissolvenza.inizio) / DURATA_DISSOLVENZA;
       if (t >= 1 || telaDissolvenza.width !== canvas.width || telaDissolvenza.height !== canvas.height) {
@@ -565,18 +577,9 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       // Nessun tasto premuto: si guarda solo che cosa c'è sotto il cursore.
       if (e.pointerType === 'mouse') {
         const citta = quindici?.citta;
-        if (citta?.blocchi) {
+        if (citta) {
           // Sui quartieri di «15 minuti»: quello sotto il cursore si alza e accende il cartellino.
-          const dove = schermoInMetri(p.x, p.y, camera, vista);
-          let g = -1;
-          let meglio = citta.lato;
-          for (const es of citta.esagoni) {
-            const d = Math.hypot(es.x - dove.x, es.y - dove.y);
-            if (d < meglio) {
-              meglio = d;
-              g = es.gruppo ?? -1;
-            }
-          }
+          const g = disegnatore.quindici.esagonoIn(p.x, p.y)?.gruppo ?? -1;
           if (g !== quartiereSopra) {
             quartiereSopra = g;
             richiedi();
@@ -611,7 +614,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       const spostata = { x: camera.x - d.x, y: camera.y - d.y, zoom: camera.zoom };
       const zoom = Math.min(
         ZOOM_MASSIMO,
-        Math.max(zoomMinimo, camera.zoom * (ora.distanza / pizzico.distanza)),
+        Math.max(zMin(), camera.zoom * (ora.distanza / pizzico.distanza)),
       );
       imposta(zoomAttorno(spostata, vista, ora.cx, ora.cy, zoom));
       pizzico = ora;
@@ -642,7 +645,9 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     pizzico = null;
     trascinando = false;
     if (eraClic) {
-      const dove = schermoInMetri(p.x, p.y, camera, vista);
+      // Sui blocchi alti vale il quartiere che si vede, non il terreno che c'è dietro.
+      const blocco = quindici?.citta && (quindici.citta.scelto ?? null) === null ? disegnatore.quindici.esagonoIn(p.x, p.y) : null;
+      const dove = blocco ? { x: blocco.x, y: blocco.y } : schermoInMetri(p.x, p.y, camera, vista);
       // Sul tabellone dei quartieri i segnaposto non si vedono: un clic tocca solo il quartiere.
       const colpito = quindici?.citta ? null : sotto(p.x, p.y, tocco ? 10 : 3);
       if (!colpito) {
@@ -689,7 +694,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     const forza = e.ctrlKey ? 0.012 : 0.0016;
     const fattore = Math.exp(-Math.max(-240, Math.min(240, delta)) * forza);
     const p = posizione(e);
-    const zoom = Math.min(ZOOM_MASSIMO, Math.max(zoomMinimo, camera.zoom * fattore));
+    const zoom = Math.min(ZOOM_MASSIMO, Math.max(zMin(), camera.zoom * fattore));
     imposta(zoomAttorno(camera, vista, p.x, p.y, zoom));
   };
 
@@ -706,7 +711,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
   menoMovimento?.addEventListener?.('change', alCambioMovimento);
 
   function vola(a: Camera, durata = DURATA_VOLO): void {
-    const meta = limitaCamera(a, area, zoomMinimo, ZOOM_MASSIMO, vista);
+    const meta = limitaCamera(a, areaCamera(), zMin(), ZOOM_MASSIMO, vista);
     if (menoMovimento?.matches) {
       volo = null;
       imposta(meta);
@@ -720,7 +725,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
   const zooma = (fattore: number): void => {
     if (!(fattore > 0) || !Number.isFinite(fattore)) return;
     const da = volo ? volo.a : camera;
-    const zoom = Math.min(ZOOM_MASSIMO, Math.max(zoomMinimo, da.zoom * fattore));
+    const zoom = Math.min(ZOOM_MASSIMO, Math.max(zMin(), da.zoom * fattore));
     vola(zoomAttorno(da, vista, vista.larghezza / 2, vista.altezza / 2, zoom), DURATA_ZOOM);
   };
 
@@ -773,7 +778,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
 
   misura();
   const daHash = leggiHash(window.location.hash);
-  camera = limitaCamera(daHash ? daHash.camera : cameraIniziale(), area, zoomMinimo, ZOOM_MASSIMO, vista);
+  camera = limitaCamera(daHash ? daHash.camera : cameraIniziale(), areaCamera(), zMin(), ZOOM_MASSIMO, vista);
   /** Finché il canvas non ha una misura vera, la vista iniziale va ricalcolata. */
   let inAttesaDiMisura = !daHash && (vista.larghezza <= 1 || vista.altezza <= 1);
 
@@ -782,9 +787,9 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     const cambiato = misura();
     if (inAttesaDiMisura && vista.larghezza > 1 && vista.altezza > 1) {
       inAttesaDiMisura = false;
-      camera = limitaCamera(cameraIniziale(), area, zoomMinimo, ZOOM_MASSIMO, vista);
+      camera = limitaCamera(cameraIniziale(), areaCamera(), zMin(), ZOOM_MASSIMO, vista);
     } else {
-      camera = limitaCamera(camera, area, zoomMinimo, ZOOM_MASSIMO, vista);
+      camera = limitaCamera(camera, areaCamera(), zMin(), ZOOM_MASSIMO, vista);
     }
     if (cambiato) {
       richiedi();
@@ -822,10 +827,35 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       const m = lonLatInMetri(lonlat);
       // Senza zoom indicato ci si avvicina almeno quanto basta per riconoscere il luogo.
       // (e per leggere i nomi dei segnaposto, che compaiono da ZOOM_NOMI in su).
-      const arrivo = Math.min(ZOOM_MASSIMO, Math.max(zoomMinimo, zoom ?? Math.max(camera.zoom, ZOOM_ARRIVO)));
+      const arrivo = Math.min(ZOOM_MASSIMO, Math.max(zMin(), zoom ?? Math.max(camera.zoom, ZOOM_ARRIVO)));
       // Il luogo va al centro della parte libera della mappa: senza `libera`, il centro della vista.
       const dove = centroLibero(vista, libera);
       vola(cameraConPuntoSotto(m, arrivo, vista, dove.px, dove.py));
+    },
+    inquadra(punti, libera, zoomMassimo = ZOOM_MASSIMO, alto = 0) {
+      if (punti.length === 0) return;
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (const m of punti) {
+        for (const z of alto ? [0, alto] : [0]) {
+          const q = metriInIso(m.x, m.y, z);
+          minX = Math.min(minX, q.sx);
+          maxX = Math.max(maxX, q.sx);
+          minY = Math.min(minY, q.sy);
+          maxY = Math.max(maxY, q.sy);
+        }
+      }
+      const a = libera ?? { sinistra: 0, alto: 0, destra: vista.larghezza, basso: vista.altezza };
+      const margine = Math.min(56, (a.destra - a.sinistra) * 0.05, (a.basso - a.alto) * 0.09);
+      const zoom = Math.min(
+        zoomMassimo,
+        Math.max(1, a.destra - a.sinistra - margine * 2) / Math.max(1, maxX - minX),
+        Math.max(1, a.basso - a.alto - margine * 2) / Math.max(1, maxY - minY),
+      );
+      const dove = centroLibero(vista, libera);
+      vola(cameraConPuntoSotto(isoInMetri((minX + maxX) / 2, (minY + maxY) / 2), Math.max(zMin(), zoom), vista, dove.px, dove.py));
     },
     zooma,
     evidenzia(storia) {
@@ -845,8 +875,12 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     },
     mostraQuindici(area) {
       if (!vivo) return;
+      const primaCitta = !!quindici?.citta;
+      if (!quindici && area) cameraPrima = volo ? volo.a : camera;
       quindici = area;
       if (!area?.citta) quartiereSopra = -1;
+      // Chiusa la vista dei quartieri, che sta molto lontana, si torna dove si era prima.
+      if (primaCitta && !area) vola(cameraPrima ?? camera);
       richiedi();
     },
     mostraAvvisi(punti) {

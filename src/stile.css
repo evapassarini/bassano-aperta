@@ -1070,7 +1070,8 @@ button.meteo-breve:hover {
   margin-right: auto;
 }
 
-.finestra-maniglia {
+.finestra-maniglia,
+.finestra-alza {
   display: none;
 }
 
@@ -3320,11 +3321,44 @@ button.meteo-breve:hover {
   margin-top: 8px;
 }
 
+.quindici {
+  --q0: #0f6b58;
+}
+
+/* Le due viste */
+.quindici-viste {
+  display: flex;
+  gap: 4px;
+  margin-top: 14px;
+  padding: 4px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--inchiostro) 8%, transparent);
+}
+
+.quindici-vista {
+  flex: 1;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--seppia);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.quindici-vista[aria-pressed='true'] {
+  background: #fff;
+  color: var(--inchiostro);
+  box-shadow: 0 1px 4px rgb(40 28 18 / 0.2);
+}
+
 .quindici-azioni {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 .quindici-lento[aria-pressed='true'] {
@@ -3334,7 +3368,7 @@ button.meteo-breve:hover {
 }
 
 .quindici-stato {
-  margin-top: 10px;
+  margin-top: 12px;
   color: var(--seppia);
   font-size: 0.9375rem;
 }
@@ -3343,120 +3377,137 @@ button.meteo-breve:hover {
   display: none;
 }
 
-.quindici {
-  --q0: #16614f;
-  --q1: #2f8f78;
-  --q2: #7cc2ae;
+/* Il dato: un numero grande e la sua frase */
+.quindici-dato {
+  margin-top: 16px;
 }
 
-.quindici-conto {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 18px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--q0) 9%, transparent);
-}
-
-.quindici-numero {
-  flex: none;
-  color: var(--q0);
+.quindici-dato-numero {
+  display: block;
+  color: var(--cotto);
   font-family: var(--titoli);
-  font-weight: 700;
-  font-size: 2.5rem;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.quindici-su {
-  font-size: 1rem;
   font-weight: 600;
+  font-size: 3.5rem;
+  line-height: 1;
+  letter-spacing: -0.03em;
 }
 
-.quindici-conto-testi {
+.quindici-dato-frase {
+  display: block;
+  margin-top: 6px;
+  color: var(--inchiostro);
+  font-weight: 600;
+  font-size: 1.125rem;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.quindici-occhiello {
+  margin-top: 18px;
+  color: var(--seppia);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.quindici-quartiere-nome {
+  margin-top: 2px;
+  color: var(--inchiostro);
+  font-family: var(--titoli);
+  font-weight: 600;
+  font-size: 1.875rem;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.quindici-sottotitolo {
+  margin-top: 24px;
+  color: var(--inchiostro);
+  font-weight: 700;
+  font-size: 1.0625rem;
+}
+
+/* La tessera di un servizio, come sulla mappa */
+.quindici-tessera {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--colore);
+}
+
+.quindici-tessera svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* I tre servizi più spesso lontani */
+.quindici-riquadro {
+  margin-top: 18px;
+  padding: 14px 16px 16px;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.quindici-riquadro .quindici-sottotitolo {
+  margin-top: 0;
+}
+
+.quindici-mancano {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quindici-manca {
   display: flex;
   flex-direction: column;
-  gap: 8px;
   min-width: 0;
 }
 
-.quindici-riepilogo {
+.quindici-manca-quota {
+  margin-top: 8px;
   color: var(--inchiostro);
-  font-size: 0.9375rem;
-  line-height: 1.35;
+  font-weight: 700;
+  font-size: 1.375rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
-.quindici-tacche {
-  display: flex;
-  gap: 3px;
-}
-
-.quindici-tacca {
-  flex: 1;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--colore);
-}
-
-.quindici-tacca[data-piena='no'] {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--colore);
-  opacity: 0.45;
-}
-
-.quindici-legenda {
-  display: flex;
-  gap: 14px;
-  margin-top: 12px;
+.quindici-manca-nome {
+  margin-top: 2px;
   color: var(--seppia);
   font-size: 0.8125rem;
+  line-height: 1.3;
 }
 
-.quindici-legenda-voce {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.quindici-legenda-voce::before {
-  width: 18px;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--q0);
-  content: '';
-}
-
-.quindici-legenda-voce[data-fascia='1']::before {
-  background: var(--q1);
-}
-
-.quindici-legenda-voce[data-fascia='2']::before {
-  background: var(--q2);
-}
-
-.quindici-pallino {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--carta, #fff);
-  border-radius: 50%;
-  background: var(--colore);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--colore) 40%, transparent);
-}
-
+/* Gli elenchi */
 .quindici-lista {
-  margin: 10px 0 14px;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .quindici-voce {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
-  padding: 10px 0;
-  border-top: 1px solid var(--bordo);
+  padding: 12px 0;
+  border-top: 1px solid color-mix(in srgb, var(--bordo) 55%, transparent);
+}
+
+.quindici-lista > :first-child,
+.quindici-lista > :first-child > .quindici-voce {
+  border-top: 0;
 }
 
 .quindici-voce-testi {
@@ -3470,139 +3521,71 @@ button.meteo-breve:hover {
 .quindici-voce-nome {
   color: var(--inchiostro);
   font-weight: 600;
+  line-height: 1.35;
 }
 
 .quindici-voce-sotto {
-  overflow: hidden;
   color: var(--seppia);
   font-size: 0.875rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.quindici-quanti {
+  display: inline-block;
+  min-width: 1.6em;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--cotto);
+  color: #fff;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+
+.quindici-posti {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quindici-posto {
+  display: flex;
+  gap: 10px;
+  padding: 2px 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
 }
 
 .quindici-minuti {
   flex: none;
-  min-width: 3.6em;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--q0);
-  color: #fff;
-  text-align: center;
-  font-size: 0.875rem;
-  font-weight: 600;
+  width: 3.4em;
+  color: var(--q0);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.quindici-voce[data-fascia='1'] .quindici-minuti {
-  background: var(--q1);
-}
-
-.quindici-voce[data-fascia='2'] .quindici-minuti {
-  background: var(--q2);
-  color: #0f3d33;
-}
-
-.quindici-voce[data-entro='no'] .quindici-minuti {
-  border: 1px solid var(--bordo);
-  background: transparent;
-  color: var(--seppia);
-}
-
-/* Su telefono il foglio di «A 15 minuti a piedi» resta basso: sopra c'è la mappa da toccare. */
-@media (max-width: 719px) {
-  .finestra[data-quindici] {
-    height: min(46dvh, 26rem);
-  }
-}
-
-/* «A 15 minuti a piedi»: le due viste e «Tutta la città» */
-.quindici-viste {
-  display: flex;
-  gap: 4px;
-  margin-top: 12px;
-  padding: 4px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--inchiostro) 7%, transparent);
-}
-
-.quindici-vista {
-  flex: 1;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--seppia);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.quindici-vista[aria-pressed='true'] {
-  background: var(--q0);
-  color: #fff;
-}
-
-.quindici-legenda-citta {
-  margin-top: 16px;
-}
-
-.quindici-scala {
-  display: flex;
-  gap: 2px;
-}
-
-.quindici-scala-passo {
-  flex: 1;
-  height: 14px;
-  background: var(--colore);
-  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
-}
-
-.quindici-scala-testi {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 4px;
-  color: var(--seppia);
-  font-size: 0.8125rem;
-}
-
-.quindici-sottotitolo {
-  margin-top: 18px;
+.quindici-posto-nome {
+  min-width: 0;
   color: var(--inchiostro);
-  font-family: var(--titoli);
-  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
 }
 
-.quindici-barra {
-  display: block;
-  height: 6px;
-  margin-top: 6px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--inchiostro) 8%, transparent);
-  overflow: hidden;
-}
-
-.quindici-barra-piena {
-  display: block;
-  width: var(--quanto);
-  height: 100%;
-  border-radius: 3px;
-  background: var(--colore);
-}
-
-.quindici-media {
-  flex: none;
-  color: var(--inchiostro);
+.quindici-altri {
+  color: var(--seppia);
   font-size: 0.875rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 
-/* «15 minuti», tutta la città: ogni quartiere della classifica è un bottone che porta su di lui. */
+.quindici-voce[data-entro='no'] .quindici-tessera,
+.quindici-casella[data-vuota] .quindici-tessera {
+  background: color-mix(in srgb, var(--inchiostro) 28%, var(--foglio));
+}
+
+/* I quartieri: ogni riga porta sul suo */
 .quindici-voce-quartiere {
+  align-items: center;
   width: 100%;
-  border: 0;
-  border-top: 1px solid var(--bordo);
+  border-width: 1px 0 0;
   background: none;
   color: inherit;
   font: inherit;
@@ -3610,31 +3593,335 @@ button.meteo-breve:hover {
   cursor: pointer;
 }
 
+.quindici-voce-quartiere .icona {
+  flex: none;
+  color: var(--seppia);
+}
+
 .quindici-voce-quartiere:hover .quindici-voce-nome,
 .quindici-voce-quartiere:focus-visible .quindici-voce-nome {
-  color: var(--inchiostro);
   text-decoration: underline;
 }
 
-.quindici-quartiere-nome {
-  margin-top: 14px;
-  color: var(--inchiostro);
-  font-family: var(--titoli);
-  font-size: 1.5rem;
+.quindici-colore {
+  flex: none;
+  align-self: flex-start;
+  width: 20px;
+  height: 18px;
+  margin-top: 2px;
+  background: var(--colore);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
 }
 
-.quindici-conto .quindici-numero[style] {
-  color: var(--colore, var(--q0));
+.quindici-media {
+  flex: none;
+  color: var(--inchiostro);
+  font-weight: 700;
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .quindici-indietro {
-  margin-right: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
 }
 
-.quindici-voce-nome .quindici-pallino {
-  display: inline-block;
-  margin-right: 8px;
-  vertical-align: -1px;
+/* Che cosa c'è dentro un quartiere */
+.quindici-griglia {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 14px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quindici-casella {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.quindici-casella-nome {
+  flex: 1;
+  min-width: 0;
+  color: var(--inchiostro);
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+
+.quindici-casella-numero {
+  color: var(--cotto);
+  font-weight: 700;
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.quindici-casella[data-vuota] .quindici-casella-nome,
+.quindici-casella[data-vuota] .quindici-casella-numero {
+  color: var(--seppia);
+}
+
+.quindici-barra {
+  display: block;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: linear-gradient(var(--cotto), var(--cotto)) 0 0 / var(--quanto) 100% no-repeat color-mix(in srgb, var(--inchiostro) 10%, transparent);
+}
+
+.quindici-metodo {
+  margin-top: 24px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bordo);
+}
+
+.quindici-metodo summary {
+  padding: 6px 0;
+  color: var(--inchiostro);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Su telefono il foglio di «A 15 minuti a piedi» resta basso: sopra c'è la mappa da toccare. */
+@media (max-width: 719px) {
+  .finestra[data-quindici] {
+    height: 72dvh;
+    max-height: 72dvh;
+  }
+
+  .finestra[data-quindici='basso'] {
+    height: calc(10.4rem + env(safe-area-inset-bottom, 0px));
+    touch-action: none;
+  }
+
+  /* Prima di scegliere il punto si legge tutta l'istruzione. */
+  .finestra[data-quindici='basso']:has(.quindici[data-vista='punto'] .quindici-come:not([hidden])) {
+    height: calc(14.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .finestra[data-quindici='basso'] .finestra-corpo {
+    overflow: hidden;
+  }
+
+  .finestra[data-quindici] .finestra-barra {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 52px;
+    background: var(--foglio);
+    border-radius: 14px 14px 0 0;
+    touch-action: none;
+  }
+
+  .finestra[data-quindici] .finestra-alza {
+    display: grid;
+  }
+
+  .finestra-alza .icona {
+    transform: rotate(-90deg);
+  }
+
+  .finestra[data-quindici='alto'] .finestra-alza .icona {
+    transform: rotate(90deg);
+  }
+
+  .finestra[data-quindici] .finestra-corpo {
+    margin-top: 52px;
+    padding-inline: 14px;
+  }
+
+  /* Il titolo sta nella barra, a sinistra delle due icone. */
+  .quindici .scheda-nome {
+    position: absolute;
+    z-index: 2;
+    top: 17px;
+    left: 16px;
+    margin: 0;
+    font-size: 1.125rem;
+    pointer-events: none;
+  }
+
+  .quindici {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.875rem;
+  }
+
+  .quindici-viste {
+    margin-top: 0;
+    padding: 3px;
+    border-radius: 10px;
+  }
+
+  .quindici-vista {
+    min-height: 38px;
+    padding: 4px 10px;
+    font-size: 0.875rem;
+  }
+
+  .quindici .scheda-nota,
+  .quindici .scheda-sotto {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  .quindici-azioni {
+    order: 1;
+    margin-top: 10px;
+  }
+
+  .quindici .bottone {
+    font-size: 0.875rem;
+  }
+
+  .quindici-metodo {
+    order: 2;
+    margin-top: 16px;
+  }
+
+  .finestra[data-quindici='basso'] .quindici-azioni {
+    order: 0;
+  }
+
+  .finestra[data-quindici='basso'] .quindici[data-vista='punto'] .quindici-azioni {
+    order: -1;
+  }
+
+  .finestra[data-quindici='basso'] .quindici[data-vista='punto'] .quindici-viste {
+    order: -2;
+  }
+
+  .finestra[data-quindici='basso'] .quindici[data-vista='citta'] .quindici-come {
+    display: none;
+  }
+
+  /* Numero e frase sulla stessa riga. */
+  .quindici-dato {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .quindici-dato-numero {
+    flex: none;
+    font-size: 1.875rem;
+  }
+
+  .quindici-dato-frase {
+    margin-top: 0;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+  }
+
+  /* Il quartiere: freccia per tornare, nome, numero. */
+  .quindici-testa {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 10px;
+    margin-top: 8px;
+  }
+
+  .quindici-indietro {
+    grid-row: 1 / 3;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+  }
+
+  .quindici-indietro span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .quindici-occhiello {
+    display: none;
+  }
+
+  .quindici-quartiere-nome {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+
+  .quindici-testa .quindici-dato {
+    gap: 6px;
+    margin-top: 2px;
+  }
+
+  .quindici-testa .quindici-dato-numero {
+    font-size: 1.125rem;
+  }
+
+  .quindici-sottotitolo {
+    margin-top: 16px;
+    font-size: 0.9375rem;
+  }
+
+  .quindici-riquadro {
+    margin-top: 12px;
+    padding: 10px 12px 12px;
+  }
+
+  .quindici-tessera {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+  }
+
+  .quindici-tessera svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .quindici-manca-quota {
+    margin-top: 4px;
+    font-size: 1rem;
+  }
+
+  .quindici-manca-nome,
+  .quindici-voce-sotto,
+  .quindici-casella-nome,
+  .quindici-posto,
+  .quindici-altri {
+    font-size: 0.8125rem;
+  }
+
+  .quindici-voce {
+    gap: 10px;
+    padding: 9px 0;
+  }
+
+  .quindici-colore {
+    width: 15px;
+    height: 13px;
+    margin-top: 3px;
+  }
+
+  .quindici-media,
+  .quindici-casella-numero {
+    font-size: 0.9375rem;
+  }
+
+  .quindici-griglia {
+    gap: 8px 14px;
+  }
+}
+
+/* Finché è aperta, strati e bottoni non servono: la città prende il loro posto. */
+:has(> .finestra[data-quindici]) > .controlli :is(.strati, .controlli-azioni) {
+  display: none;
 }
 
 /* «Bassano in 15 minuti» nella prima pagina: una riga sua, sotto «Luoghi» e il giro. */

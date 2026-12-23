@@ -152,7 +152,7 @@ describe('liste ufficiali', () => {
 
 describe('15 minuti: tutta la città', () => {
   it('copre la città di esagoni e il centro ha quasi tutto', async () => {
-    const { esagoni, verticiEsagono, coloreEsagono, quartiereVicino } = await import('../src/quindici/rete');
+    const { esagoni, verticiEsagono, quartiereVicino } = await import('../src/quindici/rete');
     const dati = JSON.parse(readFileSync('public/data/servizi.json', 'utf8')) as DatiServizi;
     const inizio = performance.now();
     const tutti = esagoni(dati, preparaRete(dati));
@@ -164,7 +164,6 @@ describe('15 minuti: tutta la città', () => {
     expect(centro.tipi).toBeGreaterThanOrEqual(9);
     expect(tutti.some((e) => e.tipi <= 3)).toBe(true);
     expect(verticiEsagono(0, 0, 10)).toHaveLength(6);
-    expect(coloreEsagono(10)).not.toBe(coloreEsagono(0));
     expect(quartiereVicino({ nomi: ['A', 'B'], campioni: [[0, 0, 0], [1, 1000, 0]] }, 900, 0)).toBe(1);
     expect(quartiereVicino(null, 0, 0)).toBe(-1);
     console.log(`esagoni: ${tutti.length} in ${Math.round(tempo)} ms`);
@@ -172,19 +171,6 @@ describe('15 minuti: tutta la città', () => {
 });
 
 describe('15 minuti: quartieri', () => {
-  it('traccia i confini fra esagoni di quartieri diversi e mette un nome per quartiere', async () => {
-    const { preparaCitta, classificaQuartieri } = await import('../src/quindici/rete');
-    const lato = 100;
-    const ap = (lato * Math.sqrt(3)) / 2;
-    // Tre esagoni in fila verticale: i primi due nel quartiere A, il terzo in B.
-    const es = [0, 1, 2].map((i) => ({ x: 0, y: i * 2 * ap, tipi: 10 - i * 4, mancanti: [], quartiere: i < 2 ? 0 : 1 }));
-    const q = { nomi: ['A', 'B'], campioni: [] as [number, number, number][] };
-    const c = preparaCitta(es, q, lato);
-    expect(c.confini).toHaveLength(1);
-    expect(c.nomi.map((n) => n.nome)).toEqual(['A']);
-    expect(classificaQuartieri(es, q).map((r) => r.nome)).toEqual(['A']);
-  });
-
   it('prende il quartiere dall indirizzo di Nominatim', async () => {
     // @ts-ignore: modulo .mjs degli script, senza tipi
     const { quartiereDi } = await import('../scripts/dati-quartieri.mjs');
@@ -193,26 +179,8 @@ describe('15 minuti: quartieri', () => {
   });
 });
 
-describe('tabelloneQuartieri', () => {
-  it('mette un esagono per quartiere, in caselle diverse, con la media sul gettone', async () => {
-    const { tabelloneQuartieri } = await import('../src/quindici/rete');
-    const piccoli = [
-      { x: 0, y: 0, tipi: 10, mancanti: [], quartiere: 0 },
-      { x: 100, y: 0, tipi: 8, mancanti: [], quartiere: 0 },
-      { x: 50, y: 40, tipi: 2, mancanti: [], quartiere: 1 },
-      { x: 60, y: 30, tipi: 4, mancanti: [], quartiere: 1 },
-      { x: 3000, y: 0, tipi: 5, mancanti: [], quartiere: 2 },
-    ];
-    const t = tabelloneQuartieri(piccoli, { nomi: ['A', 'B', 'C'], campioni: [] }, 500);
-    expect(t.esagoni).toHaveLength(2);
-    expect(new Set(t.esagoni.map((e) => `${e.x},${e.y}`)).size).toBe(2);
-    expect(t.esagoni.map((e) => e.etichetta).sort()).toEqual(['3,0', '9,0']);
-    expect(t.nomi.map((n) => n.nome).sort()).toEqual(['A', 'B']);
-  });
-});
-
 describe('blocchiQuartieri', () => {
-  it('lascia fuori gli esagoni senza quartiere e segna fianchi e confini', async () => {
+  it('lascia fuori gli esagoni senza quartiere e segna i lati di ogni blocco', async () => {
     const { blocchiQuartieri } = await import('../src/quindici/rete');
     const lato = 100;
     const ap = (lato * Math.sqrt(3)) / 2;
@@ -225,11 +193,27 @@ describe('blocchiQuartieri', () => {
       { x: 5000, y: 0, tipi: 5, mancanti: [], quartiere: -1 },
     ];
     const b = blocchiQuartieri(piccoli, { nomi: ['A', 'B'], campioni: [] }, lato);
-    expect(b.blocchi).toBe(true);
     expect(b.esagoni).toHaveLength(4);
-    // Il primo esagono ha un vicino del suo quartiere (lato 0) e uno dell'altro (lato 3).
-    expect(b.esagoni[0].bordi).toHaveLength(4);
-    expect(b.confini).toHaveLength(1);
-    expect(b.nomi.map((n) => `${n.nome} ${n.etichetta}`)).toEqual(['A 9,0', 'B 3,0']);
+    // Il primo esagono tocca un vicino del suo quartiere solo sul lato 0.
+    expect(b.esagoni[0].bordi).toEqual([1, 2, 3, 4, 5]);
+    expect(b.nomi.map((n) => `${n.nome} ${n.etichetta}`)).toEqual(['B 3,0', 'A 9,0']);
+    // Più servizi, blocco più alto.
+    expect(b.esagoni[0].quanto).toBeGreaterThan(b.esagoni[2].quanto);
+  });
+
+  it('conta le zone con almeno tre servizi lontani, solo dentro i quartieri', async () => {
+    const { datoCitta } = await import('../src/quindici/rete');
+    const es = (mancanti: ('posta' | 'medico' | 'ospedale')[], quartiere: number) => ({ x: 0, y: 0, tipi: 10 - mancanti.length, mancanti, quartiere });
+    const d = datoCitta([es(['posta', 'medico', 'ospedale'], 0), es(['ospedale'], 0), es(['posta', 'medico', 'ospedale'], -1)]);
+    expect(d.zone).toBe(2);
+    expect(d.quota).toBe(0.5);
+    expect(d.mancanze[0]).toEqual({ id: 'ospedale', quota: 1 });
+  });
+
+  it('elenca i luoghi raggiunti dal più vicino, senza ripetere i nomi', async () => {
+    const { raggiunti } = await import('../src/quindici/rete');
+    const s = (n: string, nodo: number) => ({ c: 'fermata' as const, n, x: 0, y: 0, nodo, fuori: 0 });
+    const r = raggiunti([s('B', 1), s('A', 0), s('A', 1), s('C', 2)], Float64Array.from([80, 160, 5000]), 'normale', 'fermata');
+    expect(r.map((x) => `${x.servizio.n} ${x.minuti}`)).toEqual(['A 1', 'B 2']);
   });
 });

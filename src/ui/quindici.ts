@@ -5,18 +5,20 @@
 import type { Metri } from '../types';
 import type { AreaQuindici } from '../map/disegno';
 import {
-  DISTANZA_MASSIMA_DALLA_RETE, FASCE, MINUTI, MINUTI_MASSIMI, PASSO, cammina, coloreServizio, nodoVicino, piuVicini,
-  preparaRete, riepilogo, serviziEntro, trattiEntro, type DatiServizi, type Passo, type Rete,
-  classificaQuartieri, coloreEsagono, esagoni, preparaCitta, blocchiQuartieri, CATEGORIE_SERVIZI, type Citta, type DatiQuartieri, type Esagono,
+  CATEGORIE_SERVIZI, DISTANZA_MASSIMA_DALLA_RETE, FASCE, GRUPPI_SERVIZI, LATO_ESAGONO, MANCANZE_IN_APERTURA, MINUTI, MINUTI_MASSIMI, PASSO,
+  blocchiQuartieri, cammina, classificaQuartieri, coloreQuartiere, coloreServizio, conVirgola, datoCitta, esagoni, nodoVicino, piuVicini,
+  preparaRete, quartiereVicino, raggiunti, riepilogo, serviziEntro, serviziNelQuartiere, trattiEntro,
+  type Citta, type DatiQuartieri, type DatiServizi, type Esagono, type IdServizio, type Passo, type Rete, type RigaQuartiere,
 } from '../quindici/rete';
-import { el, idUnico } from './dom';
+import { ICONE_SERVIZI } from '../quindici/icone';
+import { el, icona, idUnico, svg } from './dom';
 import type { PosizioneGioco } from './gioco';
 
 export const NOME_QUINDICI = 'A 15 minuti a piedi';
 export const SOTTO_QUINDICI = 'Farmacie, scuole, negozi e fermate vicino a te';
 
 export const TESTI_QUINDICI = {
-  come: 'Tocca la mappa nel punto da cui vuoi partire: si colorano le strade che fai a piedi in 15 minuti, e qui sotto trovi il servizio più vicino di ogni tipo.',
+  come: 'Tocca la mappa: vedi le strade che fai a piedi in 15 minuti e i servizi che trovi.',
   carico: 'Carico le strade…',
   errore: 'Le strade non si sono caricate. Riprova più tardi.',
   cerco: 'Cerco la tua posizione…',
@@ -24,8 +26,8 @@ export const TESTI_QUINDICI = {
   imprecisa: 'La posizione non è abbastanza precisa. Tocca la mappa nel punto da cui vuoi partire.',
   fuori: 'Qui non ci sono strade vicine: tocca un punto dentro la città.',
   nota: 'Il percorso segue strade e sentieri di OpenStreetMap, a 4,8 km/h (3,6 km/h con il passo lento). Non tiene conto di salite, attraversamenti e orari di apertura. Farmacie e scuole vengono dalle liste dei Ministeri; gli altri servizi da OpenStreetMap, dove alcuni possono mancare.',
-  citta: 'Ogni quartiere è fatto di esagoni: colore e numero dicono quanti dei 10 tipi di servizio si raggiungono in media a piedi in 15 minuti. Tocca un quartiere per vederlo da vicino.',
-  quartiere: 'Tocca un punto del quartiere per vedere che cosa raggiungi da lì, oppure un altro quartiere.',
+  citta: 'Più un quartiere è alto, più servizi ha a 15 minuti a piedi. Toccane uno per aprirlo.',
+  senzaQuartieri: 'I quartieri non si sono caricati. Riprova più tardi.',
   calcolo: 'Calcolo i percorsi da tutta la città…',
   riservatezza: 'La posizione si legge solo quando tocchi «Parti da dove sei», resta sul telefono e non viene salvata.',
 };
@@ -52,8 +54,16 @@ export interface OpzioniQuindici {
   alCambio: (area: AreaQuindici | null) => void;
   /** I quartieri per «Tutta la città» (public/data/quartieri.json); senza, niente nomi. */
   caricaQuartieri?: () => Promise<DatiQuartieri | null>;
-  /** Porta la mappa sul punto indicato; `zoom` per vedere più o meno città. */
-  alVaiA?: (m: Metri, zoom?: number) => void;
+  /** Inquadra i punti nella parte libera della mappa; `alto`: metri di rilievo da lasciare sopra. */
+  alInquadra?: (punti: Metri[], zoomMassimo?: number, alto?: number) => void;
+}
+
+/** Gli esagoni senza le punte a ovest e a est: così la città si vede più da vicino. */
+function cuore<T extends Metri>(esagoni: T[]): T[] {
+  const ordinati = [...esagoni].sort((a, b) => a.x - a.y - (b.x - b.y));
+  // Su telefono la mappa è stretta e alta: si taglia un poco di più, il resto si trascina.
+  const via = Math.round(ordinati.length * (window.innerWidth < 720 ? 0.13 : 0.05));
+  return ordinati.slice(via, ordinati.length - via);
 }
 
 export interface SchedaQuindici {
@@ -65,6 +75,9 @@ export interface SchedaQuindici {
   vediCitta(): void;
   distruggi(): void;
 }
+
+/** Quanti luoghi per tipo si elencano nella scheda; gli altri si vedono sulla mappa. */
+const POSTI_IN_ELENCO = 3;
 
 let datiInMemoria: { dati: DatiServizi; rete: Rete } | null = null;
 let quartieriInMemoria: Promise<DatiQuartieri | null> | null = null;
@@ -83,19 +96,21 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
 
   const bottonePunto = el('button', { type: 'button', class: 'quindici-vista', 'aria-pressed': 'true' }, 'Da un punto');
   const bottoneCitta = el('button', { type: 'button', class: 'quindici-vista', 'aria-pressed': 'false' }, 'Tutta la città');
-  const come = el('p', { class: 'scheda-nota' }, TESTI_QUINDICI.come);
+  const come = el('p', { class: 'scheda-nota quindici-come' }, TESTI_QUINDICI.come);
   const scegliVista = (v: 'punto' | 'citta'): void => {
     vista = v;
+    nodo.dataset.vista = v;
     bottonePunto.setAttribute('aria-pressed', String(v === 'punto'));
     bottoneCitta.setAttribute('aria-pressed', String(v === 'citta'));
     come.textContent = v === 'punto' ? TESTI_QUINDICI.come : TESTI_QUINDICI.citta;
+    come.hidden = v === 'punto' && partenza !== null;
     dove.hidden = v === 'citta';
   };
   bottonePunto.addEventListener('click', () => {
     if (vista === 'punto') return;
     scegliVista('punto');
     risultato.replaceChildren();
-    if (partenza) calcola(partenza, true);
+    if (partenza) calcola(partenza);
     else opzioni.alCambio(null);
   });
   bottoneCitta.addEventListener('click', () => {
@@ -110,21 +125,26 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
     passo = passo === 'normale' ? 'lento' : 'normale';
     lento.setAttribute('aria-pressed', String(passo === 'lento'));
     if (vista === 'citta') mostraCitta(false);
-    else if (partenza) calcola(partenza, false);
+    else if (partenza) calcola(partenza);
   });
   dove.addEventListener('click', () => daDoveSei());
 
   const nodo = el(
     'article',
-    { class: 'scheda quindici', 'aria-labelledby': idTitolo },
+    { class: 'scheda quindici', 'aria-labelledby': idTitolo, 'data-vista': 'punto' },
     titolo,
     el('div', { class: 'quindici-viste', role: 'group', 'aria-label': 'Vista' }, bottonePunto, bottoneCitta),
     come,
-    el('p', { class: 'quindici-azioni' }, dove, lento),
     stato,
     risultato,
-    el('p', { class: 'scheda-sotto' }, TESTI_QUINDICI.nota),
-    el('p', { class: 'scheda-sotto' }, TESTI_QUINDICI.riservatezza),
+    el('p', { class: 'quindici-azioni' }, dove, lento),
+    el(
+      'details',
+      { class: 'quindici-metodo' },
+      el('summary', {}, 'Come è calcolato'),
+      el('p', { class: 'scheda-sotto' }, TESTI_QUINDICI.nota),
+      el('p', { class: 'scheda-sotto' }, TESTI_QUINDICI.riservatezza),
+    ),
   );
 
   const pronti: Promise<{ dati: DatiServizi; rete: Rete } | null> = datiInMemoria
@@ -142,9 +162,35 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
           return null;
         }));
 
-  function calcola(m: Metri, vola: boolean): void {
-    void pronti.then((pronto) => {
-      if (!pronto || !vivo) return;
+  /** La tessera di un servizio: lo stesso disegno che sta sulla mappa. */
+  function tessera(id: IdServizio): HTMLElement {
+    const t = el(
+      'span',
+      { class: 'quindici-tessera', 'aria-hidden': 'true' },
+      svg('svg', { viewBox: '0 0 24 24', focusable: 'false' }, svg('path', { d: ICONE_SERVIZI[id] })),
+    );
+    t.style.setProperty('--colore', coloreServizio(id));
+    return t;
+  }
+
+  const breveDi = (id: IdServizio): string => CATEGORIE_SERVIZI.find((c) => c.id === id)?.breve ?? id;
+  const nomeDi = (id: IdServizio): string => CATEGORIE_SERVIZI.find((c) => c.id === id)?.nome ?? id;
+  const percento = (q: number): string => `${Math.round(q * 100)}%`;
+
+  /** Il numero grande con la sua frase. */
+  function dato(numero: string, frase: string, etichetta?: string): HTMLElement {
+    return el(
+      'p',
+      { class: 'quindici-dato', 'aria-label': etichetta },
+      el('strong', { class: 'quindici-dato-numero' }, numero),
+      el('span', { class: 'quindici-dato-frase' }, frase),
+    );
+  }
+
+  function calcola(m: Metri): void {
+    quartieriInMemoria ??= (opzioni.caricaQuartieri?.() ?? Promise.resolve(null)).catch(() => null);
+    void Promise.all([pronti, quartieriInMemoria]).then(([pronto, quartieri]) => {
+      if (!pronto || !vivo || vista !== 'punto') return;
       const { dati, rete } = pronto;
       const inizio = nodoVicino(rete, m.x, m.y);
       if (inizio.metri > DISTANZA_MASSIMA_DALLA_RETE) {
@@ -152,99 +198,102 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
         return;
       }
       partenza = m;
+      come.hidden = true;
       const metriPasso = PASSO[passo];
       const distanze = cammina(rete, inizio, MINUTI_MASSIMI * metriPasso);
-      const limite = MINUTI * metriPasso;
       const vicini = piuVicini(dati.servizi, distanze, passo);
-      const piuVicino = new Set(vicini.map((v) => v.servizio).filter((x) => x !== null));
+      const piuVicino = new Set(vicini.map((v) => v.servizio));
+      const fasce = FASCE.map((f) => trattiEntro(dati, distanze, f * metriPasso));
       opzioni.alCambio({
         partenza: m,
-        fasce: FASCE.map((f) => trattiEntro(dati, distanze, f * metriPasso)),
-        servizi: serviziEntro(dati.servizi, distanze, limite).map((s) => ({
+        fasce,
+        servizi: serviziEntro(dati.servizi, distanze, MINUTI * metriPasso).map((s) => ({
           x: s.x,
           y: s.y,
+          id: s.c,
           colore: coloreServizio(s.c),
           vicino: piuVicino.has(s),
         })),
       });
-      if (vola) opzioni.alVaiA?.(m);
+      const punti: Metri[] = [m];
+      for (const t of fasce[fasce.length - 1]) punti.push({ x: t[0], y: t[1] }, { x: t[t.length - 2], y: t[t.length - 1] });
+      opzioni.alInquadra?.(punti, 0.9);
       stato.textContent = '';
-      const lista = el('ul', { class: 'quindici-lista', role: 'list' });
-      for (const v of vicini) {
-        const entro = v.minuti !== null && v.minuti <= MINUTI;
-        const pallino = el('span', { class: 'quindici-pallino', 'aria-hidden': 'true' });
-        pallino.style.setProperty('--colore', coloreServizio(v.id));
-        lista.append(
-          el(
-            'li',
-            { class: 'quindici-voce', 'data-servizio': v.id, 'data-entro': entro ? 'si' : 'no', 'data-fascia': String(fasciaDi(v.minuti)) },
-            pallino,
-            el(
-              'span',
-              { class: 'quindici-voce-testi' },
-              el('span', { class: 'quindici-voce-nome' }, v.nome),
-              el('span', { class: 'quindici-voce-sotto' }, v.servizio ? (v.servizio.n ?? 'Senza nome') : 'Nessuno vicino'),
-            ),
-            el('span', { class: 'quindici-minuti' }, testoMinuti(v.minuti)),
-          ),
-        );
-      }
+      const g = quartiereVicino(quartieri, m.x, m.y);
       const quanti = vicini.filter((v) => v.minuti !== null && v.minuti <= MINUTI).length;
-      // Dieci tacche, una per tipo: piene quelle che si raggiungono in 15 minuti.
-      const tacche = el('span', { class: 'quindici-tacche', 'aria-hidden': 'true' });
-      for (const v of vicini) {
-        const t = el('span', { class: 'quindici-tacca', 'data-piena': v.minuti !== null && v.minuti <= MINUTI ? 'si' : 'no' });
-        t.style.setProperty('--colore', coloreServizio(v.id));
-        tacche.append(t);
-      }
-      const legenda = el(
-        'p',
-        { class: 'quindici-legenda' },
-        el('span', { class: 'quindici-legenda-voce', 'data-fascia': '0' }, '5 min'),
-        el('span', { class: 'quindici-legenda-voce', 'data-fascia': '1' }, '10 min'),
-        el('span', { class: 'quindici-legenda-voce', 'data-fascia': '2' }, '15 min'),
-      );
+      const gruppi = GRUPPI_SERVIZI.map((gruppo) => {
+        const lista = el('ul', { class: 'quindici-lista', role: 'list' });
+        for (const id of gruppo.tipi) {
+          const trovati = raggiunti(dati.servizi, distanze, passo, id);
+          const vicino = vicini.find((v) => v.id === id);
+          const posti = el('ul', { class: 'quindici-posti', role: 'list' });
+          for (const r of trovati.slice(0, POSTI_IN_ELENCO)) {
+            posti.append(
+              el(
+                'li',
+                { class: 'quindici-posto' },
+                el('span', { class: 'quindici-minuti' }, `${r.minuti} min`),
+                el('span', { class: 'quindici-posto-nome' }, r.servizio.n ?? 'Senza nome'),
+              ),
+            );
+          }
+          if (trovati.length > POSTI_IN_ELENCO) {
+            const altri = trovati.length - POSTI_IN_ELENCO;
+            posti.append(el('li', { class: 'quindici-altri' }, altri === 1 ? 'e un altro sulla mappa' : `e altri ${altri} sulla mappa`));
+          }
+          const lontano = vicino?.servizio
+            ? `Il più vicino è a ${testoMinuti(vicino.minuti)}${vicino.servizio.n ? `: ${vicino.servizio.n}` : ''}`
+            : `Nessuno entro ${MINUTI_MASSIMI} minuti`;
+          lista.append(
+            el(
+              'li',
+              { class: 'quindici-voce', 'data-servizio': id, 'data-entro': trovati.length ? 'si' : 'no', 'data-fascia': String(fasciaDi(vicino?.minuti ?? null)) },
+              tessera(id),
+              el(
+                'div',
+                { class: 'quindici-voce-testi' },
+                el(
+                  'p',
+                  { class: 'quindici-voce-nome' },
+                  nomeDi(id),
+                  trovati.length > 1 && el('span', { class: 'quindici-quanti' }, String(trovati.length)),
+                ),
+                trovati.length ? posti : el('p', { class: 'quindici-voce-sotto' }, lontano),
+              ),
+            ),
+          );
+        }
+        return [el('h3', { class: 'quindici-sottotitolo' }, gruppo.nome), lista];
+      });
       risultato.replaceChildren(
-        el(
-          'div',
-          { class: 'quindici-conto' },
-          el('span', { class: 'quindici-numero', 'aria-label': riepilogo(vicini) }, `${quanti}`),
-          el('span', { class: 'quindici-conto-testi' }, el('span', { class: 'quindici-riepilogo' }, `tipi di servizio su ${vicini.length} a ${MINUTI} minuti a piedi`), tacche),
-        ),
-        legenda,
-        lista,
+        el('p', { class: 'quindici-occhiello' }, 'Che cosa raggiungi da qui'),
+        el('h3', { class: 'quindici-quartiere-nome' }, g >= 0 && quartieri ? quartieri.nomi[g] : 'Il punto scelto'),
+        dato(`${quanti} su ${vicini.length}`, `tipi di servizio a ${MINUTI} minuti a piedi`, riepilogo(vicini)),
+        ...gruppi.flat(),
       );
     });
   }
 
-  // La vista della città già calcolata: esagoni, quartieri, tabellone, e il quartiere scelto.
-  let citta: { tutti: Esagono[]; quartieri: DatiQuartieri | null; tabellone: Citta } | null = null;
+  // La vista della città già calcolata, e il quartiere scelto.
+  let citta: { tutti: Esagono[]; righe: RigaQuartiere[]; dati: DatiServizi; blocchi: Citta } | null = null;
   let scelto: number | null = null;
 
-  /** Il centro di un quartiere sul tabellone (dove sta il suo cartellino). */
-  function centroQuartiere(g: number): Metri | null {
-    const n = citta?.tabellone.nomi.find((x) => x.gruppo === g);
-    return n ? { x: n.x, y: n.y } : null;
-  }
+  /** Gli esagoni con un margine attorno, da inquadrare per intero. */
+  const contorno = (es: readonly Metri[]): Metri[] =>
+    es.flatMap(({ x, y }) => [-LATO_ESAGONO, LATO_ESAGONO].flatMap((d) => [{ x: x + d * 0.7, y: y - d * 0.7 }, { x: x + d * 0.7, y: y + d * 0.7 }]));
 
   /** Il quartiere in un punto della mappa, oppure -1. */
   function quartiereIn(m: Metri): number {
-    if (!citta?.tabellone.blocchi) return -1;
     let g = -1;
-    let meglio = citta.tabellone.lato;
-    for (const e of citta.tabellone.esagoni) {
+    let meglio = citta?.blocchi.lato ?? 0;
+    for (const e of citta?.blocchi.esagoni ?? []) {
       const d = Math.hypot(e.x - m.x, e.y - m.y);
       if (d < meglio) {
         meglio = d;
-        g = e.gruppo ?? -1;
+        g = e.gruppo;
       }
     }
     return g;
-  }
-
-  function aggiornaMappa(): void {
-    if (!citta) return;
-    opzioni.alCambio({ partenza: null, fasce: [], servizi: [], citta: { ...citta.tabellone, scelto } });
   }
 
   function mostraCitta(vola: boolean): void {
@@ -252,6 +301,12 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
     quartieriInMemoria ??= (opzioni.caricaQuartieri?.() ?? Promise.resolve(null)).catch(() => null);
     void Promise.all([pronti, quartieriInMemoria]).then(([pronto, quartieri]) => {
       if (!pronto || !vivo || vista !== 'citta') return;
+      if (!quartieri) {
+        // Al prossimo tentativo si richiedono.
+        quartieriInMemoria = null;
+        stato.textContent = TESTI_QUINDICI.senzaQuartieri;
+        return;
+      }
       // Lascia al browser il tempo di mostrare «Calcolo…» prima del conto.
       setTimeout(() => {
         if (!vivo || vista !== 'citta') return;
@@ -260,135 +315,140 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
           tutti = esagoni(pronto.dati, pronto.rete, passo, quartieri);
           esagoniInMemoria.set(passo, tutti);
         }
-        // Con i quartieri, un blocco di esagoni per quartiere; senza, la griglia di tutta la città.
-        const blocchi = blocchiQuartieri(tutti, quartieri);
-        citta = { tutti, quartieri, tabellone: blocchi.esagoni.length ? blocchi : preparaCitta(tutti, quartieri) };
+        citta = { tutti, righe: classificaQuartieri(tutti, quartieri), dati: pronto.dati, blocchi: blocchiQuartieri(tutti, quartieri) };
         stato.textContent = '';
-        if (scelto !== null && centroQuartiere(scelto)) {
-          scegliQuartiere(scelto, false);
-          return;
-        }
-        scelto = null;
-        aggiornaMappa();
-        if (vola) vistaDInsieme();
-        disegnaInsieme();
+        if (scelto !== null) scegliQuartiere(scelto, vola);
+        else vistaDInsieme(vola);
       }, 30);
     });
   }
 
-  /** Vola sul tabellone intero. */
-  function vistaDInsieme(): void {
-    const t = citta?.tabellone.esagoni ?? [];
-    const centro = t.length
-      ? { x: t.reduce((a, e) => a + e.x, 0) / t.length, y: t.reduce((a, e) => a + e.y, 0) / t.length }
-      : { x: 0, y: -300 };
-    // Sul telefono il tabellone deve stare in una colonna stretta: più lontano.
-    opzioni.alVaiA?.(centro, window.innerWidth < 720 ? 0.11 : 0.18);
-  }
-
-  /** La scheda della vista d'insieme: la scala dei colori e la classifica dei quartieri. */
-  function disegnaInsieme(): void {
+  /** Tutti i quartieri: il dato di apertura, che cosa manca di più, l'elenco. */
+  function vistaDInsieme(vola: boolean): void {
     if (!citta) return;
-    const { tutti, quartieri } = citta;
-    come.textContent = TESTI_QUINDICI.citta;
-    const scala = el('span', { class: 'quindici-scala', 'aria-hidden': 'true' });
-    for (let i = 0; i <= 10; i++) {
-      const t = el('span', { class: 'quindici-scala-passo' });
-      t.style.setProperty('--colore', coloreEsagono(i));
-      scala.append(t);
-    }
-    const legenda = el(
-      'div',
-      { class: 'quindici-legenda-citta' },
-      scala,
-      el('span', { class: 'quindici-scala-testi' }, el('span', {}, 'quasi niente'), el('span', {}, 'tutti e 10')),
-    );
-    const classifica = classificaQuartieri(tutti, quartieri);
-    const lista = el('ul', { class: 'quindici-lista quindici-quartieri', role: 'list' });
-    for (const q of classifica) {
-      const barra = el('span', { class: 'quindici-barra', 'aria-hidden': 'true' });
-      const pieno = el('span', { class: 'quindici-barra-piena' });
-      pieno.style.setProperty('--quanto', `${Math.round(q.media * 10)}%`);
-      pieno.style.setProperty('--colore', coloreEsagono(q.media));
-      barra.append(pieno);
-      const g = quartieri ? quartieri.nomi.indexOf(q.nome) : -1;
-      // Ogni riga è un bottone: porta sul quartiere, come un clic sulla mappa.
-      const riga = el(
-        'button',
-        { type: 'button', class: 'quindici-voce quindici-voce-quartiere' },
-        el('span', { class: 'quindici-voce-testi' }, el('span', { class: 'quindici-voce-nome' }, q.nome), barra),
-        el('span', { class: 'quindici-media' }, `${q.media.toFixed(1).replace('.', ',')} su 10`),
-      );
-      riga.addEventListener('click', () => scegliQuartiere(g, true));
-      lista.append(el('li', {}, riga));
-    }
-    const media = tutti.reduce((t, e) => t + e.tipi, 0) / Math.max(1, tutti.length);
-    risultato.replaceChildren(
-      legenda,
-      classifica.length
-        ? el('h3', { class: 'quindici-sottotitolo' }, 'I quartieri, in media')
-        : el('p', { class: 'quindici-riepilogo' }, `In media ${media.toFixed(1).replace('.', ',')} tipi di servizio su 10.`),
-      ...(classifica.length ? [lista] : []),
-    );
-  }
-
-  /** Un quartiere scelto: si alza, gli altri si abbassano, la mappa vola su di lui. */
-  function scegliQuartiere(g: number, vola: boolean): void {
-    if (!citta?.quartieri || g < 0) return;
-    const { tutti, quartieri } = citta;
-    const suoi = tutti.filter((e) => e.quartiere === g);
-    const centro = centroQuartiere(g);
-    if (!suoi.length || !centro) return;
-    scelto = g;
-    aggiornaMappa();
-    if (vola) opzioni.alVaiA?.(centro, window.innerWidth < 720 ? 0.24 : 0.34);
-    const nome = quartieri.nomi[g];
-    const media = suoi.reduce((t, e) => t + e.tipi, 0) / suoi.length;
-    come.textContent = TESTI_QUINDICI.quartiere;
-    // Che cosa manca più spesso, contato sugli esagoni del quartiere.
-    const mancano = CATEGORIE_SERVIZI.map((c) => ({
-      c,
-      quota: suoi.filter((e) => e.mancanti.includes(c.id)).length / suoi.length,
-    }))
-      .filter((r) => r.quota > 0)
-      .sort((a, b) => b.quota - a.quota);
-    const lista = el('ul', { class: 'quindici-lista', role: 'list' });
-    for (const r of mancano) {
-      const pallino = el('span', { class: 'quindici-pallino', 'aria-hidden': 'true' });
-      pallino.style.setProperty('--colore', r.c.colore);
-      lista.append(
+    scelto = null;
+    opzioni.alCambio({ partenza: null, fasce: [], servizi: [], citta: { ...citta.blocchi, scelto } });
+    if (vola) opzioni.alInquadra?.(contorno(cuore(citta.blocchi.esagoni)), undefined, 560);
+    come.hidden = false;
+    const { quota, zone, mancanze } = datoCitta(citta.tutti);
+    const piu = el('ul', { class: 'quindici-mancano', role: 'list' });
+    for (const r of mancanze.slice(0, 3)) {
+      piu.append(
         el(
           'li',
-          { class: 'quindici-voce' },
-          el('span', { class: 'quindici-voce-testi' }, el('span', { class: 'quindici-voce-nome' }, pallino, r.c.nome)),
-          el('span', { class: 'quindici-media' }, `${Math.round(r.quota * 100)}%`),
+          { class: 'quindici-manca' },
+          tessera(r.id),
+          el('strong', { class: 'quindici-manca-quota' }, percento(r.quota)),
+          el('span', { class: 'quindici-manca-nome' }, breveDi(r.id)),
         ),
       );
     }
-    const indietro = el('button', { type: 'button', class: 'bottone quindici-indietro' }, '← Vista d’insieme');
-    indietro.addEventListener('click', () => {
-      scelto = null;
-      aggiornaMappa();
-      vistaDInsieme();
-      disegnaInsieme();
+    const lista = el('ul', { class: 'quindici-lista quindici-quartieri', role: 'list' });
+    for (const q of citta.righe) {
+      const mancano = q.mancanze.filter((r) => r.quota > 0.5).map((r) => breveDi(r.id).toLowerCase());
+      const colore = el('span', { class: 'quindici-colore', 'aria-hidden': 'true' });
+      colore.style.setProperty('--colore', coloreQuartiere(q.gruppo));
+      const riga = el(
+        'button',
+        { type: 'button', class: 'quindici-voce quindici-voce-quartiere' },
+        colore,
+        el(
+          'span',
+          { class: 'quindici-voce-testi' },
+          el('span', { class: 'quindici-voce-nome' }, q.nome),
+          el('span', { class: 'quindici-voce-sotto' }, mancano.length ? `Lontani: ${mancano.join(', ')}` : 'Quasi tutto a portata di piedi'),
+        ),
+        el('span', { class: 'quindici-media' }, conVirgola(q.media)),
+        icona('avanti', 16),
+      );
+      riga.addEventListener('click', () => scegliQuartiere(q.gruppo, true));
+      lista.append(el('li', {}, riga));
+    }
+    risultato.replaceChildren(
+      dato(percento(quota), `della città ha almeno ${MANCANZE_IN_APERTURA} servizi su ${CATEGORIE_SERVIZI.length} a più di ${MINUTI} minuti a piedi`),
+      el('p', { class: 'scheda-sotto' }, `Il conto è sul territorio, diviso in ${zone} zone dentro i quartieri. Non conta quante persone ci abitano.`),
+      el('div', { class: 'quindici-riquadro' }, el('h3', { class: 'quindici-sottotitolo' }, 'I servizi più spesso lontani'), piu),
+      el('h3', { class: 'quindici-sottotitolo' }, 'I quartieri'),
+      el('p', { class: 'quindici-voce-sotto' }, `Il numero dice quanti servizi su ${CATEGORIE_SERVIZI.length} ci sono in media a ${MINUTI} minuti.`),
+      lista,
+    );
+    risultato.closest('.finestra')?.scrollTo?.({ top: 0 });
+  }
+
+  /** Un quartiere scelto: si vede la città sotto, con i suoi servizi. */
+  function scegliQuartiere(g: number, vola: boolean): void {
+    const riga = citta?.righe.find((r) => r.gruppo === g);
+    if (!citta || !riga) return;
+    scelto = g;
+    const suoi = citta.blocchi.esagoni.filter((e) => e.gruppo === g);
+    const dentro = serviziNelQuartiere(citta.dati.servizi, citta.blocchi, g);
+    opzioni.alCambio({
+      partenza: null,
+      fasce: [],
+      servizi: dentro.map((s) => ({ x: s.x, y: s.y, id: s.c, colore: coloreServizio(s.c) })),
+      citta: { ...citta.blocchi, scelto },
     });
-    const daQui = el('button', { type: 'button', class: 'bottone bottone-pieno' }, 'Parti dal centro');
+    if (vola) {
+      opzioni.alInquadra?.(contorno(suoi), 0.8);
+    }
+    come.hidden = true;
+    const indietro = el('button', { type: 'button', class: 'bottone quindici-indietro' }, icona('indietro', 16), el('span', {}, 'Vista d’insieme'));
+    indietro.addEventListener('click', () => vistaDInsieme(true));
+    const centro = citta.blocchi.nomi.find((n) => n.gruppo === g);
+    const daQui = el('button', { type: 'button', class: 'bottone bottone-pieno' }, '15 minuti dal centro');
     daQui.addEventListener('click', () => {
+      if (!centro) return;
       scegliVista('punto');
       risultato.replaceChildren();
-      calcola(centro, true);
+      calcola({ x: centro.x, y: centro.y });
     });
-    const numero = el('span', { class: 'quindici-numero' }, media.toFixed(1).replace('.', ','));
-    numero.style.setProperty('--colore', coloreEsagono(media));
+    const griglia = el('ul', { class: 'quindici-griglia', role: 'list' });
+    for (const c of CATEGORIE_SERVIZI) {
+      const n = dentro.filter((s) => s.c === c.id).length;
+      griglia.append(
+        el(
+          'li',
+          { class: 'quindici-casella', 'data-vuota': n ? null : 'si' },
+          tessera(c.id),
+          el('span', { class: 'quindici-casella-nome' }, c.breve),
+          el('strong', { class: 'quindici-casella-numero' }, String(n)),
+        ),
+      );
+    }
+    const lontani = el('ul', { class: 'quindici-lista', role: 'list' });
+    for (const r of riga.mancanze.filter((x) => Math.round(x.quota * 100) > 0)) {
+      const barra = el('span', { class: 'quindici-barra', 'aria-hidden': 'true' });
+      barra.style.setProperty('--quanto', percento(r.quota));
+      lontani.append(
+        el(
+          'li',
+          { class: 'quindici-voce' },
+          el('span', { class: 'quindici-voce-testi' }, el('span', { class: 'quindici-voce-nome' }, nomeDi(r.id)), barra),
+          el('span', { class: 'quindici-media' }, percento(r.quota)),
+        ),
+      );
+    }
     risultato.replaceChildren(
-      el('p', { class: 'quindici-azioni' }, indietro, daQui),
-      el('h3', { class: 'quindici-quartiere-nome' }, nome),
-      el('p', { class: 'quindici-conto' }, numero, el('span', {}, ' tipi di servizio su 10, in media, a 15 minuti a piedi')),
-      mancano.length
-        ? el('h3', { class: 'quindici-sottotitolo' }, 'Che cosa manca più spesso')
-        : el('p', { class: 'quindici-riepilogo' }, 'Da ogni punto del quartiere si raggiungono tutti e 10 i tipi di servizio.'),
-      ...(mancano.length ? [lista, el('p', { class: 'scheda-sotto' }, 'La percentuale è la parte del quartiere da cui quel servizio è oltre i 15 minuti a piedi.')] : []),
+      el(
+        'div',
+        { class: 'quindici-testa' },
+        indietro,
+        el('p', { class: 'quindici-occhiello' }, 'Quartiere'),
+        el('h3', { class: 'quindici-quartiere-nome' }, riga.nome),
+        dato(conVirgola(riga.media), `servizi su ${CATEGORIE_SERVIZI.length}, in media, a ${MINUTI} minuti a piedi`),
+      ),
+      el('p', { class: 'quindici-azioni' }, daQui),
+      el('h3', { class: 'quindici-sottotitolo' }, 'Dentro il quartiere'),
+      griglia,
+      ...(lontani.childElementCount
+        ? [
+            el('h3', { class: 'quindici-sottotitolo' }, `A più di ${MINUTI} minuti`),
+            el('p', { class: 'quindici-voce-sotto' }, 'La parte del quartiere da cui il servizio è troppo lontano.'),
+            lontani,
+          ]
+        : [el('p', { class: 'scheda-nota' }, `Da ogni zona del quartiere si raggiungono tutti i ${CATEGORIE_SERVIZI.length} tipi di servizio.`)]),
     );
+    risultato.closest('.finestra')?.scrollTo?.({ top: 0 });
   }
 
   function daDoveSei(): void {
@@ -406,7 +466,7 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
       posizione.clearWatch(guardia);
       clearTimeout(sveglia);
       fermaGps = null;
-      if (m) calcola(m, true);
+      if (m) calcola(m);
       else if (testo && vivo) stato.textContent = testo;
     };
     const guardia = posizione.watchPosition(
@@ -436,20 +496,14 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
           scegliQuartiere(g, true);
           return;
         }
-        if (g < 0 && scelto !== null) {
-          scelto = null;
-          aggiornaMappa();
-          vistaDInsieme();
-          disegnaInsieme();
+        if (g < 0) {
+          if (scelto !== null) vistaDInsieme(true);
           return;
         }
-        if (g < 0 && citta?.tabellone.blocchi) return;
         scegliVista('punto');
         risultato.replaceChildren();
-        calcola(m, true);
-        return;
       }
-      calcola(m, false);
+      calcola(m);
     },
     distruggi: () => {
       vivo = false;

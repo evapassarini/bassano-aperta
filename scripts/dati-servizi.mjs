@@ -52,6 +52,8 @@ const INTERROGAZIONI = {
   );out tags center qt;`,
 };
 
+const CENTRO_SANITARIO = /centro socio.?sanitario/i;
+
 /**
  * Le categorie di servizi, nell'ordine in cui compaiono nella scheda. `prendi` dice se un
  * elemento OSM ci rientra. Un elemento finisce nella prima categoria che lo prende.
@@ -59,10 +61,12 @@ const INTERROGAZIONI = {
 const CATEGORIE = [
   // Le erboristerie a volte sono segnate come farmacie: non lo sono.
   { id: 'farmacia', prendi: (t) => (t.amenity === 'pharmacy' || t.healthcare === 'pharmacy') && !/erboristeria/i.test(t.name ?? '') },
-  { id: 'ospedale', prendi: (t) => t.amenity === 'hospital' || t.healthcare === 'hospital' },
+  // I centri socio sanitari a volte sono segnati come ospedali: hanno ambulatori, non reparti.
+  { id: 'ospedale', prendi: (t) => (t.amenity === 'hospital' || t.healthcare === 'hospital') && !CENTRO_SANITARIO.test(t.name ?? '') },
   {
     id: 'medico',
-    prendi: (t) => ['doctors', 'clinic'].includes(t.amenity) || ['doctor', 'clinic', 'centre'].includes(t.healthcare),
+    prendi: (t) =>
+      ['doctors', 'clinic'].includes(t.amenity) || ['doctor', 'clinic', 'centre'].includes(t.healthcare) || CENTRO_SANITARIO.test(t.name ?? ''),
   },
   {
     id: 'infanzia',
