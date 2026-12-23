@@ -27,7 +27,7 @@ export const TESTI_QUINDICI = {
   imprecisa: 'La posizione non è abbastanza precisa. Tocca la mappa nel punto da cui vuoi partire.',
   fuori: 'Qui vicino non ci sono strade. Tocca un altro punto della città.',
   nota: 'I minuti sono calcolati lungo strade e sentieri, camminando a 4,8 km/h (3,6 km/h con il passo lento). Non contano le salite, le attese agli incroci e gli orari di apertura. Farmacie e scuole vengono dagli elenchi dei Ministeri, gli altri servizi da OpenStreetMap: qualcuno può mancare.',
-  citta: 'I quartieri più alti sulla mappa sono quelli con più servizi vicini. Tocca un quartiere per vedere quali.',
+  citta: 'I quartieri più alti sulla mappa sono quelli con più servizi vicini. Tocca un quartiere per vedere quali servizi ha.',
   senzaQuartieri: 'I quartieri non si sono caricati. Riprova più tardi.',
   calcolo: 'Calcolo i percorsi a piedi in tutta la città…',
   riservatezza: 'Il sito legge la tua posizione solo quando tocchi «Parti da dove sei». La posizione resta sul tuo dispositivo e non viene salvata.',
