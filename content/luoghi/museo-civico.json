@@ -19,7 +19,7 @@
     {
       "anno": "1828",
       "titolo": "Nasce il museo",
-      "testo": "Secondo il sito dei Musei Civici, il Museo Civico di Bassano nasce nel 1828. La voce di Wikipedia sul museo aggiunge che molti dei libri vengono dal lascito del naturalista Giambattista Brocchi.",
+      "testo": "Secondo il sito dei Musei Civici, il Museo Civico di Bassano nasce nel 1828. Secondo Wikipedia molti dei libri li lasciò in eredità il naturalista Giambattista Brocchi.",
       "fonte": {
         "titolo": "Musei Civici di Bassano del Grappa, pagina del Museo Civico",
         "url": "https://www.museibassano.it/it/pagina/museo-civico"
@@ -28,7 +28,7 @@
     {
       "anno": "1831",
       "titolo": "I quadri accanto al chiostro",
-      "testo": "I dipinti arrivati da chiese e conventi soppressi in età napoleonica vengono sistemati in alcune sale accanto al chiostro di San Francesco.",
+      "testo": "In età napoleonica chiese e conventi erano stati chiusi. I dipinti arrivati da lì vengono sistemati in alcune sale accanto al chiostro di San Francesco.",
       "fonte": {
         "titolo": "Wikipedia, voce «Museo civico di Bassano del Grappa»",
         "url": "https://it.wikipedia.org/wiki/Museo_civico_di_Bassano_del_Grappa"
@@ -38,7 +38,7 @@
     {
       "anno": "1840",
       "titolo": "La casa di San Francesco",
-      "testo": "La voce italiana di Wikipedia colloca in quest'anno il trasferimento del museo nell'ex convento di San Francesco, dove si trova ancora oggi. Da allora vi trovano posto anche le collezioni naturalistiche.",
+      "testo": "Secondo Wikipedia in quest'anno il museo si trasferisce nell'ex convento di San Francesco, dove si trova ancora oggi. Da allora ospita anche le collezioni di scienze naturali.",
       "fonte": {
         "titolo": "Wikipedia, voce «Museo civico di Bassano del Grappa»",
         "url": "https://it.wikipedia.org/wiki/Museo_civico_di_Bassano_del_Grappa"
@@ -76,7 +76,7 @@
     {
       "anno": "1978",
       "titolo": "La collezione Chini",
-      "testo": "Il professor Virgilio Chini dona al museo la sua collezione archeologica, con vasi in ceramica provenienti da siti italiani e greco-romani.",
+      "testo": "Il professor Virgilio Chini dona al museo la sua collezione archeologica: vasi in ceramica trovati in luoghi italiani e greco-romani.",
       "fonte": {
         "titolo": "Wikipedia in inglese, voce «Museo Civico di Bassano»",
         "url": "https://en.wikipedia.org/wiki/Museo_Civico_di_Bassano"

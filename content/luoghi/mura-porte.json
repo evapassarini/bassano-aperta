@@ -5,12 +5,12 @@
   "genere": "luogo",
   "lat": 45.764928,
   "lon": 11.736005,
-  "intro": "Bassano è cresciuta a cerchi: ogni volta che i borghi uscivano dalle mura, se ne costruivano di nuove. Di quelle cinte restano tratti di muro e due porte del Cinquecento, una affrescata e una con le colonne.",
+  "intro": "Bassano è cresciuta a cerchi: ogni volta che le case uscivano dalle mura, se ne costruivano di nuove. Di quelle cinte restano tratti di muro e due porte del Cinquecento, una affrescata e una con le colonne.",
   "tappe": [
     {
       "anno": "XIII secolo",
       "titolo": "Una cinta per i borghi",
-      "testo": "Una nuova cinta di mura protegge i borghi cresciuti fuori dal primo nucleo, quello attorno al castello.",
+      "testo": "Una nuova cinta di mura protegge i borghi cresciuti fuori dalla parte più antica, quella attorno al castello.",
       "fonte": {
         "titolo": "Wikipedia, voce «Bassano del Grappa»",
         "url": "https://it.wikipedia.org/wiki/Bassano_del_Grappa"
@@ -28,7 +28,7 @@
     {
       "anno": "1389",
       "titolo": "La cinta dei Visconti",
-      "testo": "Gian Galeazzo Visconti fa erigere una nuova cinta, che ingloba il Castello Inferiore. Il castello poi cade in rovina e al suo posto sorgono case.",
+      "testo": "Gian Galeazzo Visconti fa costruire una nuova cinta, che comprende anche il Castello Inferiore. Il castello poi cade in rovina e al suo posto sorgono case.",
       "fonte": {
         "titolo": "Wikipedia, voce «Bassano del Grappa»",
         "url": "https://it.wikipedia.org/wiki/Bassano_del_Grappa"
@@ -46,7 +46,7 @@
     {
       "anno": "1541",
       "titolo": "La porta del podestà Diedo",
-      "testo": "Il podestà Domenico Diedo fa aprire la porta che porta ancora il suo nome.",
+      "testo": "Il podestà Domenico Diedo fa aprire la porta che ancora oggi ha il suo nome: Porta Dieda.",
       "fonte": {
         "titolo": "Regione del Veneto, Veneto Around Me, scheda di Porta Dieda",
         "url": "https://venetoaroundme.regione.veneto.it/en/node/92967"
@@ -56,7 +56,7 @@
     {
       "anno": "1541",
       "titolo": "Un cavaliere sulla porta",
-      "testo": "Jacopo dal Ponte affresca su Porta Dieda Marco Curzio a cavallo che si getta nella voragine; più in alto, l'aquila imperiale e il leone di Venezia. Oggi ne restano poche tracce.",
+      "testo": "Jacopo dal Ponte dipinge su Porta Dieda un eroe dell'antica Roma, Marco Curzio, che si getta a cavallo in una voragine. Più in alto dipinge l'aquila imperiale e il leone di Venezia. Oggi ne restano poche tracce.",
       "fonte": {
         "titolo": "Regione del Veneto, Veneto Around Me, scheda di Porta Dieda",
         "url": "https://venetoaroundme.regione.veneto.it/en/node/92967"
@@ -66,7 +66,7 @@
     {
       "anno": "1561",
       "titolo": "Colonne e timpano",
-      "testo": "Il podestà veneto commissiona Porta delle Grazie a un architetto locale contemporaneo di Palladio: linee di gusto classico, con colonne, architrave, fregio e timpano. È la porta meglio conservata.",
+      "testo": "Il podestà veneto fa costruire Porta delle Grazie da un architetto del posto, che vive negli stessi anni di Palladio. Lo stile imita l'antico: colonne e, in cima, un timpano triangolare. È la porta meglio conservata.",
       "fonte": {
         "titolo": "Wikipedia, voce «Bassano del Grappa»",
         "url": "https://it.wikipedia.org/wiki/Bassano_del_Grappa"
@@ -76,7 +76,7 @@
     {
       "anno": "1886",
       "titolo": "Giù le mura, per la vista",
-      "testo": "Le mura medievali sul lato nord dell'attuale Viale dei Martiri vengono demolite, per aprire la vista sul paesaggio ai palazzi delle famiglie bassanesi.",
+      "testo": "Le mura medievali sul lato nord dell'attuale Viale dei Martiri vengono demolite: così dai palazzi delle famiglie bassanesi si vede il paesaggio.",
       "fonte": {
         "titolo": "Regione del Veneto, Veneto Around Me, scheda di Viale dei Martiri",
         "url": "https://venetoaroundme.regione.veneto.it/en/node/96247"

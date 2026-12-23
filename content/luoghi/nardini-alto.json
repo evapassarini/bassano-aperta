@@ -5,12 +5,12 @@
   "genere": "luogo",
   "lat": 45.7692,
   "lon": 11.7383,
-  "intro": "Se al ponte c'è il Nardini Basso, quassù c'era il Nardini Alto: il «Nardini di sopra», nato come spaccio della distilleria quando questa lasciò il ponte per lo spazio fuori dalle mura. Oggi nello stesso piazzale c'è Garage Nardini, osteria e cocktail bar.",
+  "intro": "Se al ponte c'è il Nardini Basso, quassù c'era il Nardini Alto: il «Nardini di sopra», nato come punto vendita della distilleria, quando questa si spostò dal ponte a fuori dalle mura. Oggi nello stesso piazzale c'è Garage Nardini, osteria e cocktail bar.",
   "tappe": [
     {
       "anno": "1929",
       "titolo": "La distilleria sale in piazzale",
-      "testo": "Dopo la Grande Guerra la domanda cresce e la famiglia Nardini sposta e amplia la distilleria appena fuori dalle mura della città vecchia. Difford's Guide la colloca in Piazzale Generale Giardino.",
+      "testo": "Dopo la Grande Guerra la domanda cresce e la famiglia Nardini sposta e amplia la distilleria appena fuori dalle mura della città vecchia. Secondo Difford's Guide è in Piazzale Generale Giardino.",
       "fonte": {
         "titolo": "Difford's Guide, storia della distilleria Nardini",
         "url": "https://www.diffordsguide.com/producers/642/nardini-distillery/history"
@@ -19,7 +19,7 @@
     {
       "anno": "1964",
       "titolo": "Resta il Nardini di sopra",
-      "testo": "Secondo Difford's Guide la distilleria si trasferisce nella sede attuale, alla periferia di Bassano. Nel piazzale rimane il «Nardini Alto», cioè il Nardini di sopra: grapperia e caffè, nato come spaccio della distilleria.",
+      "testo": "Secondo Difford's Guide la distilleria si trasferisce nella sede attuale, alla periferia di Bassano. Nel piazzale rimane il «Nardini Alto», cioè il Nardini di sopra: grapperia e caffè, nato come punto vendita della distilleria.",
       "fonte": {
         "titolo": "Difford's Guide, storia della distilleria Nardini",
         "url": "https://www.diffordsguide.com/producers/642/nardini-distillery/history"
@@ -28,7 +28,7 @@
     {
       "anno": "Un tempo",
       "titolo": "Due grapperie alla buona",
-      "testo": "Le grapperie Nardini in città erano due, il Nardini Basso e il Nardini Alto: «entrambe molto alla buona», le ricorda un blog di viaggi.",
+      "testo": "Le grapperie Nardini in città erano due, il Nardini Basso e il Nardini Alto: un blog di viaggi le ricorda come «entrambe molto alla buona».",
       "fonte": {
         "titolo": "Viaggia di più, «Bassano del Grappa: i migliori locali del centro storico» (aprile 2021)",
         "url": "https://viaggiadipiu.it/2021/04/22/bassano-del-grappa-i-migliori-locali-del-centro-storico/"
@@ -37,7 +37,7 @@
     {
       "anno": "2021",
       "titolo": "L'Alto cambia nome",
-      "testo": "Nell'aprile 2021 lo stesso blog racconta che il Nardini Alto è nel frattempo diventato Garage Nardini Osteria & Cocktail, un locale «chic e ricercato».",
+      "testo": "Nell'aprile 2021 lo stesso blog racconta che il Nardini Alto è diventato Garage Nardini Osteria & Cocktail, un locale «chic e ricercato».",
       "fonte": {
         "titolo": "Viaggia di più, «Bassano del Grappa: i migliori locali del centro storico» (aprile 2021)",
         "url": "https://viaggiadipiu.it/2021/04/22/bassano-del-grappa-i-migliori-locali-del-centro-storico/"
@@ -46,7 +46,7 @@
     {
       "anno": "2025",
       "titolo": "Un gin chiamato Garage",
-      "testo": "Nel giugno 2025 Nardini entra nel mondo del gin con «Garage Gin», un London Dry nato da Garage Nardini, descritto come il laboratorio sperimentale della distilleria. Sull'etichetta c'è la mappa di Bassano.",
+      "testo": "Nel giugno 2025 Nardini entra nel mondo del gin con «Garage Gin», un gin secco, di tipo London Dry. Nasce da Garage Nardini, che l'azienda usa per provare cose nuove. Sull'etichetta c'è la mappa di Bassano.",
       "fonte": {
         "titolo": "Beverfood, articolo su Garage Gin della Distilleria Nardini",
         "url": "https://www.beverfood.com/garage-gin-distilleria-nardini-storia-autentica/"
@@ -55,7 +55,7 @@
     {
       "anno": "2026",
       "titolo": "Un omaggio al piazzale",
-      "testo": "Milano Finanza scrive che il nome del gin rende omaggio all'osteria e cocktail bar aperti dal marchio in piazzale Generale Giardino.",
+      "testo": "Milano Finanza scrive che il nome del gin è un omaggio all'osteria con cocktail bar che Nardini ha aperto in piazzale Generale Giardino.",
       "fonte": {
         "titolo": "Milano Finanza, articolo sulla Distilleria Nardini (giugno 2026)",
         "url": "https://www.milanofinanza.it/news/la-piu-antica-distilleria-italiana-e-anche-agile-e-versatile-cosi-dopo-acqua-di-cedro-e-garage-gin-grappa-202606151507234589"

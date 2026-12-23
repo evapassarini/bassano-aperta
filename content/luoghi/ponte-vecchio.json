@@ -10,7 +10,7 @@
     {
       "anno": "1209",
       "titolo": "La prima traccia scritta",
-      "testo": "Il ponte compare per la prima volta nelle pagine del cronista Gerardo Maurisio. Nel 1259 gli statuti di Bassano parlano della sua manutenzione e dei furti di legname: era già di legno e apparteneva alla città, che pagava le riparazioni e riscuoteva il pedaggio.",
+      "testo": "Il primo a parlare del ponte è il cronista Gerardo Maurisio. Nel 1259 gli statuti di Bassano parlano della sua manutenzione e dei furti di legname: era già di legno e apparteneva alla città, che pagava le riparazioni e riscuoteva il pedaggio.",
       "fonte": {
         "titolo": "Wikipedia, voce «Ponte Vecchio (Bassano del Grappa)»",
         "url": "https://it.wikipedia.org/wiki/Ponte_Vecchio_(Bassano_del_Grappa)"
@@ -28,7 +28,7 @@
     {
       "anno": "1567-1569",
       "titolo": "Palladio e il no alla pietra",
-      "testo": "Nell'ottobre 1567 una piena della Brenta porta via il ponte. Palladio propone tre arcate in pietra, come i ponti romani, ma il Consiglio cittadino boccia l'idea e gli chiede di restare fedele alla struttura di sempre. Nell'estate del 1569 arriva il progetto definitivo: un ponte di legno con colonne tuscaniche a reggere il tetto, che l'anno dopo Palladio pubblica nei Quattro libri dell'architettura.",
+      "testo": "Nell'ottobre 1567 una piena della Brenta porta via il ponte. Palladio propone tre arcate in pietra, come i ponti romani, ma il Consiglio cittadino boccia l'idea e gli chiede di restare fedele alla struttura di sempre. Nell'estate del 1569 arriva il progetto definitivo: un ponte di legno con semplici colonne a reggere il tetto, che l'anno dopo Palladio pubblica nei Quattro libri dell'architettura.",
       "fonte": {
         "titolo": "Palladio Museum (CISA), scheda del ponte di Bassano",
         "url": "https://mediateca.palladiomuseum.org/palladio/opera.php?id=29"
@@ -57,7 +57,7 @@
     {
       "anno": "Prima guerra mondiale",
       "titolo": "Un canto con bandiera nera",
-      "testo": "Tra gli Alpini si canta «Sul ponte di Bassano, bandiera nera». Nel 1940-41 testo e melodia saranno ripresi per «Sul ponte di Perati», il canto della brigata Julia. Le fonti non indicano l'autore.",
+      "testo": "Tra gli Alpini si canta «Sul ponte di Bassano, bandiera nera». Nel 1940-41 parole e melodia saranno riprese in «Sul ponte di Perati», il canto della Julia. Non sappiamo chi sia l'autore.",
       "fonte": {
         "titolo": "Wikipedia, voce «Sul ponte di Perati»",
         "url": "https://it.wikipedia.org/wiki/Sul_ponte_di_Perati"
@@ -84,7 +84,7 @@
     {
       "anno": "1966-2019",
       "titolo": "La piena e la legge",
-      "testo": "Il 4 novembre 1966 una piena eccezionale danneggia gravemente il ponte, che viene poi restaurato nelle strutture; altri interventi straordinari seguono nel 1990-1993 e nel 2003-2006. Con la legge n. 65 del 5 luglio 2019 il Ponte Vecchio diventa monumento nazionale.",
+      "testo": "Il 4 novembre 1966 una piena eccezionale danneggia gravemente il ponte, che viene poi restaurato. Altri grandi lavori seguono nel 1990-1993 e nel 2003-2006. Con la legge n. 65 del 5 luglio 2019 il Ponte Vecchio diventa monumento nazionale.",
       "fonte": {
         "titolo": "Wikipedia, voce «Ponte Vecchio (Bassano del Grappa)»",
         "url": "https://it.wikipedia.org/wiki/Ponte_Vecchio_(Bassano_del_Grappa)"
@@ -93,7 +93,7 @@
     {
       "anno": "2015-2021",
       "titolo": "Il grande restauro",
-      "testo": "A fine 2015 parte il cantiere: il ponte viene sollevato di circa 45 centimetri nel punto in cui aveva ceduto, e le fondazioni in legno, ormai degradate, sono sostituite con travi reticolari e pilastri in acciaio. La ditta Inco di Pergine Valsugana lo riconsegna alla città il 14 maggio 2021; l'inaugurazione ufficiale è il 3 ottobre 2021.",
+      "testo": "A fine 2015 parte il cantiere: il ponte viene sollevato di circa 45 centimetri nel punto in cui aveva ceduto, e le fondazioni in legno, ormai degradate, sono sostituite con travi e pilastri in acciaio. La ditta Inco di Pergine Valsugana lo riconsegna alla città il 14 maggio 2021; l'inaugurazione ufficiale è il 3 ottobre 2021.",
       "fonte": {
         "titolo": "il Dolomiti, «Dopo sei anni il Ponte degli Alpini di Bassano del Grappa è rinato» (2021)",
         "url": "https://www.ildolomiti.it/societa/2021/dopo-sei-anni-il-ponte-degli-alpini-di-bassano-del-grappa-e-rinato-grazie-anche-a-una-ditta-trentina"
@@ -157,7 +157,7 @@
   "live": [
     {
       "tipo": "brenta",
-      "nota": "Il livello della Brenta è misurato dall'idrometro ARPAV «Brenta a Barzizza», circa 1 km a monte del ponte: non è il livello sotto il ponte. I dati non sono validati. Sul Ponte Vecchio non esiste una webcam funzionante: per questo qui non trovi immagini in diretta."
+      "nota": "Il livello della Brenta è misurato dall'idrometro ARPAV «Brenta a Barzizza», circa 1 km a monte del ponte: non è il livello sotto il ponte. I dati sono in tempo reale e non ancora controllati da ARPAV. Sul Ponte Vecchio non esiste una webcam funzionante: per questo qui non trovi immagini in diretta."
     }
   ],
   "curiosita": [

@@ -4277,8 +4277,8 @@ const [da, al] = gronda(c);
       // Un nome sullo schermo resta tutto sullo schermo, anche se la tela è più larga.
       const fuori = (s.vista.larghezza - (s.vista.schermo ?? s.vista).larghezza) / 2;
       const lontano = x + larghezza / 2 < fuori || x - larghezza / 2 > s.vista.larghezza - fuori;
-      const margine = lontano ? 0 : fuori;
-      const cx = Math.min(s.vista.larghezza - margine - larghezza / 2 - 6, Math.max(margine + larghezza / 2 + 6, x));
+      // Quello di un luogo fuori dallo schermo sta al suo posto: entrerà trascinando la mappa.
+      const cx = lontano ? x : Math.min(s.vista.larghezza - fuori - larghezza / 2 - 6, Math.max(fuori + larghezza / 2 + 6, x));
       const r: Rettangolo = {
         minX: cx - larghezza / 2 - 4,
         maxX: cx + larghezza / 2 + 4,
