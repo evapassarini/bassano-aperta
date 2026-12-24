@@ -69,12 +69,13 @@ export class Plastico {
   }
 
   /** Da chiamare a ogni fotogramma prima di disegnare: rifà quello che è cambiato. */
-  prepara(ctx: CanvasRenderingContext2D, c: TasselliCitta, P: Palette): void {
+  *prepara(ctx: CanvasRenderingContext2D, c: TasselliCitta, P: Palette): Generator<void, void> {
     const chiave = `${c.esagoni.length}:${c.esagoni[0]?.x}`;
     if (chiave !== this.perCitta) {
+      yield* this.distribuisci(c);
       this.perCitta = chiave;
-      this.distribuisci(c);
       this.terreno = null;
+      yield;
     }
     if (this.terreno?.P !== P) {
       this.terreno = this.disegnaTerreno(c, P);
@@ -88,9 +89,10 @@ export class Plastico {
   }
 
   /** Ogni edificio e ogni albero nel suo esagono; poi, per il plastico, uno ogni tanto. */
-  private distribuisci(c: TasselliCitta): void {
-    this.pezzi.clear();
-    this.edifici.clear();
+  private *distribuisci(c: TasselliCitta): Generator<void, void> {
+    const pezzi = new Map<string, Pezzo[]>();
+    const edifici = new Map<number, EdificioPronto[]>();
+    let giri = 0;
     const { esagoni, lato } = c;
     // Gli esagoni in caselle larghe un lato: per ogni casa se ne guardano pochi, non tutti.
     const caselle = new Map<string, number[]>();
@@ -121,13 +123,14 @@ export class Plastico {
     const simboli = this.scena.landmark.filter((l) => l.dati.id in SIMBOLI);
     const candidati: (Pezzo & { i: number; peso: number })[] = [];
     for (const e of this.scena.edifici) {
+      if (++giri % 400 === 0) yield;
       const { x, y } = isoInMetri(e.cx, e.cy);
       const { i, d } = vicino(x, y);
       if (i < 0) continue;
       const g = esagoni[i].gruppo;
-      const elenco = this.edifici.get(g);
+      const elenco = edifici.get(g);
       if (elenco) elenco.push(e);
-      else this.edifici.set(g, [e]);
+      else edifici.set(g, [e]);
       // Vicino al bordo l'esagono davanti lo coprirebbe.
       if (d > lato * 0.76 || e.area < 45) continue;
       const altezza = e.alt / ISO_Z + e.colmo / ISO_Z;
@@ -147,13 +150,18 @@ export class Plastico {
       messi[i].every((q) => (soloPrimi && q.rango === 1) || Math.hypot(q.x - p.x, q.y - p.y) > spazio * 0.45 + (p.lato + q.lato) * 0.62) &&
       simboli.every((l) => Math.hypot(l.x - p.x, l.y - p.y) > SIMBOLI[l.dati.id] * 0.36);
     for (const p of candidati) {
+      if (++giri % 400 === 0) yield;
       if (!libero(p, p.i, SPAZIO_LONTANO, false)) continue;
       p.rango = 0;
       messi[p.i].push(p);
     }
-    for (const p of candidati) if (p.rango === 1 && libero(p, p.i, SPAZIO, false)) messi[p.i].push(p);
+    for (const p of candidati) {
+      if (++giri % 400 === 0) yield;
+      if (p.rango === 1 && libero(p, p.i, SPAZIO, false)) messi[p.i].push(p);
+    }
     const alberi = this.scena.alberi;
     for (let k = 0; k + 1 < alberi.length; k += 2) {
+      if (++giri % 400 === 0) yield;
       const { x, y } = isoInMetri(alberi[k], alberi[k + 1]);
       const { i, d } = vicino(x, y);
       if (i < 0 || d > lato * 0.8) continue;
@@ -162,8 +170,11 @@ export class Plastico {
     }
     messi.forEach((m, i) => {
       m.sort((a, b) => b.x + b.y - (a.x + a.y));
-      this.pezzi.set(`${esagoni[i].x},${esagoni[i].y}`, m);
+      pezzi.set(`${esagoni[i].x},${esagoni[i].y}`, m);
     });
+    // Solo alla fine: chi disegna nel frattempo non trova mai un lavoro a metà.
+    this.pezzi = pezzi;
+    this.edifici = edifici;
   }
 
   /** Il terreno visto dall'alto: verde, strade, ferrovia e la Brenta, su fondo trasparente. */

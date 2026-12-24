@@ -28,10 +28,11 @@ import { NOME_GIRO, TAPPE_GIRO, sottoGiro, tappaDopo, tappaPrima, tappaValida, t
 import { creaFineGiro, creaInizioGiro, creaTappaGiro } from './giroSchede';
 import { NOME_GIOCO, creaSchedaGioco, creaTimbro, creaVicino } from './gioco';
 import type { MemoriaGioco, PosizioneGioco } from './gioco';
-import { NOME_QUINDICI, SOTTO_QUINDICI, creaSchedaQuindici } from './quindici';
+import { NOME_QUINDICI, SOTTO_QUINDICI, creaSchedaQuindici, scaldaQuindici as scalda } from './quindici';
 import type { OpzioniQuindici, SchedaQuindici } from './quindici';
 import { NOME_PERCORSI, SOTTO_PERCORSI, creaSchedaPercorsi } from './percorsi';
 import type { OpzioniPercorsi, SchedaPercorsi } from './percorsi';
+import type { Citta } from '../quindici/rete';
 import type { DatiGioco } from '../gioco/regole';
 import { creaSelettoreLuce } from './luce';
 import { creaMeteoBreve, creaSchedaMeteo } from './meteoBreve';
@@ -76,7 +77,7 @@ export interface OpzioniUI {
    */
   gioco?: { dati: DatiGioco; memoria?: MemoriaGioco | null; posizione?: PosizioneGioco | null };
   /** «A 15 minuti a piedi». Senza, la voce non c'è. `alVaiA` lo aggiunge l'interfaccia. */
-  quindici?: Omit<OpzioniQuindici, 'alInquadra' | 'alMostra' | 'strada'> & { alMostra?: (m: Metri, libera?: AreaLibera) => void; alInquadra: (punti: Metri[], libera?: AreaLibera, zoomMassimo?: number, alto?: number) => void };
+  quindici?: Omit<OpzioniQuindici, 'alInquadra' | 'alMostra' | 'strada'> & { alMostra?: (m: Metri, libera?: AreaLibera) => void; alPronta?: (citta: Citta) => void; alInquadra: (punti: Metri[], libera?: AreaLibera, zoomMassimo?: number, alto?: number) => void };
   /** «Percorsi a piedi e in bici». Senza, la voce non c'è. */
   percorsi?: Pick<OpzioniPercorsi, 'carica' | 'alMostra'> & { alInquadra: (punti: Metri[], libera?: AreaLibera) => void };
 }
@@ -93,6 +94,8 @@ export interface UI {
   apriGioco(): void;
   /** Apre «A 15 minuti a piedi». */
   apriQuindici(citta?: boolean): void;
+  /** Prepara in anticipo «Bassano in 15 minuti», così si apre senza attese. */
+  scaldaQuindici(): void;
   /** Apre «Percorsi a piedi e in bici». */
   apriPercorsi(): void;
   /** Con la scheda «A 15 minuti a piedi» aperta, un tocco sulla mappa sceglie la partenza: true se l'ha preso. */
@@ -362,6 +365,11 @@ export function creaUI(opzioni: OpzioniUI): UI {
       )
     : null;
   bottoneQuindici?.addEventListener('click', () => apriQuindici(true));
+  // Il cursore arriva sul bottone qualche decimo di secondo prima del clic: si comincia da lì.
+  const scaldaQuindici = (): void => {
+    if (opzioni.quindici) void scalda(opzioni.quindici);
+  };
+  for (const quando of ['pointerenter', 'focus']) bottoneQuindici?.addEventListener(quando, scaldaQuindici, { once: true });
   const elenco = el(
     'nav',
     { class: 'elenco', id: idElenco, 'aria-label': 'Luoghi e temi', hidden: true },
@@ -1023,5 +1031,5 @@ export function creaUI(opzioni: OpzioniUI): UI {
     return true;
   };
 
-  return { apriStoria, apriPunto, apriGiro, apriGioco, apriQuindici, apriPercorsi, toccoQuindici, chiudi, distruggi };
+  return { scaldaQuindici, apriStoria, apriPunto, apriGiro, apriGioco, apriQuindici, apriPercorsi, toccoQuindici, chiudi, distruggi };
 }

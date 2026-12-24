@@ -5,6 +5,7 @@
 //   disegnata sopra e i suoi servizi;
 // - da un punto: l'area che si raggiunge si riempie, le strade crescono e i servizi compaiono.
 import type { Metri } from '../types';
+import { subito } from '../passi';
 import { ICONE_SERVIZI } from '../quindici/icone';
 import type { IdServizio } from '../quindici/rete';
 import type { AreaQuindici, StatoDisegno, TasselliCitta } from './disegno';
@@ -86,6 +87,8 @@ export class DisegnoQuindici {
   private tela: HTMLCanvasElement | null = null;
   private citta = false;
   private inizioCitta = 0;
+  private inizioNomi = 0;
+  private lavora = false;
   private partenza: Metri | null = null;
   private inizioStrade = 0;
   private anima = false;
@@ -150,10 +153,20 @@ export class DisegnoQuindici {
 
   /** Per la foto: velo, blocchi con la città sopra, area e strade, già al loro posto finale. */
   sotto(ctx: CanvasRenderingContext2D, s: StatoDisegno, notte: boolean, P: Palette): void {
+    subito(this.sottoAPassi(ctx, s, notte, P));
+  }
+
+  /** Prepara in anticipo il plastico della città, senza disegnare nulla. */
+  scalda(ctx: CanvasRenderingContext2D, c: TasselliCitta, P: Palette): Generator<void, void> {
+    return this.plastico.prepara(ctx, c, P);
+  }
+
+  /** Come `sotto`, un pezzo per volta: intanto sullo schermo i blocchi possono già salire. */
+  *sottoAPassi(ctx: CanvasRenderingContext2D, s: StatoDisegno, notte: boolean, P: Palette): Generator<void, void> {
     const q = s.quindici ?? null;
     const c = q?.citta ?? null;
     if (!c && !q?.fasce.length) return;
-    if (c && !this.citta) this.inizioCitta = performance.now();
+    if (c && !this.citta) this.inizioCitta = this.inizioNomi = performance.now();
     this.citta = !!c;
     this.notte = notte;
     const nuova = q?.partenza ?? null;
@@ -163,13 +176,14 @@ export class DisegnoQuindici {
     this.prismi = [];
     for (const a of this.alzati.values()) a.pezzo = null;
     this.ripresa = { camera: s.camera, vista: s.vista, tela: ctx.canvas };
-    if (c) this.blocchi(ctx, s, c, notte, P, false);
+    if (c) yield* this.blocchi(ctx, s, c, notte, P, false);
     else if (q) this.area(ctx, s, q, notte);
   }
 
   /** «15 minuti» si è chiuso: la prossima volta si ricomincia dall'ingresso. */
   spegni(): void {
     this.citta = false;
+    this.lavora = false;
     this.vero = false;
     this.partenza = null;
     this.ripresa = null;
@@ -182,8 +196,17 @@ export class DisegnoQuindici {
   /** Le animazioni partono adesso: si chiama quando la foto è pronta, che può volerci un poco. */
   via(citta: boolean, strade: boolean): void {
     this.conBlocchi = citta;
-    if (citta) this.inizioCitta = performance.now();
+    if (citta) {
+      this.citta = true;
+      this.inizioCitta = this.inizioNomi = performance.now();
+    }
     if (strade) this.inizioStrade = performance.now();
+  }
+
+  /** La foto dei quartieri è in lavorazione (true) o finita (false): i nomi l'aspettano. */
+  inLavoro(si: boolean): void {
+    this.lavora = si;
+    if (!si) this.inizioNomi = Math.max(this.inizioCitta, performance.now() - DURATA_ENTRATA + 250);
   }
 
   /** true finché i blocchi stanno salendo. */
@@ -196,7 +219,7 @@ export class DisegnoQuindici {
     if (!c) return;
     const prismi = this.prismi;
     this.anima = true;
-    this.blocchi(ctx, s, c, notte, P, true);
+    subito(this.blocchi(ctx, s, c, notte, P, true));
     this.prismi = prismi;
   }
 
@@ -344,10 +367,10 @@ export class DisegnoQuindici {
 
   // --- tutta la città ------------------------------------------------------------
 
-  private blocchi(ctx: CanvasRenderingContext2D, s: StatoDisegno, c: TasselliCitta, notte: boolean, P: Palette, leggero: boolean): void {
+  private *blocchi(ctx: CanvasRenderingContext2D, s: StatoDisegno, c: TasselliCitta, notte: boolean, P: Palette, leggero: boolean): Generator<void, void> {
     if (c.esagoni.length === 0) return;
     const piatta = inPianta();
-    if (!piatta) this.plastico.prepara(ctx, c, P);
+    if (!piatta && !leggero) yield* this.plastico.prepara(ctx, c, P);
     const scelto = c.scelto ?? null;
     if (!leggero) this.vero = scelto === null && this.veroA(s.camera.zoom);
     const vero = this.vero;
@@ -423,7 +446,9 @@ export class DisegnoQuindici {
     }
 
     // 3. I blocchi, dal fondo verso chi guarda: fianchi pieni e piano pieno.
+    let fatti = 0;
     for (const p of prismi) {
+      if (!leggero && ++fatti % 6 === 0) yield;
       if (p.pe <= 0.01) continue;
       const { e, sopra, sotto } = p;
       const velo = veloDi(p.g);
@@ -535,7 +560,11 @@ export class DisegnoQuindici {
 
   /** I cartellini bianchi: il nome e, in grassetto, la media. Se si toccano, uno si sposta. */
   private nomi(ctx: CanvasRenderingContext2D, s: StatoDisegno, c: TasselliCitta): void {
-    const passato = performance.now() - this.inizioCitta;
+    if (this.lavora) {
+      this.inMoto = true;
+      return;
+    }
+    const passato = performance.now() - this.inizioNomi;
     const comparsa = this.anima ? Math.min(1, Math.max(0, (passato - DURATA_ENTRATA + 250) / 250)) : 1;
     if (this.anima && comparsa < 1) this.inMoto = true;
     if (comparsa <= 0) return;

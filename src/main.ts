@@ -193,6 +193,7 @@ async function avvia(): Promise<void> {
         posizione: navigator.geolocation ?? null,
         inMetri: (lon, lat) => lonLatInMetri({ lon, lat }),
         alCambio: (area) => mappa.mostraQuindici(area),
+        alPronta: (citta) => mappa.scaldaQuindici(citta),
         alInquadra: (punti, libera, zoomMassimo, alto) => mappa.inquadra(punti, libera, zoomMassimo, alto),
         alServizi: (indici) => mappa.segnaServizi(indici),
         alMostra: (m, libera) => mappa.tieniInVista(m, libera),
@@ -233,6 +234,16 @@ async function avvia(): Promise<void> {
         timerEvidenza = window.setTimeout(spegniEvidenza, DURATA_EVIDENZA_MS);
       },
     });
+
+    // Su computer, quando la pagina non ha altro da fare, si prepara «Bassano in 15 minuti». Su
+    // telefono e con il risparmio dati no: sono 130 kB che forse non servono.
+    const risparmio = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (window.matchMedia?.('(hover: hover) and (min-width: 720px)').matches && !risparmio) {
+      window.setTimeout(() => {
+        if (window.requestIdleCallback) window.requestIdleCallback(() => ui.scaldaQuindici(), { timeout: 4000 });
+        else ui.scaldaQuindici();
+      }, 2500);
+    }
 
     const accendiEvidenza = (id: unknown): void => {
       window.clearTimeout(timerEvidenza);

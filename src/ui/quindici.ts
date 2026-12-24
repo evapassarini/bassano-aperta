@@ -6,12 +6,13 @@ import type { Metri } from '../types';
 import type { AreaQuindici } from '../map/disegno';
 import {
   CATEGORIE_SERVIZI, DISTANZA_MASSIMA_DALLA_RETE, FASCE, GRUPPI_SERVIZI, LATO_ESAGONO, MANCANZE_IN_APERTURA, MINUTI, MINUTI_MASSIMI, PASSO,
-  blocchiQuartieri, cammina, classificaQuartieri, coloreQuartiere, coloreServizio, conVirgola, datoCitta, esagoni, nodoVicino, minutiPer, piuVicini,
+  blocchiQuartieri, cammina, classificaQuartieri, coloreQuartiere, coloreServizio, conVirgola, datoCitta, esagoniAPassi, nodoVicino, minutiPer, piuVicini,
   preparaRete, quartiereVicino, raggiunti, riepilogo, serviziEntro, serviziNelQuartiere, trattiEntro,
   type Citta, type DatiQuartieri, type DatiServizi, type Esagono, type IdServizio, type Passo, type Rete, type RigaQuartiere,
 } from '../quindici/rete';
 import { GESTORI, lineeDelPosto, nomePulito, raggruppaServizi, type DatiDettagli, type Gestore, type PostoServizio } from '../quindici/dettagli';
 import { ICONE_SERVIZI } from '../quindici/icone';
+import { aPassi } from '../passi';
 import { el, icona, idUnico, linkEsterno, svg } from './dom';
 import type { PosizioneGioco } from './gioco';
 
@@ -103,7 +104,49 @@ const POSTI_IN_ELENCO = 3;
 let datiInMemoria: { dati: DatiServizi; rete: Rete } | null = null;
 let dettagliInMemoria: Promise<DatiDettagli | null> | null = null;
 let quartieriInMemoria: Promise<DatiQuartieri | null> | null = null;
+let datiInArrivo: Promise<{ dati: DatiServizi; rete: Rete }> | null = null;
 const esagoniInMemoria = new Map<Passo, Esagono[]>();
+const esagoniInArrivo = new Map<Passo, Promise<Esagono[]>>();
+
+/** Le strade e i servizi: si scaricano una volta sola; se non riesce, la prossima volta si riprova. */
+function caricaDati(carica: OpzioniQuindici['carica']): Promise<{ dati: DatiServizi; rete: Rete }> {
+  datiInArrivo ??= carica().then(
+    (dati) => (datiInMemoria = { dati, rete: preparaRete(dati) }),
+    (errore: unknown) => {
+      datiInArrivo = null;
+      throw errore;
+    },
+  );
+  return datiInArrivo;
+}
+
+/** I 15 minuti da ogni esagono, contati un poco per volta: la pagina non si ferma. */
+function contaCitta(pronto: { dati: DatiServizi; rete: Rete }, quartieri: DatiQuartieri, passo: Passo): Promise<Esagono[]> {
+  let conto = esagoniInArrivo.get(passo);
+  if (!conto) {
+    conto = aPassi(esagoniAPassi(pronto.dati, pronto.rete, passo, quartieri)).then((tutti) => {
+      esagoniInMemoria.set(passo, tutti);
+      return tutti;
+    });
+    esagoniInArrivo.set(passo, conto);
+  }
+  return conto;
+}
+
+/** Prepara «Tutta la città» prima che la si apra: dati, conti e, con `alPronta`, il disegno. */
+export async function scaldaQuindici(o: Pick<OpzioniQuindici, 'carica' | 'caricaQuartieri'> & { alPronta?: (citta: Citta) => void }): Promise<void> {
+  try {
+    quartieriInMemoria ??= (o.caricaQuartieri?.() ?? Promise.resolve(null)).catch(() => null);
+    const [pronto, quartieri] = await Promise.all([caricaDati(o.carica), quartieriInMemoria]);
+    if (!quartieri) {
+      quartieriInMemoria = null;
+      return;
+    }
+    o.alPronta?.(blocchiQuartieri(await contaCitta(pronto, quartieri, 'normale'), quartieri));
+  } catch {
+    // Pazienza: si riproverà all'apertura.
+  }
+}
 
 export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
   const idTitolo = idUnico('quindici');
@@ -184,12 +227,10 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
   const pronti: Promise<{ dati: DatiServizi; rete: Rete } | null> = datiInMemoria
     ? Promise.resolve(datiInMemoria)
     : (stato.textContent = TESTI_QUINDICI.carico,
-      opzioni
-        .carica()
-        .then((dati) => {
-          datiInMemoria = { dati, rete: preparaRete(dati) };
-          if (vivo && !partenza) stato.textContent = '';
-          return datiInMemoria;
+      caricaDati(opzioni.carica)
+        .then((pronto) => {
+          if (vivo && !partenza && vista === 'punto') stato.textContent = '';
+          return pronto;
         })
         .catch(() => {
           if (vivo) stato.textContent = TESTI_QUINDICI.errore;
@@ -477,7 +518,7 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
   }
 
   function mostraCitta(vola: boolean): void {
-    stato.textContent = TESTI_QUINDICI.calcolo;
+    if (!esagoniInMemoria.has(passo)) stato.textContent = TESTI_QUINDICI.calcolo;
     quartieriInMemoria ??= (opzioni.caricaQuartieri?.() ?? Promise.resolve(null)).catch(() => null);
     void Promise.all([pronti, quartieriInMemoria]).then(([pronto, quartieri]) => {
       if (!pronto || !vivo || vista !== 'citta') return;
@@ -487,19 +528,14 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
         stato.textContent = TESTI_QUINDICI.senzaQuartieri;
         return;
       }
-      // Lascia al browser il tempo di mostrare «Calcolo…» prima del conto.
-      setTimeout(() => {
-        if (!vivo || vista !== 'citta') return;
-        let tutti = esagoniInMemoria.get(passo);
-        if (!tutti) {
-          tutti = esagoni(pronto.dati, pronto.rete, passo, quartieri);
-          esagoniInMemoria.set(passo, tutti);
-        }
+      const conPasso = passo;
+      void contaCitta(pronto, quartieri, conPasso).then((tutti) => {
+        if (!vivo || vista !== 'citta' || passo !== conPasso) return;
         citta = { tutti, righe: classificaQuartieri(tutti, quartieri), dati: pronto.dati, blocchi: blocchiQuartieri(tutti, quartieri) };
         stato.textContent = '';
         if (scelto !== null) scegliQuartiere(scelto, vola);
         else vistaDInsieme(vola);
-      }, 30);
+      });
     });
   }
 

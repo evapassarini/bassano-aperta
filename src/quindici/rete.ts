@@ -2,6 +2,7 @@
 // (strade e sentieri di OpenStreetMap, preparati da scripts/dati-servizi.mjs) e si trova, per
 // ogni tipo di servizio, il più vicino e quanti minuti servono. Solo funzioni pure: la pagina
 // sta in src/ui/quindici.ts, il disegno sulla mappa in src/map/quartieri.ts.
+import { subito } from '../passi';
 import type { Metri } from '../types';
 
 
@@ -338,13 +339,18 @@ export function quartiereVicino(q: DatiQuartieri | null, x: number, y: number, m
  * strade e si contano i tipi di servizio raggiunti. Si tengono solo gli esagoni con una strada a
  * meno di `lato` metri dal centro: campi e boschi restano vuoti.
  */
-export function esagoni(
+export function esagoni(...cosa: Parameters<typeof esagoniAPassi>): Esagono[] {
+  return subito(esagoniAPassi(...cosa));
+}
+
+/** Lo stesso conto, che si può fare un esagono per volta. */
+export function* esagoniAPassi(
   dati: DatiServizi,
   rete: Rete,
   passo: Passo = 'normale',
   quartieri: DatiQuartieri | null = null,
   lato = LATO_ESAGONO,
-): Esagono[] {
+): Generator<void, Esagono[]> {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -366,6 +372,7 @@ export function esagoni(
     // Le colonne dispari scendono di mezzo esagono: così si incastrano.
     const scarto = colonna % 2 ? passoY / 2 : 0;
     for (let y = minY + scarto; y <= maxY; y += passoY) {
+      yield;
       const inizio = nodoVicino(rete, x, y);
       if (inizio.nodo < 0 || inizio.metri > lato) continue;
       const distanze = cammina(rete, inizio, limite);

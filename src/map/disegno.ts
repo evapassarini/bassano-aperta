@@ -1257,6 +1257,32 @@ export class Disegnatore {
     this.nomi(ctx, s, q);
   }
 
+  /** La mappa senza nomi né segnaposto: fa da sfondo mentre si vola via dai quartieri. */
+  disegnaSenzaNomi(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    this.azzeraMovimento();
+    this.terraECase(ctx, ctx, s, false);
+    this.velature(ctx, s, this.quadro(s), true);
+  }
+
+  /** «Tutta la città» un pezzo per volta, per la foto che si prepara mentre i blocchi salgono. */
+  *disegnaAPassi(ctx: CanvasRenderingContext2D, s: StatoDisegno): Generator<void, void> {
+    yield* this.sagomeLontane(this.quadro(s).visibile, [livelloDettaglio(s.camera.zoom, s.vista)]);
+    this.azzeraMovimento();
+    this.terraECase(ctx, ctx, s, false);
+    yield;
+    const q = this.quadro(s);
+    this.velature(ctx, s, q, true);
+    yield;
+    q.pixel(ctx);
+    yield* this.quindici.sottoAPassi(ctx, s, this.luceAttiva === 'notte', this.P);
+  }
+
+  /** Prepara in anticipo la vista dei quartieri. */
+  *scaldaQuindici(ctx: CanvasRenderingContext2D, c: TasselliCitta): Generator<void, void> {
+    yield* this.sagomeLontane({ minX: -Infinity, minY: -Infinity, maxX: Infinity, maxY: Infinity }, ['tetti', 'piatto']);
+    yield* this.quindici.scalda(ctx, c, this.P);
+  }
+
   // --- a strati ------------------------------------------------------------------
   //
   // La città ferma si dipinge una volta su tre tele: la terra con l'acqua, ciò che sta sopra
@@ -2196,56 +2222,84 @@ export class Disegnatore {
 
   // --- edifici da lontano ------------------------------------------------------------
 
+  /** Le sagome di una tessera vista da molto lontano: si preparano una volta sola. */
+  private pezzoPiatto(t: number): Path2D {
+    const tessera = this.tessereEdifici[t];
+    const edifici = this.scena.edifici;
+    let pezzo = this.pezziPiatti[t];
+    if (!pezzo) {
+      pezzo = new Path2D();
+      // Qui le impronte sono a terra e le illustrazioni vengono disegnate sopra:
+      // non serve togliere quelle coperte (e sotto un luogo non disegnato non resta un buco).
+      for (const i of tessera.indici) tracciaAnello(pezzo, edifici[i].anello);
+      this.pezziPiatti[t] = pezzo;
+    }
+    return pezzo;
+  }
+
+  /** I tetti di una tessera visti da lontano, per tinta, e le falde in ombra. */
+  private pezzoTetti(t: number): { tinte: Map<number, Path2D>; ombra: Path2D } {
+    const tessera = this.tessereEdifici[t];
+    const edifici = this.scena.edifici;
+    let pezzo = this.pezziTetti[t];
+    if (!pezzo) {
+      pezzo = { tinte: new Map<number, Path2D>(), ombra: new Path2D() };
+      for (const i of tessera.indici) {
+        const e = edifici[i];
+        if (this.coperto(e)) continue;
+        let p = pezzo.tinte.get(this.iTetto[i]);
+        if (!p) {
+          p = new Path2D();
+          pezzo.tinte.set(this.iTetto[i], p);
+        }
+        tracciaAnello(p, e.anello, e.alt);
+        if (!e.facce || !e.facceInfo) continue;
+        // Le falde in ombra: un velo scuro sopra la tinta di base. Da qui le falde stanno
+        // dentro la sagoma dell'impronta alzata: non serve altro.
+        let k = 0;
+        for (let f = 0; f < e.facceInfo.length; f += 2) {
+          const vertici = e.facceInfo[f];
+          const classe = e.facceInfo[f + 1] & MASCHERA_CLASSE;
+          if (classe === FALDA_OMBRA || classe === INTERNO) {
+            tracciaFaccia(pezzo.ombra, e.facce, k, vertici, false);
+          }
+          k += vertici * 2;
+        }
+      }
+      this.pezziTetti[t] = pezzo;
+    }
+    return pezzo;
+  }
+
+  /** Prepara un poco per volta le sagome che serviranno da lontano. */
+  private *sagomeLontane(visibile: Rettangolo, come: readonly ReturnType<typeof livelloDettaglio>[]): Generator<void, void> {
+    for (let t = 0; t < this.tessereEdifici.length; t++) {
+      if (!siToccano(this.tessereEdifici[t], visibile)) continue;
+      for (const d of come) {
+        if (d === 'pieno') continue;
+        if (d === 'piatto') this.pezzoPiatto(t);
+        else this.pezzoTetti(t);
+        yield;
+      }
+    }
+  }
+
   private daLontano(
     ctx: CanvasRenderingContext2D,
     visibile: Rettangolo,
     z: number,
     piatto: boolean,
   ): void {
-    const edifici = this.scena.edifici;
     for (let t = 0; t < this.tessereEdifici.length; t++) {
       const tessera = this.tessereEdifici[t];
       if (!siToccano(tessera, visibile)) continue;
       if (piatto) {
-        let pezzo = this.pezziPiatti[t];
-        if (!pezzo) {
-          pezzo = new Path2D();
-          // Qui le impronte sono a terra e le illustrazioni vengono disegnate sopra:
-          // non serve togliere quelle coperte (e sotto un luogo non disegnato non resta un buco).
-          for (const i of tessera.indici) tracciaAnello(pezzo, edifici[i].anello);
-          this.pezziPiatti[t] = pezzo;
-        }
+        const pezzo = this.pezzoPiatto(t);
         ctx.fillStyle = this.P.edificiLontani;
         ctx.fill(pezzo);
         continue;
       }
-      let pezzo = this.pezziTetti[t];
-      if (!pezzo) {
-        pezzo = { tinte: new Map<number, Path2D>(), ombra: new Path2D() };
-        for (const i of tessera.indici) {
-          const e = edifici[i];
-          if (this.coperto(e)) continue;
-          let p = pezzo.tinte.get(this.iTetto[i]);
-          if (!p) {
-            p = new Path2D();
-            pezzo.tinte.set(this.iTetto[i], p);
-          }
-          tracciaAnello(p, e.anello, e.alt);
-          if (!e.facce || !e.facceInfo) continue;
-          // Le falde in ombra: un velo scuro sopra la tinta di base. Da qui le falde stanno
-          // dentro la sagoma dell'impronta alzata: non serve altro.
-          let k = 0;
-          for (let f = 0; f < e.facceInfo.length; f += 2) {
-            const vertici = e.facceInfo[f];
-            const classe = e.facceInfo[f + 1] & MASCHERA_CLASSE;
-            if (classe === FALDA_OMBRA || classe === INTERNO) {
-              tracciaFaccia(pezzo.ombra, e.facce, k, vertici, false);
-            }
-            k += vertici * 2;
-          }
-        }
-        this.pezziTetti[t] = pezzo;
-      }
+      const pezzo = this.pezzoTetti(t);
       const contorno = z > 0.6;
       if (contorno) {
         ctx.strokeStyle = conAlfa(this.P.seppia, 0.5);
