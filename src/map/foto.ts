@@ -2,7 +2,7 @@
 // volta sola, su una tela un poco più grande dello schermo. Trascinando e zoomando si sposta
 // quella tela; quando ci si ferma, se serve, se ne fa una nuova.
 import type { Camera, Vista } from './proiezione';
-import { metriInIso } from './proiezione';
+import { metriInPiano } from './proiezione';
 
 export interface Foto {
   tela: HTMLCanvasElement;
@@ -21,8 +21,8 @@ const SCALA_MINIMA = 0.8;
 /** Dove cade la foto sullo schermo: angolo in alto a sinistra e scala, in pixel CSS. */
 export function postoFoto(f: Pick<Foto, 'camera' | 'vista'>, camera: Camera, vista: Vista): { x: number; y: number; scala: number } {
   const scala = camera.zoom / f.camera.zoom;
-  const a = metriInIso(f.camera.x, f.camera.y);
-  const b = metriInIso(camera.x, camera.y);
+  const a = metriInPiano(f.camera.x, f.camera.y);
+  const b = metriInPiano(camera.x, camera.y);
   return {
     x: (a.sx - b.sx) * camera.zoom + vista.larghezza / 2 - (f.vista.larghezza / 2) * scala,
     y: (a.sy - b.sy) * camera.zoom + vista.altezza / 2 - (f.vista.altezza / 2) * scala,

@@ -179,6 +179,32 @@ describe('15 minuti: quartieri', () => {
   });
 });
 
+describe('15 minuti: orientarsi', () => {
+  it('Angarano sta a ovest della Brenta, il centro storico a est', async () => {
+    // @ts-ignore: modulo .mjs degli script, senza tipi
+    const { correggiCentro } = await import('../scripts/dati-quartieri.mjs');
+    expect(correggiCentro('Angarano', -105, 61)).toBe('Centro storico');
+    expect(correggiCentro('Angarano', -408, 61)).toBe('Angarano');
+    expect(correggiCentro('San Marco', 501, 61)).toBe('San Marco');
+    const { readFileSync } = await import('node:fs');
+    const { quartiereVicino } = await import('../src/quindici/rete');
+    const q = JSON.parse(readFileSync('public/data/quartieri.json', 'utf8'));
+    expect(q.nomi[quartiereVicino(q, 0, 0)]).toBe('Centro storico');
+    expect(q.nomi[quartiereVicino(q, -420, 100)]).toBe('Angarano');
+  });
+
+  it('avvicinandosi compare la città vera, e non si va avanti e indietro sul confine', async () => {
+    const { DisegnoQuindici } = await import('../src/map/quartieri');
+    const d = new DisegnoQuindici({} as never);
+    expect(d.veroA(0.2)).toBe(false);
+    expect(d.veroA(0.28)).toBe(false);
+    expect(d.veroA(0.4)).toBe(true);
+    d.vero = true;
+    expect(d.veroA(0.28)).toBe(true);
+    expect(d.veroA(0.2)).toBe(false);
+  });
+});
+
 describe('blocchiQuartieri', () => {
   it('lascia fuori gli esagoni senza quartiere e segna i lati di ogni blocco', async () => {
     const { blocchiQuartieri } = await import('../src/quindici/rete');

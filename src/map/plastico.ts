@@ -55,12 +55,18 @@ export class Plastico {
   private telaScelto: HTMLCanvasElement | null = null;
   private chiaveScelto = '';
   /** Dove stanno sullo schermo i luoghi simbolo: i nomi dei quartieri li lasciano liberi. */
-  readonly riquadri: { x: number; y: number; l: number; a: number }[] = [];
+  readonly riquadri: { x: number; y: number; l: number; a: number; nome: string }[] = [];
+  /** I luoghi simbolo, con il loro posto in metri. */
+  readonly luoghi: { nome: string; x: number; y: number }[];
+  readonly stazione: { nome: string; x: number; y: number }[];
 
   constructor(
     private readonly scena: Scena,
     private readonly illustrazioni: Illustrazioni,
-  ) {}
+  ) {
+    this.luoghi = scena.landmark.map((l) => ({ nome: l.dati.nome, x: l.x, y: l.y }));
+    this.stazione = scena.punti.filter((p) => p.dati.tipo === 'stazione').map((p) => ({ nome: 'Stazione', x: p.dati.x, y: p.dati.y }));
+  }
 
   /** Da chiamare a ogni fotogramma prima di disegnare: rifà quello che è cambiato. */
   prepara(ctx: CanvasRenderingContext2D, c: TasselliCitta, P: Palette): void {
@@ -273,7 +279,7 @@ export class Plastico {
       const y = (l.sy - c.sy - quota * ISO_Z) * z + s.vista.altezza / 2;
       const [ax, ay] = l.dati.ancora ?? [0.5, 0.9];
       ctx.drawImage(disegno, x - largo * ax, y - alto * ay, largo, alto);
-      this.riquadri.push({ x: x - largo * ax, y: y - alto * ay, l: largo, a: alto });
+      this.riquadri.push({ x: x - largo * ax, y: y - alto * ay, l: largo, a: alto, nome: l.dati.nome });
     }
     ctx.restore();
   }

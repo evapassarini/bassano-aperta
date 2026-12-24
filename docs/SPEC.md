@@ -1289,3 +1289,31 @@ Pubblicazione e funzionamento:
 Prove non ancora fatte: un telefono vero, un lettore di schermo, Safari e Firefox,
 `prefers-reduced-motion` attivo. La vista da telefono è provata nel browser a misura di
 telefono (320x568, 360x800, 375x812, 430x932 e, coricato, 667x375), non su un telefono vero.
+
+## «Bassano in 15 minuti»: orientarsi nella vista dei quartieri
+
+- Da lontano i quartieri sono un plastico: blocchi in rilievo con casette illustrative
+  (`src/map/plastico.ts`). Da `ZOOM_VERO` in su (`src/map/quartieri.ts`) i blocchi lasciano il
+  posto alla città vera, la stessa della mappa principale, con contorni e una tinta per quartiere
+  che si alleggerisce avvicinandosi. Nel passaggio il posto che si guarda resta fermo (`saltoIso`).
+- Da vicino un tocco conta come punto di partenza («Da un punto»); da lontano sceglie il quartiere.
+- Per orientarsi ci sono i nomi dei luoghi simbolo, della stazione e dell'ospedale.
+- OpenStreetMap non ha un quartiere per il centro e Nominatim risponde «Angarano»: i punti a est
+  della Brenta diventano «Centro storico» (`correggiCentro` in `scripts/dati-quartieri.mjs`). È un
+  nome d'uso, non un confine ufficiale: i confini di tutti i quartieri sono approssimati.
+- In 2D (`AreaQuindici.piatta`) la città è una pianta con il nord in alto, disegnata da
+  `src/map/piano.ts` con le stesse forme. `impostaPianta` in `proiezione.ts` cambia solo il
+  passaggio dal terreno allo schermo e vale finché «15 minuti» è aperto. Da lontano chi ha più
+  servizi ha il colore più pieno, perché i blocchi in rilievo non ci sono.
+
+## Percorsi a piedi e in bici
+
+`public/data/percorsi.json` (script `npm run dati:percorsi`, da lanciare a mano) contiene i percorsi
+scelti e descritti in `scripts/dati-percorsi.mjs`. Tracciati e misure vengono da OpenStreetMap; per i
+sentieri del CAI lunghezza, salita e tempo sono quelli riportati lì. Se la lunghezza dichiarata e
+quella misurata non tornano, la lunghezza non si scrive. I testi hanno una fonte nel campo `sito` o
+nel commento accanto. La Bassano - Cittadella non c'è, perché in OpenStreetMap è solo proposta.
+
+La scheda è `src/ui/percorsi.ts`, le parole e il disegno in piccolo `src/percorsi.ts`. Sulla mappa si
+disegna solo la parte dentro il riquadro (`Mappa.mostraPercorso`); il resto lo mostra il disegno nella
+scheda, con la Brenta e i paesi entro 24 km. Con un percorso aperto la mappa si può allontanare di più.

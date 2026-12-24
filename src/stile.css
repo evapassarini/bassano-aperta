@@ -4073,3 +4073,264 @@ button.meteo-breve:hover {
     bottom: calc(var(--margine) + 2 * (44px + 6px) + var(--gruppo-basso) + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* 3D o 2D in «Bassano in 15 minuti»: sopra lo zoom su computer, sotto il titolo su telefono. */
+.dimensioni {
+  position: absolute;
+  right: calc(var(--margine) * 2 + 372px);
+  bottom: calc(var(--margine) + 44px * 2 + 6px * 2);
+  z-index: var(--piano-controlli);
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--bordo);
+  border-radius: 10px;
+  background: var(--foglio);
+  box-shadow: var(--ombra-foglio);
+}
+
+.finestra[data-quindici]:not([hidden]) ~ .dimensioni {
+  display: flex;
+}
+
+.dimensione {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--seppia);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dimensione[aria-pressed='true'] {
+  background: var(--q0, #0f6b58);
+  color: #fff;
+}
+
+.dimensione:focus-visible {
+  outline: 2px solid var(--inchiostro);
+  outline-offset: 2px;
+}
+
+@media (max-width: 719px) {
+  .dimensioni {
+    top: calc(var(--margine) + 44px + env(safe-area-inset-top, 0px));
+    right: auto;
+    bottom: auto;
+    left: var(--margine);
+    flex-direction: row;
+  }
+
+  .dimensione {
+    min-width: 44px;
+    min-height: 40px;
+  }
+
+  .finestra[data-quindici='alto'] ~ .dimensioni {
+    display: none;
+  }
+}
+
+/* --- «Percorsi a piedi e in bici» --- */
+.percorsi-gruppo {
+  margin-top: 22px;
+}
+
+.percorsi-gruppo-nome {
+  margin: 0 0 8px;
+  color: var(--seppia);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.percorsi-lista {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--bordo);
+  list-style: none;
+}
+
+.percorsi-voce {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 9px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--bordo);
+  background: none;
+  color: var(--seppia);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Il colore con cui il percorso si disegna sulla mappa. */
+.percorsi-voce::before {
+  flex: none;
+  width: 5px;
+  height: 30px;
+  border-radius: 3px;
+  background: #a3401f;
+  content: '';
+}
+
+.percorsi-voce[data-come='bici']::before {
+  background: #1f5fa3;
+}
+
+.percorsi-voce:hover .percorsi-voce-nome {
+  text-decoration: underline;
+}
+
+.percorsi-voce-testi {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.percorsi-voce-nome {
+  color: var(--inchiostro);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.percorsi-voce-sotto {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.percorsi-voce .icona {
+  flex: none;
+}
+
+.percorso-indietro {
+  gap: 6px;
+  padding-left: 8px;
+}
+
+.percorso-nome {
+  margin: 16px 0 0;
+  color: var(--inchiostro);
+  font-family: var(--titoli);
+  font-weight: 600;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.percorso-fatti {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 14px 0 0;
+}
+
+.percorso-fatto dt {
+  color: var(--seppia);
+  font-size: 0.8125rem;
+}
+
+.percorso-fatto dd {
+  margin: 0;
+  color: var(--inchiostro);
+  font-weight: 700;
+  font-size: 1.0625rem;
+}
+
+.percorso-testo {
+  margin: 14px 0 0;
+}
+
+.percorso-disegno {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 16px;
+  border: 1px solid var(--bordo);
+  border-radius: 10px;
+  background: #f4efe3;
+}
+
+.percorsi .scheda-nome[hidden] {
+  display: none;
+}
+
+.percorso-disegno path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.percorso-fiume {
+  stroke: #9cc3d6;
+  stroke-width: 5;
+}
+
+.percorso-alone {
+  stroke: #fff;
+  stroke-width: 6;
+}
+
+.percorso-linea {
+  stroke: #a3401f;
+  stroke-width: 3;
+}
+
+.percorso-punto {
+  fill: #4a4038;
+}
+
+.percorso-paese {
+  fill: #3a312a;
+  stroke: #f4efe3;
+  stroke-width: 3;
+  font-size: 11px;
+  paint-order: stroke;
+}
+
+.percorso-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* Su telefono un percorso aperto lascia in vista la mappa con il tracciato. */
+@media (max-width: 719px) {
+  .finestra[data-percorsi='uno'] {
+    height: 44dvh;
+    max-height: 44dvh;
+  }
+
+  .percorso-nome {
+    margin-top: 12px;
+    font-size: 1.25rem;
+  }
+
+  :has(> .finestra[data-percorsi='uno']) > .controlli :is(.strati, .controlli-azioni) {
+    display: none;
+  }
+
+  /* Una riga sopra «Luoghi», accanto a «Bassano in 15 minuti». */
+  .controlli-azioni .bottone-percorsi {
+    order: -1;
+    flex: 1 1 30%;
+    padding-inline: 8px;
+  }
+
+  .controlli-azioni .bottone-quindici:has(~ .bottone-percorsi) {
+    flex: 1 1 58%;
+  }
+
+  .percorsi .quindici-viste {
+    margin-top: 12px;
+  }
+}

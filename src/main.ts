@@ -4,6 +4,7 @@ import './stile.css';
 import { creaMappa } from './map/index';
 import { segnalinoInVista } from './map/nuvole';
 import { lonLatInMetri, riquadroInMetri } from './map/proiezione';
+import type { DatiPercorsi } from './percorsi';
 import type { DatiDettagli } from './quindici/dettagli';
 import type { DatiQuartieri, DatiServizi } from './quindici/rete';
 import { RIQUADRO } from './types';
@@ -155,9 +156,9 @@ async function avvia(): Promise<void> {
       landmark,
       lampioni: datiLampioni?.p,
       natale: conNatale(),
-      alClic: (bersaglio, dove) => {
+      alClic: (bersaglio, dove, daVicino) => {
         // Con «A 15 minuti a piedi» aperto, ogni tocco sceglie da dove partire.
-        if (ui.toccoQuindici(dove, bersaglio?.servizi)) return;
+        if (ui.toccoQuindici(dove, bersaglio?.servizi, daVicino)) return;
         if (!bersaglio) return;
         if (bersaglio.storia && conosciute.has(bersaglio.storia)) ui.apriStoria(bersaglio.storia);
         else if (bersaglio.punto) ui.apriPunto(bersaglio.punto);
@@ -197,6 +198,11 @@ async function avvia(): Promise<void> {
         alMostra: (m, libera) => mappa.tieniInVista(m, libera),
         caricaDettagli: () => scarica<DatiDettagli>('data/servizi-dettagli.json', 'i dettagli dei servizi'),
         caricaQuartieri: () => scarica<DatiQuartieri>('data/quartieri.json', 'i quartieri'),
+      },
+      percorsi: {
+        carica: () => scarica<DatiPercorsi>('data/percorsi.json', 'i percorsi'),
+        alMostra: (linee, come) => mappa.mostraPercorso(linee, come),
+        alInquadra: (punti, libera) => mappa.inquadra(punti, libera, 1.4),
       },
       radice,
       storie,
