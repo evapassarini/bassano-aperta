@@ -177,6 +177,19 @@ export function creaUI(opzioni: OpzioniUI): UI {
     allontana.addEventListener('click', () => alloZoom(1 / 1.5));
     gruppoZoom = el('div', { class: 'zoom', role: 'group', 'aria-label': 'Zoom della mappa' }, avvicina, allontana);
   }
+  // 3D o 2D: solo con «Bassano in 15 minuti» aperto (lo decide il CSS). La scelta resta finché la pagina è aperta.
+  let inPianta = false;
+  const bottone3D = el('button', { type: 'button', class: 'dimensione', 'aria-pressed': 'true', 'aria-label': 'Mappa in 3D' }, '3D');
+  const bottone2D = el('button', { type: 'button', class: 'dimensione', 'aria-pressed': 'false', 'aria-label': 'Mappa in 2D, vista dall’alto' }, '2D');
+  const gruppoDimensioni = el('div', { class: 'dimensioni', role: 'group', 'aria-label': 'Come vedere la mappa' }, bottone3D, bottone2D);
+  const scegliDimensione = (piatta: boolean): void => {
+    inPianta = piatta;
+    bottone3D.setAttribute('aria-pressed', String(!piatta));
+    bottone2D.setAttribute('aria-pressed', String(piatta));
+    quindiciAperto?.inPianta(piatta);
+  };
+  bottone3D.addEventListener('click', () => scegliDimensione(false));
+  bottone2D.addEventListener('click', () => scegliDimensione(true));
   // Compare solo quando la mappa ha il fuoco da tastiera (lo decide il CSS).
   const aiutoTasti = el(
     'p',
@@ -719,6 +732,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
     chiudiElenco(false);
     const scheda = creaSchedaQuindici({
       ...q,
+      pianta: inPianta,
       alInquadra: (punti, zoom, alto) => {
         // La mappa sta per muoversi: la scheda si abbassa, così si vede dove va.
         alzaFoglio(false);
@@ -948,7 +962,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
     el('div', { class: 'controlli-azioni' }, ...soli(bottoneLuoghi, bottoneGiro, bottoneQuindici, bottoneLuce)),
     creditoMappa,
   );
-  radice.append(...soli(controlli, inBasso, gruppoZoom, aiutoTasti, elenco, finestra, fonti.nodo, lente, vicino?.nodo));
+  radice.append(...soli(controlli, inBasso, gruppoZoom, aiutoTasti, elenco, finestra, gruppoDimensioni, fonti.nodo, lente, vicino?.nodo));
 
   const distruggi = (): void => {
     selettoreLuce.distruggi();

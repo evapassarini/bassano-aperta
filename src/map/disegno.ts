@@ -22,6 +22,7 @@ import type { Fontana } from './animazioni';
 import type { Casetta } from './natale';
 import type { Citta, IdServizio } from '../quindici/rete';
 import { Plastico } from './plastico';
+import { Pianta } from './piano';
 import { DisegnoQuindici } from './quartieri';
 import {
   CONTROLLO_OMBRE_MS,
@@ -128,6 +129,8 @@ export interface AreaQuindici {
   servizi: (Metri & { id: IdServizio; colore: string; vicino?: boolean; /** Il posto in DatiServizi.servizi. */ i: number })[];
   /** La vista «Tutta la città»: tasselli esagonali colorati e i quartieri. */
   citta?: TasselliCitta | null;
+  /** In 2D: la pianta della città vista dall'alto, invece della mappa isometrica. */
+  piatta?: boolean;
 }
 
 /** I quartieri di «Tutta la città», già pronti da disegnare. */
@@ -841,6 +844,7 @@ export class Disegnatore {
     this.scena = scena;
     this.illustrazioni = illustrazioni;
     this.quindici = new DisegnoQuindici(new Plastico(scena, illustrazioni));
+    this.pianta = new Pianta(scena);
     // Anche di giorno i disegni dei luoghi simbolo prendono il loro velo, fin dal primo fotogramma.
     illustrazioni.impostaTinta(this.P.illustrazioni);
     const el = scena.elementi;
@@ -1544,6 +1548,14 @@ export class Disegnatore {
 
   /** Blocchi dei quartieri, area raggiunta, servizi: vedi quartieri.ts. */
   readonly quindici: DisegnoQuindici;
+  private readonly pianta: Pianta;
+
+  /** «15 minuti» in 2D: la pianta e, sopra, quartieri o area raggiunta. */
+  disegnaPianta(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    this.pianta.disegna(ctx, s, this.P);
+    ctx.setTransform(s.densita, 0, 0, s.densita, 0, 0);
+    this.quindici.sotto(ctx, s, this.luceAttiva === 'notte', this.P);
+  }
 
   /** Lo sfondo attorno ai quartieri, sotto il velo e le nuvole. */
   get sfondoQuartieri(): string {

@@ -4073,3 +4073,66 @@ button.meteo-breve:hover {
     bottom: calc(var(--margine) + 2 * (44px + 6px) + var(--gruppo-basso) + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* 3D o 2D in «Bassano in 15 minuti»: sopra lo zoom su computer, sotto il titolo su telefono. */
+.dimensioni {
+  position: absolute;
+  right: calc(var(--margine) * 2 + 372px);
+  bottom: calc(var(--margine) + 44px * 2 + 6px * 2);
+  z-index: var(--piano-controlli);
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--bordo);
+  border-radius: 10px;
+  background: var(--foglio);
+  box-shadow: var(--ombra-foglio);
+}
+
+.finestra[data-quindici]:not([hidden]) ~ .dimensioni {
+  display: flex;
+}
+
+.dimensione {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--seppia);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dimensione[aria-pressed='true'] {
+  background: var(--q0, #0f6b58);
+  color: #fff;
+}
+
+.dimensione:focus-visible {
+  outline: 2px solid var(--inchiostro);
+  outline-offset: 2px;
+}
+
+@media (max-width: 719px) {
+  .dimensioni {
+    top: calc(var(--margine) + 44px + env(safe-area-inset-top, 0px));
+    right: auto;
+    bottom: auto;
+    left: var(--margine);
+    flex-direction: row;
+  }
+
+  .dimensione {
+    min-width: 44px;
+    min-height: 40px;
+  }
+
+  .finestra[data-quindici='alto'] ~ .dimensioni {
+    display: none;
+  }
+}

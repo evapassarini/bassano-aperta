@@ -92,6 +92,34 @@ export function profondita(x: number, y: number): number {
   return x + y;
 }
 
+// --- pianta 2D ---------------------------------------------------------------
+
+/** In 2D un metro vale tanti pixel a zoom 1, in ogni direzione: la stessa superficie dell'isometria. */
+export const SCALA_PIANTA = Math.SQRT1_2;
+
+let piatta = false;
+
+/**
+ * Passa dalla mappa isometrica alla pianta 2D di «15 minuti» e viceversa. Riguarda solo il
+ * passaggio dal terreno allo schermo: le forme preparate per l'isometria non cambiano.
+ */
+export function impostaPianta(si: boolean): void {
+  piatta = si;
+}
+
+export function inPianta(): boolean {
+  return piatta;
+}
+
+/** Dal terreno al piano che si vede sullo schermo: quello isometrico oppure la pianta, dove l'altezza non conta. */
+export function metriInPiano(x: number, y: number, z = 0): Iso {
+  return piatta ? { sx: x * SCALA_PIANTA, sy: -y * SCALA_PIANTA } : metriInIso(x, y, z);
+}
+
+export function pianoInMetri(sx: number, sy: number): Metri {
+  return piatta ? { x: sx / SCALA_PIANTA, y: -sy / SCALA_PIANTA } : isoInMetri(sx, sy);
+}
+
 // --- piano isometrico <-> schermo -------------------------------------------
 
 export function isoInSchermo(sx: number, sy: number, camera: Camera, vista: Vista): Pixel {
@@ -109,14 +137,18 @@ export function metriInSchermo(
   camera: Camera,
   vista: Vista,
 ): Pixel {
-  const p = metriInIso(x, y, z);
-  return isoInSchermo(p.sx, p.sy, camera, vista);
+  const p = metriInPiano(x, y, z);
+  const c = metriInPiano(camera.x, camera.y);
+  return {
+    px: vista.larghezza / 2 + (p.sx - c.sx) * camera.zoom,
+    py: vista.altezza / 2 + (p.sy - c.sy) * camera.zoom,
+  };
 }
 
 /** Dal pixel al punto del terreno (z = 0) che gli sta sotto. */
 export function schermoInMetri(px: number, py: number, camera: Camera, vista: Vista): Metri {
-  const c = metriInIso(camera.x, camera.y);
-  return isoInMetri(
+  const c = metriInPiano(camera.x, camera.y);
+  return pianoInMetri(
     c.sx + (px - vista.larghezza / 2) / camera.zoom,
     c.sy + (py - vista.altezza / 2) / camera.zoom,
   );
@@ -124,7 +156,7 @@ export function schermoInMetri(px: number, py: number, camera: Camera, vista: Vi
 
 /** Uno spostamento in pixel tradotto in spostamento sul terreno, in metri. */
 export function spostamentoInMetri(dpx: number, dpy: number, zoom: number): Metri {
-  return isoInMetri(dpx / zoom, dpy / zoom);
+  return pianoInMetri(dpx / zoom, dpy / zoom);
 }
 
 /** Il rettangolo del piano isometrico che la camera inquadra. */

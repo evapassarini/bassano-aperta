@@ -28,6 +28,7 @@ export const TESTI_QUINDICI = {
   fuori: 'Qui vicino non ci sono strade. Tocca un altro punto della città.',
   nota: 'I minuti sono calcolati lungo strade e sentieri, camminando a 4,8 km/h (3,6 km/h con il passo lento). Non contano le salite, le attese agli incroci e gli orari di apertura. Farmacie e scuole vengono dagli elenchi dei Ministeri, gli altri servizi da OpenStreetMap: qualcuno può mancare.',
   citta: 'I quartieri più alti sulla mappa sono quelli con più servizi vicini. Tocca un quartiere per vedere quali servizi ha. Avvicinati per trovare casa tua: toccala e vedi che cosa raggiungi a piedi da lì.',
+  cittaPiatta: 'I quartieri con il colore più pieno sono quelli con più servizi vicini. Tocca un quartiere per vedere quali servizi ha. Avvicinati per trovare casa tua: toccala e vedi che cosa raggiungi a piedi da lì.',
   senzaQuartieri: 'I quartieri non si sono caricati. Riprova più tardi.',
   calcolo: 'Calcolo i percorsi a piedi in tutta la città…',
   riservatezza: 'Il sito legge la tua posizione solo quando tocchi «Parti da dove sei». La posizione resta sul tuo dispositivo e non viene salvata.',
@@ -55,6 +56,8 @@ export interface OpzioniQuindici {
   posizione?: PosizioneGioco | null;
   /** Converte una posizione GPS in metri locali. */
   inMetri: (lon: number, lat: number) => Metri;
+  /** Si comincia in 2D? */
+  pianta?: boolean;
   /** Cosa disegnare sulla mappa; null per toglierlo. */
   alCambio: (area: AreaQuindici | null) => void;
   /** I quartieri per «Tutta la città» (public/data/quartieri.json); senza, niente nomi. */
@@ -87,6 +90,8 @@ export interface SchedaQuindici {
   parti(m: Metri, daVicino?: boolean): void;
   /** Un tocco sull'icona di uno o più servizi (indici in DatiServizi.servizi): si apre la loro scheda. */
   apriServizi(indici: readonly number[]): void;
+  /** Mostra la mappa in 2D (vista dall'alto) o in 3D, senza cambiare altro. */
+  inPianta(si: boolean): void;
   /** Passa alla vista di tutta la città, a quartieri. */
   vediCitta(): void;
   distruggi(): void;
@@ -110,6 +115,14 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
   let fermaGps: (() => void) | null = null;
   let vivo = true;
   let vista: 'punto' | 'citta' = 'punto';
+  let pianta = opzioni.pianta ?? false;
+  let ultimaArea: AreaQuindici | null = null;
+  /** In 2D la pianta resta anche prima di scegliere il punto. */
+  const disegna = (area: AreaQuindici | null): void => {
+    ultimaArea = area;
+    opzioni.alCambio(pianta ? { ...(area ?? { partenza: null, fasce: [], servizi: [] }), piatta: true } : area);
+  };
+  const testoCome = (): string => (vista === 'punto' ? TESTI_QUINDICI.come : pianta ? TESTI_QUINDICI.cittaPiatta : TESTI_QUINDICI.citta);
 
   const bottonePunto = el('button', { type: 'button', class: 'quindici-vista', 'aria-pressed': 'true' }, 'Da un punto');
   const bottoneCitta = el('button', { type: 'button', class: 'quindici-vista', 'aria-pressed': 'false' }, 'Tutta la città');
@@ -120,7 +133,7 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
     nodo.dataset.vista = v;
     bottonePunto.setAttribute('aria-pressed', String(v === 'punto'));
     bottoneCitta.setAttribute('aria-pressed', String(v === 'citta'));
-    come.textContent = v === 'punto' ? TESTI_QUINDICI.come : TESTI_QUINDICI.citta;
+    come.textContent = testoCome();
     come.hidden = v === 'punto' && partenza !== null;
     dove.hidden = v === 'citta';
   };
@@ -129,7 +142,7 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
     scegliVista('punto');
     risultato.replaceChildren();
     if (partenza) calcola(partenza);
-    else opzioni.alCambio(null);
+    else disegna(null);
   });
   bottoneCitta.addEventListener('click', () => {
     if (vista === 'citta') return;
@@ -164,6 +177,9 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
       el('p', { class: 'scheda-sotto' }, TESTI_QUINDICI.riservatezza),
     ),
   );
+
+  // Aperta già in 2D: la pianta si vede subito, prima di scegliere il punto.
+  if (pianta) disegna(null);
 
   const pronti: Promise<{ dati: DatiServizi; rete: Rete } | null> = datiInMemoria
     ? Promise.resolve(datiInMemoria)
@@ -367,7 +383,7 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
       const vicini = piuVicini(dati.servizi, distanze, passo);
       const piuVicino = new Set(vicini.map((v) => v.servizio));
       const fasce = FASCE.map((f) => trattiEntro(dati, distanze, f * metriPasso));
-      opzioni.alCambio({
+      disegna({
         partenza: m,
         fasce,
         servizi: serviziEntro(dati.servizi, distanze, MINUTI * metriPasso).map((s) => ({
@@ -492,7 +508,7 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
     if (!citta) return;
     lasciaServizio();
     scelto = null;
-    opzioni.alCambio({ partenza: null, fasce: [], servizi: [], citta: { ...citta.blocchi, scelto, luoghi: riferimenti(citta.dati) } });
+    disegna({ partenza: null, fasce: [], servizi: [], citta: { ...citta.blocchi, scelto, luoghi: riferimenti(citta.dati) } });
     if (vola) opzioni.alInquadra?.(contorno(cuore(citta.blocchi.esagoni)), 0.24, 560);
     come.hidden = false;
     const { quota, mancanze } = datoCitta(citta.tutti);
@@ -548,7 +564,7 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
     const suoi = citta.blocchi.esagoni.filter((e) => e.gruppo === g);
     const dentro = serviziNelQuartiere(citta.dati.servizi, citta.blocchi, g);
     const posto = new Map(citta.dati.servizi.map((s, i) => [s, i]));
-    opzioni.alCambio({
+    disegna({
       partenza: null,
       fasce: [],
       servizi: dentro.map((s) => ({ x: s.x, y: s.y, id: s.c, colore: coloreServizio(s.c), i: posto.get(s) ?? -1 })),
@@ -674,6 +690,12 @@ export function creaSchedaQuindici(opzioni: OpzioniQuindici): SchedaQuindici {
         risultato.replaceChildren();
       }
       calcola(m);
+    },
+    inPianta: (si) => {
+      if (si === pianta) return;
+      pianta = si;
+      come.textContent = testoCome();
+      disegna(ultimaArea);
     },
     distruggi: () => {
       vivo = false;

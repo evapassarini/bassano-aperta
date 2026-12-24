@@ -315,3 +315,29 @@ describe('luogo nella parte libera della mappa', () => {
     expect(centroLibero(vista, { sinistra: Number.NaN, alto: 0, destra: 800, basso: Number.NaN })).toEqual({ px: 600, py: 400 });
   });
 });
+
+describe('pianta 2D', () => {
+  it('mette il nord in alto, conserva le distanze e torna indietro uguale', async () => {
+    const { impostaPianta, metriInSchermo, schermoInMetri } = await import('../src/map/proiezione');
+    const camera = { x: 100, y: -50, zoom: 0.8 };
+    const vista = { larghezza: 800, altezza: 600 };
+    try {
+      impostaPianta(true);
+      const c = metriInSchermo(100, -50, 0, camera, vista);
+      const nord = metriInSchermo(100, 50, 0, camera, vista);
+      const est = metriInSchermo(200, -50, 0, camera, vista);
+      expect(c).toEqual({ px: 400, py: 300 });
+      expect(nord.px).toBeCloseTo(400);
+      expect(nord.py).toBeLessThan(300);
+      expect(300 - nord.py).toBeCloseTo(est.px - 400);
+      // L'altezza non sposta nulla: si guarda dall'alto.
+      expect(metriInSchermo(100, 50, 40, camera, vista)).toEqual(nord);
+      const m = schermoInMetri(123, 456, camera, vista);
+      const p = metriInSchermo(m.x, m.y, 0, camera, vista);
+      expect(p.px).toBeCloseTo(123);
+      expect(p.py).toBeCloseTo(456);
+    } finally {
+      impostaPianta(false);
+    }
+  });
+});

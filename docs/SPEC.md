@@ -1301,3 +1301,7 @@ telefono (320x568, 360x800, 375x812, 430x932 e, coricato, 667x375), non su un te
 - OpenStreetMap non ha un quartiere per il centro e Nominatim risponde «Angarano»: i punti a est
   della Brenta diventano «Centro storico» (`correggiCentro` in `scripts/dati-quartieri.mjs`). È un
   nome d'uso, non un confine ufficiale: i confini di tutti i quartieri sono approssimati.
+- In 2D (`AreaQuindici.piatta`) la città è una pianta con il nord in alto, disegnata da
+  `src/map/piano.ts` con le stesse forme. `impostaPianta` in `proiezione.ts` cambia solo il
+  passaggio dal terreno allo schermo e vale finché «15 minuti» è aperto. Da lontano chi ha più
+  servizi ha il colore più pieno, perché i blocchi in rilievo non ci sono.

@@ -11,7 +11,7 @@ import type { AreaQuindici, StatoDisegno, TasselliCitta } from './disegno';
 import type { Palette } from './palette';
 import type { Plastico } from './plastico';
 import { postoFoto } from './foto';
-import { ISO_Z, metriInIso, metriInSchermo, type Camera, type Vista } from './proiezione';
+import { inPianta, ISO_Z, metriInIso, metriInSchermo, type Camera, type Vista } from './proiezione';
 
 /** Quanto dura l'onda dei quartieri che salgono, dal centro ai bordi, in millisecondi. */
 const DURATA_ENTRATA = 1200;
@@ -111,9 +111,14 @@ export class DisegnoQuindici {
 
   constructor(private readonly plastico: Plastico) {}
 
-  /** A questo zoom la vista d'insieme mostra la città vera? */
+  /** Un tocco vale come punto di partenza (true) o come scelta del quartiere (false)? */
+  daVicino(zoom: number): boolean {
+    return inPianta() ? zoom >= ZOOM_VERO : this.vero;
+  }
+
+  /** A questo zoom la vista d'insieme mostra la città vera? In 2D sempre: il plastico non c'è. */
   veroA(zoom: number): boolean {
-    return zoom >= (this.vero ? ZOOM_PLASTICO : ZOOM_VERO);
+    return inPianta() || zoom >= (this.vero ? ZOOM_PLASTICO : ZOOM_VERO);
   }
 
   /**
@@ -341,7 +346,8 @@ export class DisegnoQuindici {
 
   private blocchi(ctx: CanvasRenderingContext2D, s: StatoDisegno, c: TasselliCitta, notte: boolean, P: Palette, leggero: boolean): void {
     if (c.esagoni.length === 0) return;
-    this.plastico.prepara(ctx, c, P);
+    const piatta = inPianta();
+    if (!piatta) this.plastico.prepara(ctx, c, P);
     const scelto = c.scelto ?? null;
     if (!leggero) this.vero = scelto === null && this.veroA(s.camera.zoom);
     const vero = this.vero;
@@ -406,7 +412,7 @@ export class DisegnoQuindici {
     ctx.lineCap = 'round';
     // 2. L'ombra a terra, in tre passate sempre più larghe: morbida senza filtri.
     const z = s.camera.zoom;
-    for (const k of vero ? [] : [1, 2, 3]) {
+    for (const k of vero || piatta ? [] : [1, 2, 3]) {
       const ombra = new Path2D();
       for (const p of prismi) {
         if (scelto !== null && p.g !== scelto) continue;
@@ -490,6 +496,9 @@ export class DisegnoQuindici {
     if (scelto !== null || vero) {
       // Più ci si avvicina, più i colori tornano quelli della mappa di sempre.
       const tinta0 = 0.18 - 0.12 * Math.min(1, Math.max(0, Math.log(s.camera.zoom / ZOOM_VERO) / Math.log(4)));
+      // In 2D i blocchi alti non ci sono: da lontano chi ha più servizi ha il colore più pieno.
+      const vicino = Math.min(1, Math.max(0, Math.log(s.camera.zoom / 0.12) / Math.log(8)));
+      const tintaPiatta = (quanto: number): number => (0.14 + 0.5 * quanto) * (1 - vicino) + 0.07 * vicino;
       const ordine = [...visti].sort((a, b) => Number(a === scelto) - Number(b === scelto));
       for (const g of ordine) {
         const suoi = prismi.filter((p) => p.g === g);
@@ -506,7 +515,7 @@ export class DisegnoQuindici {
           }
         }
         ctx.fillStyle = suoi[0].e.colore;
-        ctx.globalAlpha = (g === scelto ? 0.1 : vero ? tinta0 : 0.2) * velo;
+        ctx.globalAlpha = (g === scelto ? 0.1 : vero ? (piatta ? tintaPiatta(suoi[0].e.quanto) : tinta0) : 0.2) * velo;
         ctx.fill(tinta, 'nonzero');
         ctx.globalAlpha = velo;
         if (g === scelto || vero) {
@@ -518,7 +527,7 @@ export class DisegnoQuindici {
         ctx.lineWidth = g === scelto ? 3 : vero ? 2.2 : 1.6;
         ctx.stroke(contorno);
         // Da vicino bastano le case della mappa di sempre, che si riconoscono; da lontano si alzano.
-        if (g === scelto && s.camera.zoom < ZOOM_VERO) this.plastico.quartiere(ctx, s, g, P, velo);
+        if (g === scelto && s.camera.zoom < ZOOM_VERO && !piatta) this.plastico.quartiere(ctx, s, g, P, velo);
       }
     }
     ctx.restore();
