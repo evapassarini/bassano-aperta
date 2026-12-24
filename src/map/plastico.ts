@@ -49,7 +49,6 @@ export class Plastico {
   private edifici = new Map<number, EdificioPronto[]>();
   private perCitta = '';
   private terreno: { tela: HTMLCanvasElement; x: number; y: number; P: Palette } | null = null;
-  private motivo: CanvasPattern | null = null;
   private figurine = new Map<string, { tela: HTMLCanvasElement; ax: number; ay: number }>();
   private figurineDi: Palette | null = null;
   private telaScelto: HTMLCanvasElement | null = null;
@@ -79,7 +78,6 @@ export class Plastico {
     }
     if (this.terreno?.P !== P) {
       this.terreno = this.disegnaTerreno(c, P);
-      this.motivo = ctx.createPattern(this.terreno.tela, 'no-repeat');
     }
     if (this.figurineDi !== P) {
       this.figurineDi = P;
@@ -237,19 +235,34 @@ export class Plastico {
     return { tela, x: minX, y: minY, P };
   }
 
-  /** Il motivo del terreno alzato alla quota data: basta usarlo per riempire il piano di un esagono. */
-  suolo(s: StatoDisegno, quota: number): CanvasPattern | null {
-    if (!this.motivo || !this.terreno) return null;
+  /**
+   * Il terreno alzato alla quota data, dentro la forma già tracciata su `ctx`. Si ritaglia e si posa
+   * solo il pezzo che serve: riempire con un motivo grande come la città blocca Safari.
+   */
+  suolo(ctx: CanvasRenderingContext2D, s: StatoDisegno, quota: number, forma: readonly { px: number; py: number }[]): void {
+    if (!this.terreno) return;
+    const { tela } = this.terreno;
     const z = s.camera.zoom;
     const c = metriInIso(s.camera.x, s.camera.y);
-    this.motivo.setTransform(
-      new DOMMatrix([
-        z / RISOLUZIONE, 0, 0, z / RISOLUZIONE,
-        (this.terreno.x - c.sx) * z + s.vista.larghezza / 2,
-        (this.terreno.y - c.sy - quota * ISO_Z) * z + s.vista.altezza / 2,
-      ]),
-    );
-    return this.motivo;
+    const k = z / RISOLUZIONE;
+    const ox = (this.terreno.x - c.sx) * z + s.vista.larghezza / 2;
+    const oy = (this.terreno.y - c.sy - quota * ISO_Z) * z + s.vista.altezza / 2;
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const q of forma) {
+      x0 = Math.min(x0, q.px);
+      y0 = Math.min(y0, q.py);
+      x1 = Math.max(x1, q.px);
+      y1 = Math.max(y1, q.py);
+    }
+    const sx = Math.max(0, Math.floor((x0 - ox) / k) - 2);
+    const sy = Math.max(0, Math.floor((y0 - oy) / k) - 2);
+    const l = Math.min(tela.width, Math.ceil((x1 - ox) / k) + 2) - sx;
+    const a = Math.min(tela.height, Math.ceil((y1 - oy) / k) + 2) - sy;
+    if (l <= 0 || a <= 0) return;
+    ctx.save();
+    ctx.clip();
+    ctx.drawImage(tela, sx, sy, l, a, ox + sx * k, oy + sy * k, l * k, a * k);
+    ctx.restore();
   }
 
   /** Case e alberi di un esagono, alla sua quota. */

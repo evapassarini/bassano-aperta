@@ -846,6 +846,22 @@ describe('disegno degli edifici dipinti', () => {
     expect(pieno.riempiti()).toBeGreaterThan(primo.riempiti());
   });
 
+  it('i dettagli si preparano anche senza ridisegnare: basta poi un solo disegno', () => {
+    stubPercorsi();
+    const c = creaCittaFinta(4000, 500);
+    const scena = costruisciScena(c.base, c.strati, c.landmark);
+    const d = new Disegnatore(scena, illustrazioniFinte(c.landmark.length));
+    let ora = 0;
+    d.orologio = () => (ora += 0.25);
+    d.disegna(contestoFinto().ctx, statoA(2.7));
+    expect(d.incompleto).toBe(true);
+    let giri = 0;
+    while (!d.preparaDettagli(statoA(2.7), 9) && giri < 2000) giri++;
+    expect(giri).toBeGreaterThan(2);
+    d.disegna(contestoFinto().ctx, statoA(2.7));
+    expect(d.incompleto).toBe(false);
+  });
+
   it('con tutto il tempo che serve le forme si preparano in un fotogramma solo', () => {
     stubPercorsi();
     const c = creaCittaFinta(400);

@@ -704,6 +704,10 @@ function tracciaLinea(percorso: Path2D, a: Float32Array): void {
   for (let i = 2; i < a.length; i += 2) percorso.lineTo(a[i], a[i + 1]);
 }
 
+// I dettagli si preparano un poco prima che si vedano.
+const serveLaFacciata = (z: number): boolean => z >= Math.min(DETTAGLI.fasce.da, ZOOM_FINESTRE.da) - 0.15;
+const serveIlTettoFine = (z: number): boolean => z >= DETTAGLI.coppi.da - 0.25;
+
 export class Disegnatore {
   private readonly scena: Scena;
   private readonly illustrazioni: Illustrazioni;
@@ -2343,8 +2347,8 @@ export class Disegnatore {
     this.pAccese = this.P.finestra !== '' ? presenza(z, ZOOM_FINESTRE) : 0;
     this.finestreAccese = this.pAccese > 0;
     // I dettagli si preparano un poco prima che si vedano, così compaiono già pronti.
-    this.serveFacciata = z >= Math.min(DETTAGLI.fasce.da, ZOOM_FINESTRE.da) - 0.15;
-    this.serveTettoFine = z >= DETTAGLI.coppi.da - 0.25;
+    this.serveFacciata = serveLaFacciata(z);
+    this.serveTettoFine = serveIlTettoFine(z);
     this.incompleto = false;
     // Il terzo tono delle falde entra mescolando i colori, senza trasparenze: costa meno.
     const quanto = Math.round(this.pLuce * 16);
@@ -3211,6 +3215,42 @@ const [da, al] = gronda(c);
   /** Quanti volumi di edifici sono in memoria in questo momento (per le prove). */
   get volumiInMemoria(): number {
     return this.volumiPronti;
+  }
+
+  /**
+   * Prepara per al più `ms` millisecondi le forme che mancano agli edifici in vista, senza disegnare
+   * nulla. Restituisce true quando ci sono tutte.
+   */
+  preparaDettagli(s: StatoDisegno, ms: number): boolean {
+    const z = s.camera.zoom;
+    if (livelloDettaglio(z, s.vista) !== 'pieno') return true;
+    const el = this.scena.elementi;
+    const fine = this.orologio() + ms;
+    const conFacciata = serveLaFacciata(z);
+    const conTetto = serveIlTettoFine(z);
+    for (const j of el.griglia.interroga(this.quadro(s).visibile)) {
+      if (el.tipo[j] !== EL_EDIFICIO) continue;
+      const i = el.rif[j];
+      const e = this.scena.edifici[i];
+      if (this.coperto(e)) continue;
+      const v = this.volumi[i];
+      const facciata = conFacciata && !this.facciate[i] && (!v || v.muri.length > 0);
+      const tetto = conTetto && !this.tettiFini[i];
+      if (v && !facciata && !tetto) continue;
+      if (this.orologio() >= fine) return false;
+      this.ultimoUso[i] = this.numeroFotogramma;
+      const pronto = v ?? this.preparaVolume(i);
+      if (!v) this.volumiPronti++;
+      if (facciata && pronto.muri.length > 0) {
+        this.facciate[i] = this.preparaFacciata(e, this.lontano[i]);
+        this.dettagliPronti++;
+      }
+      if (tetto) {
+        this.tettiFini[i] = this.preparaTettoFine(e, this.lontano[i]);
+        this.dettagliPronti++;
+      }
+    }
+    return true;
   }
 
   /**

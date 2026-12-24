@@ -482,11 +482,7 @@ export class DisegnoQuindici {
         ctx.beginPath();
         traccia(ctx, sopra);
         ctx.fill();
-        const suolo = leggero ? null : this.plastico.suolo(s, p.alto);
-        if (suolo) {
-          ctx.fillStyle = suolo;
-          ctx.fill();
-        }
+        if (!leggero) this.plastico.suolo(ctx, s, p.alto, sopra);
         ctx.strokeStyle = notte ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.4)';
         ctx.lineWidth = 0.8;
         ctx.stroke();

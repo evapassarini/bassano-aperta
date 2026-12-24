@@ -120,6 +120,8 @@ const DURATA_DISSOLVENZA = 420;
 const INTERVALLO_ANIMAZIONE_MS = 1000 / 60;
 /** Quanto si può spendere a preparare le forme delle case ogni volta che si rifanno le tele ferme. */
 const BILANCIO_TELE_MS = 60;
+/** Quanto si lavora per fotogramma ai dettagli che mancano, a mappa ferma. */
+const PREPARA_DETTAGLI_MS = 9;
 /** Se disegnare ciò che si muove costa in media più di così, si passa a un ritmo dimezzato ma regolare. */
 const COSTO_FLUIDO_MS = 9;
 const LUCI: Luce[] = ['giorno', 'pomeriggio', 'notte'];
@@ -576,7 +578,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
     // In movimento basta che le tele coprano lo schermo; da ferme devono anche essere nitide.
     const scala = fermi ? camera.zoom / fermi.terra.camera.zoom : 0;
     const bastano = !!fermi && (inMano ? fotoBasta(fermi.terra, camera, vista, 1.7, 0.6) : Math.abs(scala - 1) < 1e-4 && fotoBasta(fermi.terra, camera, vista));
-    if (!fermi || misuraDiversa || !bastano || (!inMano && (fermiVecchi || fermi.incompleti))) {
+    if (!fermi || misuraDiversa || !bastano || (!inMano && fermiVecchi)) {
       const dove = centroTele(inMano);
       const quadro: StatoDisegno = { ...largo, camera: dove };
       const terra = telaPer(fermi?.terra, v, dove);
@@ -943,7 +945,13 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
         window.clearTimeout(attesaVera);
         if (inMano) attesaVera = window.setTimeout(richiediMossa, FERMA_DOPO_MS + 20);
         // I dettagli degli edifici si preparano un poco per fotogramma: finché ne mancano, si ridisegna.
-        else if (fermi?.incompleti) richiediMossa();
+        else if (fermi?.incompleti) {
+          // Prima si preparano tutti, poi le tele si rifanno una volta sola: rifarle a ogni passo
+          // tiene ferma la pagina per secondi, soprattutto in Safari.
+          const { vista: v, camera: c } = fermi.terra;
+          if (disegnatore.preparaDettagli({ ...stato, camera: c, vista: v }, PREPARA_DETTAGLI_MS)) fermiVecchi = true;
+          richiediMossa();
+        }
         if (anima && disegnatore.animato && disegnatore.intervalloAnimazione <= 100) {
           soloAnimazione = !daDisegnare;
           richiediMossa();
