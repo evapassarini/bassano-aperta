@@ -1,5 +1,5 @@
 {
-  "generato": "2026-12-24T06:11:32.852Z",
+  "generato": "2026-12-24T13:57:20.533Z",
   "fonti": [
     {
       "nome": "CCISS Viaggiare Informati",
@@ -29,6 +29,14 @@
         "lon": 11.64527,
         "lat": 45.76197
       }
+    },
+    {
+      "tipo": "ordinanza",
+      "strada": "S.P. 71 Rameston",
+      "testo": "Al km 8+500, fuori dal centro abitato in Comune di Marostica",
+      "quando": "2026-12-21",
+      "fonte": "Vi.abilità (Provincia di Vicenza)",
+      "url": "https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/sp-71-rameston-al-km-8plus500-fuori-dal-centro-abitato-in-comune-di-marostica/"
     },
     {
       "tipo": "evento",
