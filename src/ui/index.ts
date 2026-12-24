@@ -30,6 +30,8 @@ import { NOME_GIOCO, creaSchedaGioco, creaTimbro, creaVicino } from './gioco';
 import type { MemoriaGioco, PosizioneGioco } from './gioco';
 import { NOME_QUINDICI, SOTTO_QUINDICI, creaSchedaQuindici } from './quindici';
 import type { OpzioniQuindici, SchedaQuindici } from './quindici';
+import { NOME_PERCORSI, SOTTO_PERCORSI, creaSchedaPercorsi } from './percorsi';
+import type { OpzioniPercorsi, SchedaPercorsi } from './percorsi';
 import type { DatiGioco } from '../gioco/regole';
 import { creaSelettoreLuce } from './luce';
 import { creaMeteoBreve, creaSchedaMeteo } from './meteoBreve';
@@ -75,6 +77,8 @@ export interface OpzioniUI {
   gioco?: { dati: DatiGioco; memoria?: MemoriaGioco | null; posizione?: PosizioneGioco | null };
   /** «A 15 minuti a piedi». Senza, la voce non c'è. `alVaiA` lo aggiunge l'interfaccia. */
   quindici?: Omit<OpzioniQuindici, 'alInquadra' | 'alMostra' | 'strada'> & { alMostra?: (m: Metri, libera?: AreaLibera) => void; alInquadra: (punti: Metri[], libera?: AreaLibera, zoomMassimo?: number, alto?: number) => void };
+  /** «Percorsi a piedi e in bici». Senza, la voce non c'è. */
+  percorsi?: Pick<OpzioniPercorsi, 'carica' | 'alMostra'> & { alInquadra: (punti: Metri[], libera?: AreaLibera) => void };
 }
 
 export interface UI {
@@ -89,6 +93,8 @@ export interface UI {
   apriGioco(): void;
   /** Apre «A 15 minuti a piedi». */
   apriQuindici(citta?: boolean): void;
+  /** Apre «Percorsi a piedi e in bici». */
+  apriPercorsi(): void;
   /** Con la scheda «A 15 minuti a piedi» aperta, un tocco sulla mappa sceglie la partenza: true se l'ha preso. */
   toccoQuindici(m: Metri, servizi?: readonly number[], daVicino?: boolean): boolean;
   chiudi(): void;
@@ -328,6 +334,22 @@ export function creaUI(opzioni: OpzioniUI): UI {
       )
     : null;
   voceQuindici?.addEventListener('click', () => apriQuindici());
+  const vocePercorsi = opzioni.percorsi
+    ? el(
+        'button',
+        { type: 'button', class: 'elenco-giro elenco-quindici' },
+        el(
+          'span',
+          { class: 'elenco-giro-testi' },
+          el('span', { class: 'elenco-giro-nome' }, NOME_PERCORSI),
+          el('span', { class: 'elenco-giro-sotto' }, SOTTO_PERCORSI),
+        ),
+        icona('avanti', 18),
+      )
+    : null;
+  vocePercorsi?.addEventListener('click', () => apriPercorsi());
+  const bottonePercorsi = opzioni.percorsi ? el('button', { type: 'button', class: 'bottone bottone-percorsi' }, 'Percorsi') : null;
+  bottonePercorsi?.addEventListener('click', () => apriPercorsi());
   // Lo stesso giro si avvia anche dalla prima pagina, accanto a «Luoghi».
   const bottoneGiro = tappe.length > 0 ? el('button', { type: 'button', class: 'bottone bottone-pieno bottone-giro' }, NOME_GIRO) : null;
   bottoneGiro?.addEventListener('click', () => apriGiro());
@@ -345,7 +367,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
     { class: 'elenco', id: idElenco, 'aria-label': 'Luoghi e temi', hidden: true },
     el('div', { class: 'elenco-testata' }, el('h2', null, 'Luoghi'), chiudiElencoBottone),
     // In cima, prima della ricerca: resta in vista anche mentre si cerca.
-    voceGiro || voceQuindici ? el('div', { class: 'elenco-in-cima' }, ...soli(voceGiro, voceQuindici)) : null,
+    voceGiro || voceQuindici || vocePercorsi ? el('div', { class: 'elenco-in-cima' }, ...soli(voceGiro, voceQuindici, vocePercorsi)) : null,
     el(
       'div',
       { class: 'cerca' },
@@ -631,6 +653,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
   let raccontoAperto: Racconto | null = null;
   let giocoAperto: { distruggi(): void } | null = null;
   let quindiciAperto: SchedaQuindici | null = null;
+  let percorsiAperto: SchedaPercorsi | null = null;
   let timbroAperto: { aggiorna(): void; distruggi(): void } | null = null;
   // L'avviso «Sei vicino a…» del gioco: segue la posizione solo dopo il primo «Timbra».
   const vicino = opzioni.gioco
@@ -648,6 +671,9 @@ export function creaUI(opzioni: OpzioniUI): UI {
     quindiciAperto?.distruggi();
     quindiciAperto = null;
     delete finestra.dataset.quindici;
+    percorsiAperto?.distruggi();
+    percorsiAperto = null;
+    delete finestra.dataset.percorsi;
     timbroAperto?.distruggi();
     timbroAperto = null;
     for (const a of finestraCorpo.querySelectorAll('audio')) a.pause();
@@ -755,6 +781,25 @@ export function creaUI(opzioni: OpzioniUI): UI {
     alzaFoglio(false);
     radice.dispatchEvent(new CustomEvent('ba:punto', { detail: { id: 'quindici' } }));
     if (citta) scheda.vediCitta();
+  }
+
+  /** «Percorsi a piedi e in bici»: l'elenco, poi un percorso per volta disegnato sulla mappa. */
+  function apriPercorsi(): void {
+    const p = opzioni.percorsi;
+    if (!p) return;
+    chiudiElenco(false);
+    const scheda = creaSchedaPercorsi({
+      ...p,
+      alInquadra: (punti) => p.alInquadra(punti, areaLibera()),
+      alCambioVista: (vista) => {
+        finestra.dataset.percorsi = vista;
+        finestraCorpo.scrollTop = 0;
+      },
+    });
+    mostraFinestra('punto', scheda.nodo, scheda.titolo, `Chiudi: ${NOME_PERCORSI}`);
+    percorsiAperto = scheda;
+    finestra.dataset.percorsi = 'elenco';
+    radice.dispatchEvent(new CustomEvent('ba:punto', { detail: { id: 'percorsi' } }));
   }
 
   /** Il gioco «Quanto sei bassanese?»: timbri, livello, luoghi nascosti e oggetti. Si apre dal riquadro «Timbra». */
@@ -959,7 +1004,7 @@ export function creaUI(opzioni: OpzioniUI): UI {
     { class: 'controlli' },
     testata,
     gruppoStrati,
-    el('div', { class: 'controlli-azioni' }, ...soli(bottoneLuoghi, bottoneGiro, bottoneQuindici, bottoneLuce)),
+    el('div', { class: 'controlli-azioni' }, ...soli(bottoneLuoghi, bottoneGiro, bottoneQuindici, bottonePercorsi, bottoneLuce)),
     creditoMappa,
   );
   radice.append(...soli(controlli, inBasso, gruppoZoom, aiutoTasti, elenco, finestra, gruppoDimensioni, fonti.nodo, lente, vicino?.nodo));
@@ -978,5 +1023,5 @@ export function creaUI(opzioni: OpzioniUI): UI {
     return true;
   };
 
-  return { apriStoria, apriPunto, apriGiro, apriGioco, apriQuindici, toccoQuindici, chiudi, distruggi };
+  return { apriStoria, apriPunto, apriGiro, apriGioco, apriQuindici, apriPercorsi, toccoQuindici, chiudi, distruggi };
 }

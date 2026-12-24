@@ -110,6 +110,8 @@ export interface StatoDisegno {
    * e l'indice di quella in corso (null sulle schermate senza tappa). Senza, non si disegna nulla.
    */
   giro?: PercorsoGiro | null;
+  /** Un percorso a piedi o in bici: linee piatte in metri locali. */
+  percorso?: { linee: number[][]; come: 'piedi' | 'bici' } | null;
   /** «A 15 minuti a piedi»: le strade che si fanno in 15 minuti, la partenza e i servizi. */
   quindici?: AreaQuindici | null;
   /** Il quartiere sotto il cursore nella vista «Tutta la città», oppure -1. */
@@ -144,6 +146,9 @@ export interface PercorsoGiro {
   punti: Metri[];
   corrente: number | null;
 }
+
+/** I colori dei percorsi, di giorno e di notte: gli stessi della scheda (stile.css). */
+const COLORE_PERCORSO = { piedi: ['#a3401f', '#ff9d73'], bici: ['#1f5fa3', '#8cc4ff'] } as const;
 
 /** Raggio in pixel del tondo di una tappa del giro; quello della tappa in corso è un po' più grande. */
 export const RAGGIO_TAPPA = 10;
@@ -1535,6 +1540,7 @@ export class Disegnatore {
     const sprite = this.spriteInVista(s.camera, s.vista);
     // Le strade a 15 minuti stanno sotto segnaposto e nomi; partenza e servizi sopra.
     this.quindici.sotto(ctx, s, this.luceAttiva === 'notte', this.P);
+    this.percorso(ctx, s);
     // Il filo del giro sta sotto segnaposto e nomi, i tondi con i numeri sopra.
     const tappe = this.tappeGiro(s);
     this.filoGiro(ctx, tappe);
@@ -1565,6 +1571,30 @@ export class Disegnatore {
   /** L'ingresso dei quartieri: i soli blocchi che salgono, senza mappa né case. */
   onda(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
     this.quindici.onda(ctx, s, this.luceAttiva === 'notte', this.P);
+  }
+
+  /** Un percorso a piedi o in bici: una linea con il bordo chiaro, sopra tetti e strade. */
+  private percorso(ctx: CanvasRenderingContext2D, s: StatoDisegno): void {
+    if (!s.percorso) return;
+    const notte = this.luceAttiva === 'notte';
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (const l of s.percorso.linee) {
+      for (let i = 0; i < l.length; i += 2) {
+        const c = metriInSchermo(l[i], l[i + 1], 0, s.camera, s.vista);
+        if (i === 0) ctx.moveTo(c.px, c.py);
+        else ctx.lineTo(c.px, c.py);
+      }
+    }
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = notte ? 'rgba(20, 24, 44, 0.85)' : 'rgba(255, 255, 255, 0.92)';
+    ctx.stroke();
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = COLORE_PERCORSO[s.percorso.come][notte ? 1 : 0];
+    ctx.stroke();
+    ctx.restore();
   }
 
   // --- giro ----------------------------------------------------------------------

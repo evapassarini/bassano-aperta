@@ -67,6 +67,8 @@ export interface Mappa {
    * disegna piena. Con null il giro sparisce.
    */
   mostraGiro(tappe: LonLat[] | null, corrente?: number | null): void;
+  /** Un percorso a piedi o in bici: linee piatte in metri locali. Con null sparisce. */
+  mostraPercorso(linee: number[][] | null, come?: 'piedi' | 'bici'): void;
   /** «A 15 minuti a piedi»: colora le strade raggiungibili. Con null sparisce. */
   mostraQuindici(area: AreaQuindici | null): void;
   /** Cerchia le icone dei servizi aperti nella scheda; null per nessuno. */
@@ -186,6 +188,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
   const visibili: StratiVisibili = { cultura: true, ambiente: false, mobilita: false };
   let evidenziata: string | null = null;
   let giro: PercorsoGiro | null = null;
+  let percorso: StatoDisegno['percorso'] = null;
   let quindici: AreaQuindici | null = null;
   let puntoSopra = -1;
   // Il quartiere sotto il cursore nella vista «Tutta la città» di «15 minuti», oppure -1.
@@ -224,9 +227,12 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
 
   // Con i quartieri di «15 minuti» tutta la città deve stare nella parte libera dello schermo:
   // ci si può allontanare e spostare un poco di più.
-  const zMin = (): number => (quindici?.citta ? zoomMinimo * 0.3 : zoomMinimo);
-  const areaCamera = (): Rettangolo =>
-    quindici?.citta ? { minX: area.minX - 9000, minY: area.minY - 9000, maxX: area.maxX + 9000, maxY: area.maxY + 9000 } : area;
+  const zMin = (): number => (quindici?.citta ? zoomMinimo * 0.3 : percorso ? zoomMinimo * 0.55 : zoomMinimo);
+  // Con i quartieri o un percorso aperti ci si allarga: devono stare interi accanto alla scheda.
+  const areaCamera = (): Rettangolo => {
+    const m = quindici?.citta ? 9000 : percorso ? 4000 : 0;
+    return m ? { minX: area.minX - m, minY: area.minY - m, maxX: area.maxX + m, maxY: area.maxY + m } : area;
+  };
 
   const imposta = (nuova: Camera, scriviHash = true): void => {
     const c = limitaCamera(nuova, areaCamera(), zMin(), ZOOM_MASSIMO, vista);
@@ -793,6 +799,7 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       visibili,
       evidenziata,
       giro,
+      percorso,
       quindici,
       quartiereSopra,
       puntoSopra,
@@ -1283,6 +1290,13 @@ export function creaMappa(opzioni: OpzioniMappa): Mappa {
       } else {
         giro = { punti: tappe.map((t) => lonLatInMetri(t)), corrente };
       }
+      richiedi();
+    },
+    mostraPercorso(linee, come = 'piedi') {
+      if (!vivo || (!linee && !percorso)) return;
+      percorso = linee ? { linee, come } : null;
+      // Tolto il percorso si torna dentro i limiti di sempre, senza salti.
+      if (!linee) vola(camera);
       richiedi();
     },
     mostraQuindici(area) {
