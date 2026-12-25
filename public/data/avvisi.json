@@ -1,5 +1,5 @@
 {
-  "generato": "2026-12-25T06:07:10.408Z",
+  "generato": "2026-12-25T13:53:05.399Z",
   "fonti": [
     {
       "nome": "CCISS Viaggiare Informati",
@@ -37,23 +37,6 @@
       "quando": "2026-12-21",
       "fonte": "Vi.abilità (Provincia di Vicenza)",
       "url": "https://www.vi-abilita.it/autorizzazioni-e-ordinanze/ordinanze-stradali/sp-71-rameston-al-km-8plus500-fuori-dal-centro-abitato-in-comune-di-marostica/"
-    },
-    {
-      "tipo": "evento",
-      "strada": "SP72 (VI) Fratellanza",
-      "testo": "Senso unico alternato causa lavori dalle 07:00 del 16 alle 08:30 del 25 dicembre 2026 tra Incrocio Pradipaldo e Incrocio Bressani-Fodati-Pozza",
-      "quando": "2026-12-16T15:47:00.000Z",
-      "fonte": "CCISS Viaggiare Informati",
-      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
-      "attivo": true,
-      "inizio": {
-        "lon": 11.65998,
-        "lat": 45.78321
-      },
-      "fine": {
-        "lon": 11.65407,
-        "lat": 45.79097
-      }
     },
     {
       "tipo": "ordinanza",

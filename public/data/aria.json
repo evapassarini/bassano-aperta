@@ -1,5 +1,5 @@
 {
-  "generato": "2026-12-25T06:07:10.245Z",
+  "generato": "2026-12-25T13:53:05.242Z",
   "stazione": "Bassano (ARPAV, codice 500000106)",
   "fonte": {
     "nome": "ARPAV, qualità dell'aria: dati in diretta, non validati",
@@ -9,9 +9,9 @@
   "misure": [
     {
       "inquinante": "Ozono (media oraria)",
-      "valore": 7.4,
+      "valore": 45,
       "unita": "µg/m³",
-      "quando": "2026-12-25T06:00:00"
+      "quando": "2026-12-25T14:00:00"
     },
     {
       "inquinante": "PM10 (media giornaliera)",
@@ -22,38 +22,6 @@
   ],
   "serie": {
     "ozonoOrario": [
-      {
-        "quando": "2026-12-23T06:00:00",
-        "valore": 20.4
-      },
-      {
-        "quando": "2026-12-23T07:00:00",
-        "valore": 11.6
-      },
-      {
-        "quando": "2026-12-23T08:00:00",
-        "valore": 10
-      },
-      {
-        "quando": "2026-12-23T09:00:00",
-        "valore": 4.6
-      },
-      {
-        "quando": "2026-12-23T10:00:00",
-        "valore": 14.6
-      },
-      {
-        "quando": "2026-12-23T11:00:00",
-        "valore": 21.6
-      },
-      {
-        "quando": "2026-12-23T12:00:00",
-        "valore": 21
-      },
-      {
-        "quando": "2026-12-23T13:00:00",
-        "valore": 25.2
-      },
       {
         "quando": "2026-12-23T14:00:00",
         "valore": 26.4
@@ -217,6 +185,38 @@
       {
         "quando": "2026-12-25T06:00:00",
         "valore": 7.4
+      },
+      {
+        "quando": "2026-12-25T07:00:00",
+        "valore": 4.6
+      },
+      {
+        "quando": "2026-12-25T08:00:00",
+        "valore": 2.6
+      },
+      {
+        "quando": "2026-12-25T09:00:00",
+        "valore": 4.8
+      },
+      {
+        "quando": "2026-12-25T10:00:00",
+        "valore": 10.4
+      },
+      {
+        "quando": "2026-12-25T11:00:00",
+        "valore": 18
+      },
+      {
+        "quando": "2026-12-25T12:00:00",
+        "valore": 26.2
+      },
+      {
+        "quando": "2026-12-25T13:00:00",
+        "valore": 40
+      },
+      {
+        "quando": "2026-12-25T14:00:00",
+        "valore": 45
       }
     ],
     "pm10Giornaliero": [
