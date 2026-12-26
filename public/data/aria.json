@@ -1,5 +1,5 @@
 {
-  "generato": "2026-12-26T05:57:38.706Z",
+  "generato": "2026-12-26T13:11:28.493Z",
   "stazione": "Bassano (ARPAV, codice 500000106)",
   "fonte": {
     "nome": "ARPAV, qualità dell'aria: dati in diretta, non validati",
@@ -9,9 +9,9 @@
   "misure": [
     {
       "inquinante": "Ozono (media oraria)",
-      "valore": 30.2,
+      "valore": 42.2,
       "unita": "µg/m³",
-      "quando": "2026-12-26T06:00:00"
+      "quando": "2026-12-26T13:00:00"
     },
     {
       "inquinante": "PM10 (media giornaliera)",
@@ -22,38 +22,6 @@
   ],
   "serie": {
     "ozonoOrario": [
-      {
-        "quando": "2026-12-24T06:00:00",
-        "valore": 15.6
-      },
-      {
-        "quando": "2026-12-24T07:00:00",
-        "valore": 0.8
-      },
-      {
-        "quando": "2026-12-24T08:00:00",
-        "valore": 0.8
-      },
-      {
-        "quando": "2026-12-24T09:00:00",
-        "valore": 2
-      },
-      {
-        "quando": "2026-12-24T10:00:00",
-        "valore": 3.2
-      },
-      {
-        "quando": "2026-12-24T11:00:00",
-        "valore": 3.2
-      },
-      {
-        "quando": "2026-12-24T12:00:00",
-        "valore": 4.8
-      },
-      {
-        "quando": "2026-12-24T13:00:00",
-        "valore": 6.6
-      },
       {
         "quando": "2026-12-24T14:00:00",
         "valore": 7
@@ -217,6 +185,34 @@
       {
         "quando": "2026-12-26T06:00:00",
         "valore": 30.2
+      },
+      {
+        "quando": "2026-12-26T07:00:00",
+        "valore": 31
+      },
+      {
+        "quando": "2026-12-26T08:00:00",
+        "valore": 30.2
+      },
+      {
+        "quando": "2026-12-26T09:00:00",
+        "valore": 32
+      },
+      {
+        "quando": "2026-12-26T10:00:00",
+        "valore": 30.4
+      },
+      {
+        "quando": "2026-12-26T11:00:00",
+        "valore": 34.8
+      },
+      {
+        "quando": "2026-12-26T12:00:00",
+        "valore": 40.6
+      },
+      {
+        "quando": "2026-12-26T13:00:00",
+        "valore": 42.2
       }
     ],
     "pm10Giornaliero": [
