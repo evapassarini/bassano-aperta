@@ -1,5 +1,5 @@
 {
-  "generato": "2026-12-29T07:13:38.331Z",
+  "generato": "2026-12-29T20:00:35.074Z",
   "fonti": [
     {
       "nome": "CCISS Viaggiare Informati",
@@ -15,19 +15,19 @@
   "avvisi": [
     {
       "tipo": "evento",
-      "strada": "SS47 della Valsugana",
-      "testo": "Mezzi spargisale in azione tra 76 m dopo Incrocio Rosa - Raccordo Bassano-Thiene e Incrocio Martincelli",
-      "quando": "2026-12-29T06:01:00.000Z",
+      "strada": "SP72 (VI) Fratellanza",
+      "testo": "Senso unico alternato causa lavori dalle 07:00 del 1 alle 08:30 del 15 gennaio 2027 tra Incrocio Pradipaldo e Incrocio Bressani-Fodati-Pozza",
+      "quando": "2026-12-29T13:18:00.000Z",
       "fonte": "CCISS Viaggiare Informati",
       "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
       "attivo": true,
       "inizio": {
-        "lon": 11.75983,
-        "lat": 45.73665
+        "lon": 11.65998,
+        "lat": 45.78321
       },
       "fine": {
-        "lon": 11.68169,
-        "lat": 45.97353
+        "lon": 11.65407,
+        "lat": 45.79097
       }
     },
     {
