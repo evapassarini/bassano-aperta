@@ -1,5 +1,5 @@
 {
-  "generato": "2026-12-28T22:31:36.586Z",
+  "generato": "2026-12-29T07:13:38.331Z",
   "fonti": [
     {
       "nome": "CCISS Viaggiare Informati",
@@ -13,6 +13,23 @@
     }
   ],
   "avvisi": [
+    {
+      "tipo": "evento",
+      "strada": "SS47 della Valsugana",
+      "testo": "Mezzi spargisale in azione tra 76 m dopo Incrocio Rosa - Raccordo Bassano-Thiene e Incrocio Martincelli",
+      "quando": "2026-12-29T06:01:00.000Z",
+      "fonte": "CCISS Viaggiare Informati",
+      "url": "https://www.cciss.it/web/cciss/situazione-della-viabilita",
+      "attivo": true,
+      "inizio": {
+        "lon": 11.75983,
+        "lat": 45.73665
+      },
+      "fine": {
+        "lon": 11.68169,
+        "lat": 45.97353
+      }
+    },
     {
       "tipo": "evento",
       "strada": "SP71 (VI) Rameston",
