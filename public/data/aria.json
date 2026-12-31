@@ -1,5 +1,5 @@
 {
-  "generato": "2026-12-31T06:29:04.123Z",
+  "generato": "2026-12-31T19:53:26.639Z",
   "stazione": "Bassano (ARPAV, codice 500000106)",
   "fonte": {
     "nome": "ARPAV, qualità dell'aria: dati in diretta, non validati",
@@ -9,9 +9,9 @@
   "misure": [
     {
       "inquinante": "Ozono (media oraria)",
-      "valore": 26,
+      "valore": 5.6,
       "unita": "µg/m³",
-      "quando": "2026-12-31T07:00:00"
+      "quando": "2026-12-31T20:00:00"
     },
     {
       "inquinante": "PM10 (media giornaliera)",
@@ -22,58 +22,6 @@
   ],
   "serie": {
     "ozonoOrario": [
-      {
-        "quando": "2026-12-29T07:00:00",
-        "valore": 28.6
-      },
-      {
-        "quando": "2026-12-29T08:00:00",
-        "valore": 27.6
-      },
-      {
-        "quando": "2026-12-29T09:00:00",
-        "valore": 29.6
-      },
-      {
-        "quando": "2026-12-29T10:00:00",
-        "valore": 29.4
-      },
-      {
-        "quando": "2026-12-29T11:00:00",
-        "valore": 28.6
-      },
-      {
-        "quando": "2026-12-29T12:00:00",
-        "valore": 30
-      },
-      {
-        "quando": "2026-12-29T13:00:00",
-        "valore": 32.8
-      },
-      {
-        "quando": "2026-12-29T14:00:00",
-        "valore": 44.4
-      },
-      {
-        "quando": "2026-12-29T15:00:00",
-        "valore": 41.4
-      },
-      {
-        "quando": "2026-12-29T16:00:00",
-        "valore": 30.8
-      },
-      {
-        "quando": "2026-12-29T17:00:00",
-        "valore": 12.8
-      },
-      {
-        "quando": "2026-12-29T18:00:00",
-        "valore": 3
-      },
-      {
-        "quando": "2026-12-29T19:00:00",
-        "valore": 11.8
-      },
       {
         "quando": "2026-12-29T20:00:00",
         "valore": 14
@@ -217,6 +165,58 @@
       {
         "quando": "2026-12-31T07:00:00",
         "valore": 26
+      },
+      {
+        "quando": "2026-12-31T08:00:00",
+        "valore": 25.4
+      },
+      {
+        "quando": "2026-12-31T09:00:00",
+        "valore": 23.6
+      },
+      {
+        "quando": "2026-12-31T10:00:00",
+        "valore": 29.2
+      },
+      {
+        "quando": "2026-12-31T11:00:00",
+        "valore": 26
+      },
+      {
+        "quando": "2026-12-31T12:00:00",
+        "valore": 19.8
+      },
+      {
+        "quando": "2026-12-31T13:00:00",
+        "valore": 17.6
+      },
+      {
+        "quando": "2026-12-31T14:00:00",
+        "valore": 21
+      },
+      {
+        "quando": "2026-12-31T15:00:00",
+        "valore": 20.8
+      },
+      {
+        "quando": "2026-12-31T16:00:00",
+        "valore": 15.4
+      },
+      {
+        "quando": "2026-12-31T17:00:00",
+        "valore": 6.4
+      },
+      {
+        "quando": "2026-12-31T18:00:00",
+        "valore": 8
+      },
+      {
+        "quando": "2026-12-31T19:00:00",
+        "valore": 7.4
+      },
+      {
+        "quando": "2026-12-31T20:00:00",
+        "valore": 5.6
       }
     ],
     "pm10Giornaliero": [
