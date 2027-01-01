@@ -3,7 +3,7 @@
   "nome": "Bassano 2029",
   "sottotitolo": "Bassano del Grappa candidata a Capitale italiana della Cultura 2029",
   "genere": "tema",
-  "intro": "Bassano del Grappa è candidata a Capitale italiana della Cultura 2029, un titolo assegnato dal Ministero della Cultura. Non l'ha ancora vinto: è una delle 17 città in corsa. Qui trovi, passo dopo passo, come la città ha costruito la sua candidatura attorno al Ponte Vecchio.",
+  "intro": "Bassano del Grappa è candidata a Capitale italiana della Cultura 2029, un titolo assegnato dal Ministero della Cultura. Non l'ha ancora vinto: è una delle dieci finaliste. Qui trovi, passo dopo passo, come la città ha costruito la sua candidatura attorno al Ponte Vecchio.",
   "tappe": [
     {
       "anno": "2025",
@@ -78,21 +78,21 @@
       }
     },
     {
-      "anno": "Ottobre 2026",
-      "titolo": "Salgado lungo il percorso",
-      "testo": "A Bassano si inaugura una mostra del fotografo Sebastião Salgado. In un comunicato del 22 ottobre l'assessore regionale Marco Zecchinato la presenta come una tappa «nel percorso di Bassano verso la candidatura a Capitale italiana della Cultura 2029».",
-      "fonte": {
-        "titolo": "Regione del Veneto, comunicato n. 1867 del 22 ottobre 2026",
-        "url": "https://www.regione.veneto.it/article-detail?articleId=14427706"
-      }
-    },
-    {
       "anno": "Novembre 2026",
       "titolo": "Un piano da 51 milioni",
       "testo": "I quattro pilastri del dossier si ispirano alle file di pali che reggono il Ponte Vecchio, con al centro la «piazza sospesa del Ponte». Il piano di investimenti 2026-2029 collegato alla candidatura vale circa 51 milioni di euro. Non è il premio: alla città vincitrice il Ministero dà un milione.",
       "fonte": {
         "titolo": "Bassanonet, articolo sul piano di investimenti della candidatura (10 novembre 2026)",
         "url": "https://www.bassanonet.it/news/34093-bassano_candidata_a_capitale_italiana_della_cultura_2029_51_milioni_per_guardare_al_futuro.html"
+      }
+    },
+    {
+      "anno": "11 dicembre 2026",
+      "titolo": "Tra le dieci finaliste",
+      "testo": "Il Ministero della Cultura sceglie le dieci finaliste, e Bassano del Grappa è tra loro. L'11 e il 12 febbraio 2027 ognuna presenta il suo progetto alla giuria, in un'audizione pubblica di un'ora al massimo. Il nome di chi ha vinto arriva entro il 25 marzo 2027.",
+      "fonte": {
+        "titolo": "Ministero della Cultura, comunicato sulle dieci finaliste (11 dicembre 2026)",
+        "url": "https://cultura.gov.it/comunicato/29617"
       }
     }
   ],
@@ -157,12 +157,12 @@
       "tipo": "link",
       "etichetta": "Sito ufficiale della candidatura",
       "url": "https://bassano2029.it",
-      "nota": "Bassano si è candidata insieme ad altre 16 città. A che punto è la selezione lo dice il sito ufficiale, con le notizie aggiornate e il dossier in versione ridotta."
+      "nota": "Bassano è tra le dieci finaliste. Sul sito ufficiale trovi le notizie sulla candidatura e il dossier in versione ridotta."
     }
   ],
   "curiosita": [],
   "incertezze": [
-    "Prossime tappe: secondo un solo articolo della stampa locale (Bassanonet, 10 novembre 2026) le dieci finaliste saranno indicate il 16 dicembre 2026 e la proclamazione è attesa il 27 marzo 2027; le altre fonti lette dicono soltanto «entro marzo 2027».",
+    "Numero delle candidature: Finestre sull'Arte (agosto 2026) ne elenca 17, VicenzaToday (12 dicembre 2026) parla di sedici candidature pervenute; il comunicato del Ministero sulle finaliste non dà il totale.",
     "Giorno della consegna del dossier: nessuna fonte letta lo indica. Il Giornale dell'Arte e il sito ufficiale danno la notizia il 24 settembre 2026, Bassanonet il 25; il termine riportato da Finestre sull'Arte era il 23 settembre.",
     "Comitato promotore: è di «28 membri» per Bassanonet e di «28 enti» per Il Giornale dell'Arte.",
     "Il titolo di Città Veneta della Cultura 2025 è riportato da una sola fonte giornalistica (Il Nord Est)."
