@@ -5,7 +5,7 @@
   "genere": "luogo",
   "lat": 45.76642,
   "lon": 11.7352,
-  "intro": "In Piazza Garibaldi, dentro l'ex convento di San Francesco, Bassano custodisce da quasi due secoli quadri, libri, reperti e le carte di Antonio Canova. Tra queste sale c'è anche la storia di un cavallo di gesso gigantesco: fatto a pezzi negli anni Sessanta, è al centro di un restauro annunciato nel 2025 per riportarlo in mostra.",
+  "intro": "In Piazza Garibaldi, dentro l'ex convento di San Francesco, Bassano custodisce da quasi due secoli quadri, libri, reperti e le carte di Antonio Canova. Tra queste sale c'è anche la storia di un cavallo di gesso gigantesco: andato in pezzi nel 1969, è stato ricomposto e dal 12 dicembre 2026 si può vedere di nuovo.",
   "tappe": [
     {
       "anno": "1819-1822",
@@ -65,12 +65,12 @@
       }
     },
     {
-      "anno": "Fine anni '60",
-      "titolo": "Il cavallo finisce in deposito",
-      "testo": "Durante alcuni lavori strutturali il Cavallo colossale viene tolto dalla sala, diviso in più parti e messo in deposito. Nel percorso di visita resta solo la testa.",
+      "anno": "1969",
+      "titolo": "Il cavallo va in pezzi",
+      "testo": "Mentre lo smontano per un nuovo allestimento del museo, il Cavallo colossale crolla e si rompe in oltre 200 frammenti, che finiscono in deposito. Solo la testa torna in mostra, dopo il restauro del 2004.",
       "fonte": {
-        "titolo": "Finestre sull'Arte, articolo sul ritorno del Cavallo colossale di Canova",
-        "url": "https://www.finestresullarte.info/en/ancient-art/canova-s-colossal-horse-will-return-to-display-after-50-years"
+        "titolo": "Il Nord Est, articolo sul ritorno del Cavallo colossale (12 dicembre 2026)",
+        "url": "https://www.ilnordest.it/vivere-il-nord-est/cultura/bassano-cavallo-colossale-canova-restauro-museo-civico-owiv182k"
       }
     },
     {
@@ -92,12 +92,12 @@
       }
     },
     {
-      "anno": "2026",
+      "anno": "12 dicembre 2026",
       "titolo": "Il ritorno del cavallo",
-      "testo": "Il sito dei Musei annuncia il ritorno del Cavallo colossale al Museo Civico, visibile dal 12 dicembre 2026, e la chiusura di una parte del museo per alcune settimane durante il trasporto e il montaggio. Orari e avvisi aggiornati sono sulla pagina ufficiale.",
+      "testo": "Dopo quasi sessant'anni il Cavallo colossale si vede di nuovo al Museo Civico. È alto quasi quattro metri e mezzo e si trova nella sala ottagonale, sotto la cupola.",
       "fonte": {
-        "titolo": "Musei Civici di Bassano del Grappa, pagina «Museo Civico»",
-        "url": "https://www.museibassano.it/it/pagina/museo-civico"
+        "titolo": "Il Nord Est, articolo sul ritorno del Cavallo colossale (12 dicembre 2026)",
+        "url": "https://www.ilnordest.it/vivere-il-nord-est/cultura/bassano-cavallo-colossale-canova-restauro-museo-civico-owiv182k"
       }
     }
   ],
@@ -188,7 +188,8 @@
   "incertezze": [
     "Anno di nascita del museo: il sito dei Musei e il testo della voce italiana di Wikipedia dicono 1828; il riquadro della stessa voce e la Wikipedia in inglese riportano il 1840.",
     "Il trasferimento nell'ex convento di San Francesco nel 1840 è indicato solo dalla voce italiana di Wikipedia.",
-    "Disegni di Canova conservati al museo: 1.756 secondo Finestre sull'Arte, «tremila disegni autografi» secondo la voce italiana di Wikipedia."
+    "Disegni di Canova conservati al museo: 1.756 secondo Finestre sull'Arte, «tremila disegni autografi» secondo la voce italiana di Wikipedia.",
+    "Cavallo colossale: Il Nord Est scrive che nel 1969 crolla durante lo smontaggio; Finestre sull'Arte dice che alla fine degli anni Sessanta viene diviso in più parti."
   ],
   "landmark": "museo-civico"
 }

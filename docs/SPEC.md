@@ -1272,9 +1272,7 @@ Nomi e posizioni sulla mappa:
   è volutamente più grande del vero), Garage Nardini (dedotto dal bar «Distilleria Bortolo
   Nardini» su OpenStreetMap, da verificare sul posto).
 
-Testi da aggiornare: il racconto del Museo Civico (introduzione e tappa del 2026) dopo il
-12 dicembre 2026, quando il Cavallo colossale torna in mostra; «Bassano 2029» entro il
-25 marzo 2027, quando si conosce la vincitrice (le finaliste ci sono già).
+Testi da aggiornare: «Bassano 2029» entro il 25 marzo 2027, quando si conosce la vincitrice (le finaliste ci sono già).
 
 Pubblicazione e funzionamento:
 
